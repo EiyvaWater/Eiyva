@@ -10,7 +10,7 @@ CLAUDE.md, architecture.md, design-system.md, development-plan.md, progress.md.
 
 ## Этап 2 — Визуальный дизайн главной
 2.1 Инициализация: Next.js + TS strict + Tailwind v4 + ESLint/Prettier + pnpm; `.env.example`, README-скелет. **[П]** `pnpm build`, `lint`, `typecheck` проходят.
-2.2 Перенос `app/` → `src/app`; next-intl: `uk` по умолчанию без префикса, `/ru`, локализованные pathnames, `messages/*.json`. **[П]** обе версии открываются, `hreflang` в `<head>`.
+2.2 Перенос `app/` → `src/app`; локализация встроенными средствами (`[lang]`, `proxy.ts`, словари `src/i18n/messages`). **[П]** обе версии открываются, `hreflang` в `<head>`.
 2.3 Токены дизайн-системы в `@theme`, шрифт через `next/font`, глобальные стили, страница-витрина `/_dev/ui` (не индексируется). **[П]** контраст токенов ≥ AA.
 2.4 Базовые UI-компоненты: Button, IconButton, TextField, PhoneField, QuantityStepper, ChipGroup, Card, Badge, Sheet, Toast, Skeleton.
 2.5 Layout: SiteHeader, MobileMenu, SiteFooter, StickyOrderBar, LanguageSwitcher.

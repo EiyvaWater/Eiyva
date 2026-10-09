@@ -21,7 +21,7 @@
 - Tailwind CSS v4 (токены через `@theme` в CSS).
 - PostgreSQL + Prisma ORM + Prisma Migrate.
 - Zod — валидация на сервере (и переиспользование схем на клиенте).
-- next-intl — локализация `uk` (по умолчанию, без префикса) и `ru` (префикс `/ru`). Тексты интерфейса — `messages/uk.json`, `messages/ru.json`.
+- Локализация встроенными средствами Next.js (без next-intl): сегмент `src/app/[lang]`, `src/proxy.ts` переписывает адреса без префикса на `uk`, `/ru/...` — русский. Слаги страниц одинаковые для обоих языков. Тексты — `src/i18n/messages/uk.ts` (эталон) и `ru.ts` (TypeScript проверяет совпадение ключей), получение — `getDictionary()` из `src/i18n/dictionary.ts`.
 - GSAP + ScrollTrigger — scroll-анимации. Three.js / React Three Fiber — только в lazy-чанке десктопного режима айсберга.
 - Vitest (unit/integration), Playwright (E2E, мобильный viewport), axe (доступность).
 
@@ -70,14 +70,15 @@
 - Структура: `src/app` (маршруты, тонкий слой) → `src/server/modules/<domain>` (service, repository, schemas, policies) → Prisma.
 - Route handlers и server actions не содержат бизнес-логики, только: auth → validate → service → response.
 - Именование: файлы `kebab-case`, компоненты `PascalCase`, Zod-схемы `xxxSchema`.
-- Тексты интерфейса — только через `messages/uk.json` и `messages/ru.json`, без хардкода строк в компонентах. Тексты не копируются с сайтов конкурентов — пишем свои.
+- Тексты интерфейса — только через `src/i18n/messages/*.ts`, без хардкода строк в компонентах (исключение — dev-страница `/ui-kit`). Факты-заглушки помечаются `data-placeholder` (в `pnpm dev` обводятся пунктиром) или лежат в `src/lib/site.ts` с `placeholder: true`. Тексты не копируются с сайтов конкурентов — пишем свои.
 
-## 9. Команды (заполняются на Этапе 2)
+## 9. Команды
 
 ```
 pnpm dev            # локальная разработка
 pnpm lint           # ESLint
-pnpm typecheck      # tsc --noEmit
+pnpm typecheck      # next typegen + tsc --noEmit
+pnpm format         # Prettier
 pnpm test           # Vitest
 pnpm test:e2e       # Playwright
 pnpm db:migrate     # prisma migrate dev
