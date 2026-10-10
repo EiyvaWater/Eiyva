@@ -1,0 +1,79 @@
+import type { Metadata, Viewport } from "next";
+import { Onest } from "next/font/google";
+import { locales } from "@/i18n/config";
+import { getDictionary } from "@/i18n/dictionary";
+import { localizePath, routes } from "@/lib/routes";
+import { site } from "@/lib/site";
+import { themeInitScript } from "@/lib/theme";
+import { SiteFooter } from "@/components/layout/site-footer";
+import { SiteHeader } from "@/components/layout/site-header";
+import { StickyOrderBar } from "@/components/layout/sticky-order-bar";
+import "../globals.css";
+
+const onest = Onest({
+  subsets: ["latin", "cyrillic"],
+  variable: "--font-onest",
+  display: "swap",
+});
+
+export function generateStaticParams() {
+  return locales.map((lang) => ({ lang }));
+}
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f4f9fb" },
+    { media: "(prefers-color-scheme: dark)", color: "#05101c" },
+  ],
+};
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { locale, t } = await getDictionary();
+  return {
+    metadataBase: new URL(site.url),
+    title: { default: t.meta.homeTitle, template: `%s — ${t.brand.name}` },
+    description: t.meta.homeDescription,
+    applicationName: t.brand.name,
+    // До запуску сайт закритий від індексації (SITE_INDEXING=true — відкрити).
+    robots: site.indexing ? undefined : { index: false, follow: false },
+    openGraph: {
+      type: "website",
+      siteName: t.brand.name,
+      locale: locale === "uk" ? "uk_UA" : "ru_UA",
+    },
+    formatDetection: { telephone: false },
+  };
+}
+
+export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
+  const { locale, t } = await getDictionary();
+  const isDev = process.env.NODE_ENV === "development";
+
+  return (
+    // suppressHydrationWarning: атрибут data-theme ставить скрипт до гідратації React.
+    <html lang={locale} className={onest.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
+      <body className={isDev ? "dev-placeholders" : undefined}>
+        <a
+          href="#main"
+          className="sr-only z-50 rounded-full bg-primary px-5 py-3 font-semibold text-on-primary focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+        >
+          {t.header.skipToContent}
+        </a>
+        <SiteHeader />
+        <main id="main">{children}</main>
+        <SiteFooter />
+        <StickyOrderBar
+          orderHref={`${localizePath(locale, routes.home)}#order`}
+          phoneHref={site.phone.href}
+          labels={t.stickyBar}
+        />
+      </body>
+    </html>
+  );
+}

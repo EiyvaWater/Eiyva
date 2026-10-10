@@ -1,0 +1,403 @@
+@import "tailwindcss";
+
+/* Темна тема: атрибут data-theme="dark" на <html> (ставиться скриптом до відмальовки). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/*
+ * Дизайн-токени «Айсберг». Джерело правди — docs/design-system.md.
+ * Кольори, шрифти, радіуси й рух задаються тут і використовуються як класи Tailwind:
+ * bg-ice-50, text-ink-900, rounded-card, ease-water тощо.
+ */
+@theme {
+  /* Лід і світло */
+  --color-ice-0: #ffffff;
+  --color-ice-50: #f4f9fb;
+  --color-ice-100: #e7f2f7;
+  --color-ice-200: #cfe5ef;
+  --color-frost-300: #a9d6e8;
+
+  /* Акценти */
+  --color-turquoise-400: #3cc8c2;
+  --color-turquoise-600: #0e8a86;
+  --color-ocean-500: #1673b0;
+  --color-ocean-600: #0f5e94;
+  --color-ocean-700: #0b4a78;
+
+  /* Глибина */
+  --color-deep-800: #082b47;
+  --color-deep-900: #051b2e;
+  --color-deep-950: #030f1b;
+
+  /* Холодні нейтральні */
+  --color-ink-900: #0e1620;
+  --color-ink-600: #465565;
+  --color-ink-400: #8593a1;
+
+  /* Текст на глибині */
+  --color-foam: #eaf4f8;
+  --color-foam-muted: #a7bcc9;
+
+  /* Стани */
+  --color-success: #1a8f62;
+  --color-warning: #b77a0c;
+  --color-danger: #c93c3c;
+
+  /* Шрифт: Onest підключається через next/font у src/app/[lang]/layout.tsx */
+  --font-sans: var(--font-onest), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Типографічна шкала (fluid: від 375 px до десктопа) */
+  --text-display: clamp(2.75rem, 1.6rem + 6vw, 6rem);
+  --text-display--line-height: 0.98;
+  --text-display--letter-spacing: -0.035em;
+  --text-display--font-weight: 650;
+
+  --text-h1: clamp(2.25rem, 1.5rem + 4vw, 4.5rem);
+  --text-h1--line-height: 1.05;
+  --text-h1--letter-spacing: -0.03em;
+  --text-h1--font-weight: 650;
+
+  --text-h2: clamp(1.875rem, 1.3rem + 2.6vw, 3.5rem);
+  --text-h2--line-height: 1.08;
+  --text-h2--letter-spacing: -0.025em;
+  --text-h2--font-weight: 620;
+
+  --text-h3: clamp(1.25rem, 1.1rem + 0.8vw, 1.75rem);
+  --text-h3--line-height: 1.2;
+  --text-h3--letter-spacing: -0.012em;
+  --text-h3--font-weight: 600;
+
+  --text-lead: clamp(1.125rem, 1rem + 0.6vw, 1.375rem);
+  --text-lead--line-height: 1.45;
+
+  /* Радіуси */
+  --radius-field: 10px;
+  --radius-card: 16px;
+  --radius-block: 28px;
+
+  /* Тіні: м'які, холодні */
+  --shadow-soft: 0 1px 2px rgb(8 43 71 / 0.06), 0 4px 16px rgb(8 43 71 / 0.06);
+  --shadow-lift: 0 8px 40px rgb(8 43 71 / 0.1);
+
+  /* Рух */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out-soft: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-water: cubic-bezier(0.33, 0, 0.15, 1);
+}
+
+/*
+ * Семантичні кольори: компоненти використовують ці назви (bg-page, text-fg, bg-primary…),
+ * а значення перемикаються між світлою і темною темою нижче.
+ */
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-line: var(--line);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-link: var(--link);
+  --color-accent: var(--accent);
+}
+
+:root {
+  color-scheme: light;
+  --page: #f4f9fb;
+  --surface: #ffffff;
+  --surface-2: #e7f2f7;
+  --fg: #0e1620;
+  --fg-muted: #465565;
+  --fg-subtle: #6b7b8b;
+  --line: #dce3e9;
+  --primary: #0f5e94;
+  --primary-hover: #0b4a78;
+  --on-primary: #ffffff;
+  --link: #0b4a78;
+  --accent: #0e8a86;
+
+  /* Сцена «небо → вода → глибина → світло» */
+  --sky-top: #eef6fa;
+  --sky-mid: #e0eef5;
+  --sky-horizon: #cfe5f0;
+  /* вода світлої теми — насичена «атлантична» синя (10.10.2026) */
+  --water-top: #2a78c4;
+  --water-mid: #1460aa;
+  --d0: #0b4588;
+  --d1: #062f62;
+  --d2: #041f45;
+  --d3: #03142e;
+  --rise-1: #0b4f96;
+  --rise-2: #5fb0d8;
+  --rise-3: #cfe5ef;
+  --waterline-glow: rgb(255 255 255 / 0.95);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #05101c;
+  --surface: #0b1a2b;
+  --surface-2: #0e2236;
+  --fg: #eaf4f8;
+  --fg-muted: #a7bcc9;
+  --fg-subtle: #7a8fa1;
+  --line: #1c3248;
+  --primary: #7cc8f0;
+  --primary-hover: #a3dbf6;
+  --on-primary: #03121f;
+  --link: #8fd0f2;
+  --accent: #3cc8c2;
+
+  --sky-top: #061529;
+  --sky-mid: #10345a;
+  --sky-horizon: #2a679c;
+  --water-top: #0e5096;
+  --water-mid: #0a3d78;
+  --d0: #072b5a;
+  --d1: #041d40;
+  --d2: #03132c;
+  --d3: #020b1c;
+  --rise-1: #082a52;
+  --rise-2: #0b3566;
+  --rise-3: #0a1d36;
+  --waterline-glow: rgb(190 235 255 / 0.85);
+}
+
+@utility container-page {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 1200px;
+  padding-inline: 20px;
+
+  @media (width >= 48rem) {
+    padding-inline: 32px;
+  }
+  @media (width >= 64rem) {
+    padding-inline: 48px;
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    /* висота липкої шапки: якорі (#order) не ховаються під нею */
+    scroll-padding-top: 56px;
+  }
+  @media (width >= 64rem) {
+    html {
+      scroll-padding-top: 72px;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  body {
+    background: var(--page);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background: var(--color-frost-300);
+    color: var(--color-deep-900);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-turquoise-400);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* ---------- Головна: фон «небо → вода → глибина → світло» ---------- */
+
+/* Сцена першого екрана: «небо → вода → глибина», кольори залежать від теми */
+.scene {
+  --hero-h: max(calc(100svh - 56px), 720px);
+  --waterline: calc(var(--hero-h) * 0.64);
+  background: linear-gradient(
+    180deg,
+    var(--sky-top) 0,
+    var(--sky-mid) calc(var(--waterline) * 0.7),
+    var(--sky-horizon) calc(var(--waterline) - 1px),
+    var(--water-top) var(--waterline),
+    var(--water-mid) calc(var(--waterline) + 140px),
+    var(--d0) var(--hero-h),
+    var(--d1) 100%
+  );
+}
+@media (width >= 64rem) {
+  .scene {
+    --hero-h: max(calc(100svh - 72px), 760px);
+    --waterline: calc(var(--hero-h) * 0.62);
+  }
+}
+
+/* Айсберг: лінія води в зображенні — 29.02% його висоти */
+.scene-art {
+  top: var(--waterline);
+  left: 50%;
+  width: min(82vw, 440px);
+  height: auto;
+  max-width: none;
+  transform: translate(-50%, -29.02%);
+}
+@media (width >= 64rem) {
+  .scene-art {
+    left: 70%;
+    width: min(42vw, 580px);
+  }
+}
+
+/* Лінія води: тонка світла смуга з м'яким світінням */
+.scene-waterline {
+  top: calc(var(--waterline) - 1px);
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--waterline-glow) 25%, var(--waterline-glow) 75%, transparent);
+  box-shadow: 0 0 14px var(--waterline-glow);
+}
+
+/* Промені світла під водою */
+.scene-rays {
+  top: var(--waterline);
+  height: 90svh;
+  background: linear-gradient(
+    105deg,
+    transparent 14%,
+    rgb(255 255 255 / 0.08) 19%,
+    transparent 25%,
+    transparent 58%,
+    rgb(255 255 255 / 0.06) 63%,
+    transparent 69%,
+    transparent 80%,
+    rgb(255 255 255 / 0.05) 84%,
+    transparent 88%
+  );
+  filter: blur(8px);
+  mask-image: linear-gradient(#000, transparent 85%);
+}
+
+/* Анімація айсберга (components/home/iceberg-motion.tsx): канвас поверх статичної картинки, тієї ж форми */
+.scene-art-motion {
+  aspect-ratio: 768 / 1322;
+  opacity: 0;
+  transition: opacity 1s ease-out;
+}
+.scene-art-motion[data-ready] {
+  opacity: 1;
+}
+/* Відео — лише джерело кадрів для канваса; 1 піксель у межах екрана, щоб браузер не ставив його на паузу */
+.scene-motion-source {
+  top: var(--waterline);
+  left: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0.01;
+}
+
+/* Жива вода (WebGL, components/home/water-fx.tsx): з'являється плавно й замінює статичні лінію води та промені */
+.scene-water {
+  top: calc(var(--waterline) - 24px);
+  height: calc(var(--hero-h) * 0.95);
+  width: 100%;
+  opacity: 0;
+  transition: opacity 0.9s ease-out;
+}
+.scene[data-water="live"] .scene-water {
+  opacity: 1;
+}
+.scene[data-water="live"] .scene-waterline,
+.scene[data-water="live"] .scene-rays {
+  display: none;
+}
+
+/* Текст над водою: легка тінь, щоб читався поверх світлого льоду */
+.hero-copy p,
+.hero-skip,
+.scene section:not(#hero) {
+  text-shadow: 0 1px 14px rgb(3 15 27 / 0.45);
+}
+
+.depth-quality {
+  background: linear-gradient(180deg, var(--d1) 0%, var(--d2) 100%);
+}
+.depth-benefits {
+  background: linear-gradient(180deg, var(--d2) 0%, var(--d3) 100%);
+}
+.depth-rise {
+  background: linear-gradient(
+    180deg,
+    var(--d3) 0%,
+    var(--rise-1) 30%,
+    var(--rise-2) 58%,
+    var(--rise-3) 80%,
+    var(--page) 100%
+  );
+}
+
+/* ---------- Шторка (Sheet) ---------- */
+
+.sheet::backdrop {
+  background: rgb(3 15 27 / 0.45);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sheet[open] {
+    animation: sheet-up 0.45s var(--ease-out-soft);
+  }
+  .sheet[open]::backdrop {
+    animation: fade-in 0.3s ease-out;
+  }
+  @media (width >= 64rem) {
+    .sheet[open] {
+      animation-name: sheet-left;
+    }
+  }
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes sheet-left {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/*
+ * Режим розробки: тексти-заглушки (data-placeholder) обводяться пунктиром,
+ * щоб було видно, що треба замінити реальними даними. На продакшені рамки немає.
+ */
+.dev-placeholders [data-placeholder] {
+  outline: 1px dashed var(--color-warning);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
