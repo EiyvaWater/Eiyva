@@ -165,17 +165,21 @@
   --waterline-glow: rgb(190 235 255 / 0.85);
 }
 
+/* Поля сторінки; у горизонтальному положенні iPhone — не менше за «вирізи» екрана (safe-area) */
 @utility container-page {
   margin-inline: auto;
   width: 100%;
   max-width: 1200px;
-  padding-inline: 20px;
+  padding-left: max(20px, env(safe-area-inset-left));
+  padding-right: max(20px, env(safe-area-inset-right));
 
   @media (width >= 48rem) {
-    padding-inline: 32px;
+    padding-left: max(32px, env(safe-area-inset-left));
+    padding-right: max(32px, env(safe-area-inset-right));
   }
   @media (width >= 64rem) {
-    padding-inline: 48px;
+    padding-left: max(48px, env(safe-area-inset-left));
+    padding-right: max(48px, env(safe-area-inset-right));
   }
 }
 
@@ -187,12 +191,12 @@
   html {
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
-    /* висота липкої шапки: якорі (#order) не ховаються під нею */
-    scroll-padding-top: 56px;
+    /* висота липкої шапки (+ виріз екрана зверху): якорі (#order) не ховаються під нею */
+    scroll-padding-top: calc(56px + env(safe-area-inset-top));
   }
   @media (width >= 64rem) {
     html {
-      scroll-padding-top: 72px;
+      scroll-padding-top: calc(72px + env(safe-area-inset-top));
     }
   }
 
@@ -263,7 +267,9 @@
   width: min(82vw, 440px);
   height: auto;
   max-width: none;
-  transform: translate(-50%, -29.02%);
+  /* --berg-shift / --berg-scale задає занурення (DiveParallax): айсберг ледь відстає від сторінки й наближається */
+  transform: translate(-50%, -29.02%) translateY(var(--berg-shift, 0px)) scale(var(--berg-scale, 1));
+  transform-origin: 50% 29.02%;
 }
 @media (width >= 64rem) {
   .scene-art {
@@ -318,20 +324,149 @@
   opacity: 0.01;
 }
 
-/* Жива вода (WebGL, components/home/water-fx.tsx): з'являється плавно й замінює статичні лінію води та промені */
+/* Жива вода (WebGL, components/home/water-fx.tsx): полотно розміром з екран, «липке» всередині сцени
+   (тому .scene — overflow: clip, а не hidden: hidden ламає sticky). З'являється плавно й замінює
+   статичні лінію води та промені (ті лишаються невидимими — .scene-rays потрібен як мітка лінії води). */
 .scene-water {
-  top: calc(var(--waterline) - 24px);
-  height: calc(var(--hero-h) * 0.95);
+  position: sticky;
+  top: 0;
+  display: block;
   width: 100%;
+  height: 100lvh;
   opacity: 0;
   transition: opacity 0.9s ease-out;
 }
-.scene[data-water="live"] .scene-water {
+[data-water="live"] .scene-water {
   opacity: 1;
 }
 .scene[data-water="live"] .scene-waterline,
 .scene[data-water="live"] .scene-rays {
+  visibility: hidden;
+}
+
+/* Індикатор глибини (components/home/dive.tsx).
+   Телефон / планшет: маленька плашка під шапкою праворуч (лише число). Комп'ютер: підпис, число й шкала справа. */
+.depth-gauge {
+  position: fixed;
+  z-index: 30;
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    opacity 0.5s var(--ease-out-soft),
+    transform 0.5s var(--ease-out-soft);
+  top: calc(56px + env(safe-area-inset-top) + 12px);
+  right: max(16px, env(safe-area-inset-right));
+  display: flex;
+  align-items: baseline;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgb(3 15 27 / 0.35);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--color-foam);
+  transform: translateY(-6px);
+}
+.depth-gauge[data-visible] {
+  opacity: 1;
+  transform: none;
+}
+.depth-gauge .depth-gauge__label,
+.depth-gauge .depth-gauge__track {
   display: none;
+}
+.depth-gauge .depth-gauge__value {
+  font-size: 0.9375rem;
+}
+@media (width >= 64rem) {
+  .depth-gauge {
+    right: max(28px, env(safe-area-inset-right));
+    top: 50%;
+    display: grid;
+    justify-items: end;
+    gap: 6px;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    text-shadow: 0 1px 10px rgb(3 15 27 / 0.5);
+    transform: translate(8px, -50%);
+  }
+  .depth-gauge[data-visible] {
+    transform: translate(0, -50%);
+  }
+  .depth-gauge .depth-gauge__label,
+  .depth-gauge .depth-gauge__track {
+    display: block;
+  }
+  .depth-gauge .depth-gauge__value {
+    font-size: 1.75rem;
+  }
+}
+.depth-gauge__label {
+  font-size: 0.6875rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+.depth-gauge__value {
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.depth-gauge__unit {
+  font-size: 0.875rem;
+  font-weight: 500;
+  opacity: 0.8;
+}
+.depth-gauge__track {
+  position: relative;
+  width: 2px;
+  height: 140px;
+  margin-top: 8px;
+  margin-right: 6px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.18);
+}
+.depth-gauge__fill {
+  position: absolute;
+  inset: 0;
+  border-radius: 2px;
+  background: linear-gradient(var(--color-turquoise-400), rgb(255 255 255 / 0.6));
+  transform-origin: top;
+}
+.depth-gauge__dot {
+  position: absolute;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-turquoise-400);
+  box-shadow: 0 0 0 4px rgb(60 200 194 / 0.2);
+  transform: translate(-50%, -50%);
+}
+
+/* Поява блоків при прокрутці (RevealOnScroll у dive.tsx); --i — порядковий номер для «хвилі» затримок */
+.reveal-ready [data-reveal] {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.9s var(--ease-out-soft),
+    transform 1s var(--ease-out-soft);
+  transition-delay: calc(var(--i, 0) * 90ms);
+}
+.reveal-ready [data-reveal][data-shown] {
+  opacity: 1;
+  transform: none;
+}
+/* лінія позначки глибини «витягується» */
+.reveal-ready .depth-mark .depth-mark__line {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 1.1s var(--ease-out-soft) 0.15s;
+}
+.reveal-ready .depth-mark[data-shown] .depth-mark__line {
+  transform: scaleX(1);
 }
 
 /* Текст над водою: легка тінь, щоб читався поверх світлого льоду */
@@ -341,11 +476,14 @@
   text-shadow: 0 1px 14px rgb(3 15 27 / 0.45);
 }
 
-.depth-quality {
-  background: linear-gradient(180deg, var(--d1) 0%, var(--d2) 100%);
+/* Блок глибини під сценою («Якість» + «Переваги»): спільний фон, поверх нього — друге полотно живої води */
+.deep {
+  background: linear-gradient(180deg, var(--d1) 0%, var(--d2) 50%, var(--d3) 100%);
 }
-.depth-benefits {
-  background: linear-gradient(180deg, var(--d2) 0%, var(--d3) 100%);
+/* наприкінці глибини (перед підйомом до замовлення) переливання м'яко згасає, без різкої межі */
+.deep .scene-water-wrap {
+  mask-image: linear-gradient(#000 calc(100% - 320px), transparent);
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 320px), transparent);
 }
 .depth-rise {
   background: linear-gradient(

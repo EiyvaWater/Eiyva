@@ -31,7 +31,7 @@ export async function SiteHeader() {
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line/60 bg-page/80 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-line/60 bg-page/80 pt-[env(safe-area-inset-top)] backdrop-blur-md">
       <div className="container-page flex h-14 items-center gap-2 lg:h-[72px]">
         <Logo href={to(routes.home)} name={t.brand.name} label={t.brand.homeLabel} />
 

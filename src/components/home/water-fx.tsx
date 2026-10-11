@@ -5,17 +5,19 @@ import { useEffect, useRef } from "react";
 /**
  * Жива вода першого екрана (WebGL, ~1 повноекранний шейдер):
  *  — поверхня води ледь хвилюється, по ній біжать відблиски;
- *  — під поверхнею — каустика (світлові «сітки» від хвиль), що згасає з глибиною;
+ *  — під поверхнею — каустика (світлові «сітки» від хвиль): яскрава біля поверхні, далі м'яко переливається
+ *    по всій товщі води — і в сцені першого екрана, і в блоках «Якість» / «Переваги» (друге полотно, .deep);
  *  — косі промені світла повільно гойдаються;
- *  — дрібні частинки повільно піднімаються вгору.
+ *  — дрібні частинки повільно піднімаються вгору (під час прокрутки — витягуються в рух);
+ *  — мерехтливе світло під самою поверхнею.
  *
+ * Полотно — розміром з екран і «липке» (sticky) всередині .scene: поки людина гортає сцену, воно стоїть на місці,
+ * а шейдер щокадру знає, де зараз поверхня води (u_surface). Тож під час занурення промені й каустика
+ * лишаються біля поверхні й зникають у глибині, а частинки рухаються разом зі сторінкою — ефект спуску під воду.
  * Полотно лежить ПІД айсбергом (-z-10 у .scene), тож на сам лід ефекти не потрапляють — жодного «світіння» довкола.
  * Без WebGL / JavaScript лишається статичний CSS-фон (.scene-waterline, .scene-rays).
  * prefers-reduced-motion: малюємо один нерухомий кадр. Поза екраном і у фоновій вкладці анімація стоїть.
  */
-
-// Скільки CSS-пікселів полотна над лінією води (простір для хвиль, що піднімаються над нею).
-const ABOVE = 24;
 
 const VERT = `
 attribute vec2 a_pos;
@@ -27,11 +29,12 @@ precision highp float;
 uniform vec2 u_res;      // розмір полотна в пікселях пристрою
 uniform float u_dpr;
 uniform float u_time;
-uniform float u_above;   // CSS-пікселі над лінією води
+uniform float u_surface; // де зараз лінія води (CSS-пікселі від верху полотна; може бути вище за екран)
 uniform vec3 u_sky;      // колір неба біля горизонту
 uniform vec3 u_water;    // колір води біля поверхні
 uniform vec3 u_light;    // колір світла
 uniform float u_fx;      // загальна сила ефектів (світла / темна тема)
+uniform float u_vel;     // швидкість прокрутки (CSS px/с, згладжена): частинки «розтягуються» в рух
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
@@ -62,9 +65,9 @@ void main() {
   vec2 px = vec2(gl_FragCoord.x, u_res.y - gl_FragCoord.y) / u_dpr;
   float t = u_time;
 
-  float surface = u_above + wave(px.x, t);
+  float surface = u_surface + wave(px.x, t);
   float depth = px.y - surface;       // > 0 — під водою
-  float css = px.y - u_above;         // > 0 — там, де CSS-фон уже малює воду
+  float css = px.y - u_surface;       // > 0 — там, де CSS-фон уже малює воду
 
   // 1. Хвиля: де хвиля нижча за CSS-лінію — домальовуємо небо, де вища — воду.
   vec3 base = vec3(0.0);
@@ -91,7 +94,8 @@ void main() {
     float c = caustic(uv, t * 0.32 + 23.0);
     // повільні «плями» яскравості, щоб повтори патерну не читались
     float patch = 0.55 + 0.45 * sin(px.x * 0.0041 + t * 0.07) * sin(px.x * 0.0017 - d * 0.004 - t * 0.05);
-    float cFade = smoothstep(0.0, 22.0, d) * exp(-d / 230.0) * patch;
+    // біля поверхні — яскраво, далі — м'яке переливання по всій товщі води (не зникає повністю)
+    float cFade = smoothstep(0.0, 22.0, d) * mix(0.3, 1.0, exp(-d / 230.0)) * patch;
     light += c * cFade * 0.55;
     // світліший шар під самою поверхнею (світло, що проходить крізь тонкий шар води)
     light += smoothstep(2.0, 10.0, d) * exp(-d / 55.0) * 0.09;
@@ -102,20 +106,25 @@ void main() {
             + pow(0.5 + 0.5 * sin(x * 5.7 - t * 0.15 + 1.7), 10.0) * 0.45;
     light += r * smoothstep(0.0, 70.0, d) * exp(-d / 380.0) * 0.16;
 
-    // 5. Частинки, що піднімаються
-    vec2 q = px + vec2(sin(t * 0.5 + px.y * 0.012) * 5.0, t * 11.0);
+    // 5. Частинки, що піднімаються; прив'язані до глибини, тож рухаються разом зі сторінкою
+    vec2 q = vec2(px.x, d) + vec2(sin(t * 0.5 + d * 0.012) * 5.0, t * 11.0);
     vec2 cell = floor(q / 64.0);
     float h = hash(cell);
     vec2 center = (cell + 0.2 + 0.6 * vec2(hash(cell + 7.3), hash(cell + 3.1))) * 64.0;
     float rad = 0.5 + 1.3 * h;
-    float dot1 = (1.0 - smoothstep(rad * 0.25, rad, length(q - center))) * step(0.62, h);
+    // під час прокрутки частинки витягуються вздовж руху — відчуття, що ми рухаємось у воді
+    float stretch = 1.0 + min(abs(u_vel) / 380.0, 3.5);
+    vec2 dq = q - center;
+    float dot1 = (1.0 - smoothstep(rad * 0.25, rad, length(vec2(dq.x, dq.y / stretch)))) * step(0.62, h);
     float tw = 0.6 + 0.4 * sin(t * 1.3 + h * 40.0);
-    light += dot1 * tw * smoothstep(30.0, 120.0, d) * exp(-d / 650.0) * 0.55;
+    light += dot1 * tw * smoothstep(30.0, 120.0, d) * (0.45 + 0.35 * smoothstep(200.0, 900.0, d)) * mix(0.45, 1.0, exp(-d / 1800.0));
+
+    // 6. Мерехтливий «живий» шар світла під самою поверхнею (як сонце крізь хвилі)
+    float shimmer = 0.5 + 0.5 * sin(px.x * 0.031 + t * 1.9 + sin(px.x * 0.007 - t * 0.6) * 3.0);
+    light += shimmer * smoothstep(4.0, 14.0, d) * exp(-d / 38.0) * 0.12;
   }
 
-  // плавно гасимо все біля нижнього краю полотна, щоб не було видно межі
-  float bottomFade = 1.0 - smoothstep(u_res.y / u_dpr - 180.0, u_res.y / u_dpr, px.y);
-  light = clamp(light * u_fx * bottomFade, 0.0, 1.0);
+  light = clamp(light * u_fx, 0.0, 1.0);
   shade = shade * u_fx;
 
   // Порядок: база (небо/вода від хвилі) → затінення → світло. Вихід — premultiplied alpha.
@@ -159,8 +168,12 @@ export function WaterFx() {
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    const scene = canvas?.closest<HTMLElement>(".scene");
-    if (!canvas || !scene) return;
+    // «господар» полотна: сцена першого екрана або блок глибини нижче (data-water-host)
+    const scene = canvas?.closest<HTMLElement>("[data-water-host]");
+    // елемент, що стоїть рівно на лінії води (.scene-rays: top = --waterline) — по ньому знаємо, де поверхня.
+    // Обидва полотна рахують глибину від тієї самої поверхні, тож на межі блоків малюнок збігається без шва.
+    const probe = document.querySelector<HTMLElement>(".scene-rays");
+    if (!canvas || !scene || !probe) return;
 
     const gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false });
     if (!gl) return;
@@ -186,7 +199,8 @@ export function WaterFx() {
     const uRes = u("u_res");
     const uDpr = u("u_dpr");
     const uTime = u("u_time");
-    const uAbove = u("u_above");
+    const uSurface = u("u_surface");
+    const uVel = u("u_vel");
     const uSky = u("u_sky");
     const uWater = u("u_water");
     const uLight = u("u_light");
@@ -197,9 +211,12 @@ export function WaterFx() {
     let raf = 0;
     let visible = true;
     const start = performance.now();
+    let lastSurface = 0;
+    let lastNow = 0;
+    let vel = 0;
 
     const applyTheme = () => {
-      const cs = getComputedStyle(scene);
+      const cs = getComputedStyle(document.documentElement);
       const dark = document.documentElement.dataset.theme === "dark";
       gl.uniform3fv(uSky, parseColor(cs.getPropertyValue("--sky-horizon")));
       gl.uniform3fv(uWater, parseColor(cs.getPropertyValue("--water-top")));
@@ -216,13 +233,21 @@ export function WaterFx() {
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.uniform2f(uRes, canvas.width, canvas.height);
       gl.uniform1f(uDpr, dpr);
-      gl.uniform1f(uAbove, ABOVE);
     };
 
     const draw = (now: number) => {
       // Час по колу, щоб не втрачати точність float за довгу сесію.
       const t = reduced.matches ? 8 : ((now - start) / 1000) % 3600;
       gl.uniform1f(uTime, t);
+      const surface = probe.getBoundingClientRect().top - canvas.getBoundingClientRect().top;
+      gl.uniform1f(uSurface, surface);
+      // швидкість прокрутки: зсув поверхні за кадр → згладжено
+      const dt = Math.max(1, now - lastNow) / 1000;
+      const raw = lastNow ? (lastSurface - surface) / dt : 0;
+      vel += (Math.max(-4000, Math.min(4000, raw)) - vel) * Math.min(1, dt * 6);
+      lastSurface = surface;
+      lastNow = now;
+      gl.uniform1f(uVel, reduced.matches ? 0 : vel);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -258,7 +283,7 @@ export function WaterFx() {
       visible = entry.isIntersecting;
       run();
     });
-    io.observe(canvas);
+    io.observe(canvas.parentElement ?? canvas);
 
     const mo = new MutationObserver(() => {
       applyTheme();
@@ -268,6 +293,11 @@ export function WaterFx() {
 
     document.addEventListener("visibilitychange", run);
     reduced.addEventListener("change", run);
+    // без анімації (reduced motion) все одно перемальовуємо при прокрутці — поверхня рухається
+    const onScroll = () => {
+      if (!raf) draw(performance.now());
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
 
     return () => {
       cancelAnimationFrame(raf);
@@ -276,6 +306,7 @@ export function WaterFx() {
       mo.disconnect();
       document.removeEventListener("visibilitychange", run);
       reduced.removeEventListener("change", run);
+      window.removeEventListener("scroll", onScroll);
       delete scene.dataset.water;
       // Контекст не «вбиваємо» (loseContext): у dev React запускає ефект двічі на тому ж полотні.
       gl.deleteBuffer(buf);
@@ -285,5 +316,9 @@ export function WaterFx() {
     };
   }, []);
 
-  return <canvas ref={canvasRef} aria-hidden="true" className="scene-water pointer-events-none absolute inset-x-0 -z-10" />;
+  return (
+    <div aria-hidden="true" className="scene-water-wrap pointer-events-none absolute inset-0 -z-10">
+      <canvas ref={canvasRef} className="scene-water" />
+    </div>
+  );
 }

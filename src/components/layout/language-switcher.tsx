@@ -39,7 +39,8 @@ export function LanguageSwitcher({
             title={labels[locale].name}
             onClick={onNavigate}
             className={cn(
-              "inline-flex h-9 min-w-11 items-center justify-center rounded-full px-3 text-sm font-semibold transition-colors",
+              // на телефоні (у шторці меню) — 44 px під палець, у шапці комп'ютера — компактніше
+              "inline-flex h-11 min-w-11 items-center justify-center rounded-full px-3 text-sm font-semibold transition-colors lg:h-9",
               active ? "bg-surface text-fg shadow-soft" : "text-fg-muted hover:text-fg",
             )}
           >

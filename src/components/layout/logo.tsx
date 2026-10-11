@@ -14,7 +14,7 @@ export function Logo({
   className?: string;
 }) {
   return (
-    <Link href={href} aria-label={label} className={cn("inline-flex items-center gap-2.5 rounded-md", className)}>
+    <Link href={href} aria-label={label} className={cn("inline-flex min-h-11 items-center gap-2.5 rounded-md", className)}>
       <svg viewBox="0 0 32 32" aria-hidden="true" className="size-8 shrink-0">
         <path d="M5 19 L12 11 L15 13 L19 6 L27 19 Z" fill="#cfe5ef" />
         <path d="M12 11 L15 13 L19 6 L17 19 L9 19 Z" fill="#ffffff" />

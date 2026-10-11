@@ -72,7 +72,7 @@ export async function SiteFooter() {
             <ul className="mt-3 grid gap-0.5">
               {column.links.map((link) => (
                 <li key={link.href}>
-                  <Link href={link.href} className="inline-flex min-h-10 items-center text-[0.9375rem] transition-colors hover:text-fg">
+                  <Link href={link.href} className="inline-flex min-h-11 min-w-11 items-center text-[0.9375rem] transition-colors hover:text-fg">
                     {link.label}
                   </Link>
                 </li>

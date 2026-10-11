@@ -32,7 +32,9 @@ export function IcebergMotion() {
       const cssWidth = window.matchMedia("(min-width: 1024px)").matches
         ? Math.min(window.innerWidth * 0.42, 580)
         : Math.min(window.innerWidth * 0.82, 440);
-      setVariant(cssWidth * (window.devicePixelRatio || 1) > 620 ? ICEBERG.motion.large : ICEBERG.motion.small);
+      setVariant(
+        cssWidth * (window.devicePixelRatio || 1) > 620 ? ICEBERG.motion.large : ICEBERG.motion.small,
+      );
     };
 
     if (document.readyState === "complete") {

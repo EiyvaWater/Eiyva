@@ -1,3 +1,4 @@
+import type React from "react";
 import type { Locale } from "@/i18n/config";
 import { format } from "@/i18n/config";
 import type { Messages } from "@/i18n/messages/uk";
@@ -23,11 +24,15 @@ export function ProductSpotlight({ t, locale }: { t: Messages["product"]; locale
       <div id="order" className="scroll-mt-6 bg-page pb-20 lg:pb-32">
         <div className="container-page">
           <DepthMark value={t.depth} className="text-accent" />
-          <h2 id="order-title" className="mt-6 text-h2">
+          <h2 id="order-title" data-reveal="" className="mt-6 text-h2">
             {t.sectionTitle}
           </h2>
 
-          <div className="mt-10 grid gap-8 md:grid-cols-2 md:items-center lg:gap-16">
+          <div
+            data-reveal=""
+            style={{ "--i": 1 } as React.CSSProperties}
+            className="mt-10 grid gap-8 md:grid-cols-2 md:items-center lg:gap-16"
+          >
             <div className="flex items-center justify-center rounded-block bg-gradient-to-b from-surface to-surface-2 px-6 py-8 lg:py-16">
               <BottleArt label={t.imageAlt} className="h-auto w-[min(46%,280px)] md:w-[min(62%,280px)]" />
             </div>
@@ -38,7 +43,10 @@ export function ProductSpotlight({ t, locale }: { t: Messages["product"]; locale
 
               <p className="mt-6 flex items-baseline gap-3">
                 <span className="text-sm text-fg-muted">{t.priceLabel}</span>
-                <span className="text-[2rem] leading-none font-semibold tracking-[-0.02em] tabular" data-placeholder="">
+                <span
+                  className="text-[2rem] leading-none font-semibold tracking-[-0.02em] tabular"
+                  data-placeholder=""
+                >
                   {price}
                 </span>
               </p>

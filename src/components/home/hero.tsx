@@ -9,11 +9,7 @@ import { Icon } from "@/components/ui/icon";
  */
 export function Hero({ t }: { t: Messages["hero"] }) {
   return (
-    <section
-      id="hero"
-      aria-labelledby="hero-title"
-      className="relative flex min-h-(--hero-h) flex-col"
-    >
+    <section id="hero" aria-labelledby="hero-title" className="relative flex min-h-(--hero-h) flex-col">
       <div className="container-page flex flex-1 flex-col pt-8 lg:pt-16">
         <h1 id="hero-title">
           <span className="block max-w-[12ch] text-display text-fg">{t.title}</span>

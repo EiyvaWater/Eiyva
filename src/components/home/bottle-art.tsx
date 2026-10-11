@@ -32,10 +32,25 @@ export function BottleArt({ className, label }: { className?: string; label: str
 
       {/* Етикетка */}
       <rect x="62" y="190" width="96" height="44" rx="6" fill="#ffffff" opacity="0.92" />
-      <text x="110" y="216" textAnchor="middle" fontSize="15" fontWeight="650" fill="#0f5e94" fontFamily="var(--font-onest), sans-serif">
+      <text
+        x="110"
+        y="216"
+        textAnchor="middle"
+        fontSize="15"
+        fontWeight="650"
+        fill="#0f5e94"
+        fontFamily="var(--font-onest), sans-serif"
+      >
         Айсберг
       </text>
-      <text x="110" y="229" textAnchor="middle" fontSize="9" fill="#465565" fontFamily="var(--font-onest), sans-serif">
+      <text
+        x="110"
+        y="229"
+        textAnchor="middle"
+        fontSize="9"
+        fill="#465565"
+        fontFamily="var(--font-onest), sans-serif"
+      >
         19 л
       </text>
 
