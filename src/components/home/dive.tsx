@@ -105,7 +105,10 @@ export function DepthGauge({ label }: { label: string }) {
         ...marks.map((m) => ({ y: m.getBoundingClientRect().top, depth: Math.abs(Number(m.dataset.depth)) })),
       ].sort((a, b) => a.y - b.y);
 
-      const ref = vh() * 0.55; // «глибина» — там, куди дивиться людина
+      // Глибина рахується по верхньому краю видимої області (одразу під шапкою):
+      // поки поверхня води видна — ми ще над водою, індикатора немає; щойно поверхня сховалася під шапку — 0 м,
+      // і далі число росте; «10 м» на індикаторі — коли позначка «10 м» доходить до верху екрана.
+      const ref = (document.querySelector("header")?.getBoundingClientRect().bottom ?? 0) + 1;
       const first = anchors[0];
       const deepest = anchors[anchors.length - 1];
       let depth = 0;
@@ -121,7 +124,7 @@ export function DepthGauge({ label }: { label: string }) {
         }
       }
       // з'являється під водою; після найглибшої позначки ще трохи тримає максимум і зникає
-      const visible = ref > first.y + 60 && ref < deepest.y + vh() * 0.35 && depth >= 1;
+      const visible = ref > first.y && ref < deepest.y + vh() * 0.35;
       setState((s) =>
         Math.round(s.depth) === Math.round(depth) && s.visible === visible ? s : { depth, visible },
       );

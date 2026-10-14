@@ -10,11 +10,13 @@ import { IcebergMotion } from "./iceberg-motion";
  * Небо й воду будь-якої теми малює CSS (.scene) і WaterFx, тож картинка одна для обох тем.
  */
 export function IcebergArt() {
-  // Попереднє завантаження лише потрібного варіанта (браузер обирає за media)
+  // Попереднє завантаження лише потрібного варіанта (браузер обирає за media; AVIF — бо його підтримують
+  // усі сучасні браузери; старі просто пропустять preload і візьмуть WebP з <picture>)
   for (const v of [ICEBERG.mobile, ICEBERG.desktop]) {
-    preload(v.srcSet.split(" ")[0], {
+    preload(v.avifSrcSet.split(" ")[0], {
       as: "image",
-      imageSrcSet: v.srcSet,
+      type: "image/avif",
+      imageSrcSet: v.avifSrcSet,
       imageSizes: v.sizes,
       media: v.media,
       fetchPriority: "high",
@@ -25,8 +27,22 @@ export function IcebergArt() {
     <>
       {/* Декоративний растр з прозорістю — звичайний <picture>, next/image тут не потрібен */}
       <picture>
-        <source media={ICEBERG.mobile.media} srcSet={ICEBERG.mobile.srcSet} sizes={ICEBERG.mobile.sizes} />
-        <source media={ICEBERG.desktop.media} srcSet={ICEBERG.desktop.srcSet} sizes={ICEBERG.desktop.sizes} />
+        {[ICEBERG.mobile, ICEBERG.desktop].map((v) => [
+          <source
+            key={`${v.media}-avif`}
+            type="image/avif"
+            media={v.media}
+            srcSet={v.avifSrcSet}
+            sizes={v.sizes}
+          />,
+          <source
+            key={`${v.media}-webp`}
+            type="image/webp"
+            media={v.media}
+            srcSet={v.srcSet}
+            sizes={v.sizes}
+          />,
+        ])}
         <img
           src={ICEBERG.src}
           width={ICEBERG.width}

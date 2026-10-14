@@ -41,7 +41,7 @@ export default function UiKitPage() {
 
   return (
     <div className="container-page grid gap-16 py-12">
-      <h1 className="text-h1">UI-kit «Айсберг»</h1>
+      <h1 className="text-h1">UI-kit Eiva</h1>
 
       <section>
         <h2 className="text-h3">Кольори</h2>

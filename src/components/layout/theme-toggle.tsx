@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { THEME_STORAGE_KEY } from "@/lib/theme";
+import { applyTheme } from "@/lib/theme";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/cn";
 
@@ -33,14 +33,7 @@ export function ThemeToggle({
       type="button"
       aria-label={label}
       title={label}
-      onClick={() => {
-        document.documentElement.dataset.theme = next;
-        try {
-          localStorage.setItem(THEME_STORAGE_KEY, next);
-        } catch {
-          // Приватний режим браузера — тема просто не запам'ятається.
-        }
-      }}
+      onClick={() => applyTheme(next)}
       className={cn(
         "inline-flex size-11 items-center justify-center rounded-full transition-[background-color,transform] duration-150 active:scale-[0.94] hover:bg-fg/5",
         className,

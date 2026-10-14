@@ -34,6 +34,7 @@ uniform vec3 u_sky;      // колір неба біля горизонту
 uniform vec3 u_water;    // колір води біля поверхні
 uniform vec3 u_light;    // колір світла
 uniform float u_fx;      // загальна сила ефектів (світла / темна тема)
+uniform float u_surfaceFx; // 0..1 — чи малювати саму лінію поверхні (на телефонах її малює CSS, див. нижче)
 uniform float u_vel;     // швидкість прокрутки (CSS px/с, згладжена): частинки «розтягуються» в рух
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -76,7 +77,7 @@ void main() {
   if (depth >= 0.0 && css < 0.0) { base = u_water; baseA = 1.0; }
   // м'яке згладжування межі хвилі (1 піксель)
   float edge = clamp(abs(depth) * u_dpr, 0.0, 1.0);
-  baseA *= edge;
+  baseA *= edge * u_surfaceFx;
 
   float light = 0.0;
   float shade = 0.0;
@@ -85,9 +86,9 @@ void main() {
 
     // 2. Відблиски на поверхні: тонка світла лінія, яскравість біжить уздовж
     float glint = 0.55 + 0.45 * sin(px.x * 0.06 + t * 1.6) * sin(px.x * 0.021 - t * 0.55);
-    light += exp(-d * d / 0.9) * (0.55 + 0.45 * glint) * 0.85;
+    light += exp(-d * d / 0.9) * (0.55 + 0.45 * glint) * 0.85 * u_surfaceFx;
     // ледь темніша смуга одразу під поверхнею (меніск)
-    shade += smoothstep(1.5, 4.0, d) * (1.0 - smoothstep(4.0, 16.0, d)) * 0.10;
+    shade += smoothstep(1.5, 4.0, d) * (1.0 - smoothstep(4.0, 16.0, d)) * 0.10 * u_surfaceFx;
 
     // 3. Каустика — найяскравіша біля поверхні, з глибиною розчиняється
     vec2 uv = vec2(px.x / 640.0, d / 380.0 + 0.13);
@@ -201,6 +202,14 @@ export function WaterFx() {
     const uTime = u("u_time");
     const uSurface = u("u_surface");
     const uVel = u("u_vel");
+    const uSurfaceFx = u("u_surfaceFx");
+    // Полотно «липке» й перемальовується в requestAnimationFrame, а сторінку браузер прокручує окремо.
+    // На телефонах при швидкій прокрутці ці два рухи розходяться на кадр — тонка лінія поверхні «смикалась».
+    // Тому на сенсорних екранах лінію поверхні малює CSS (.scene-waterline рухається разом зі сторінкою),
+    // а шейдер — лише м'які ефекти (каустика, промені, частинки), де різниця в кадр непомітна.
+    // На комп'ютері лінію малює шейдер, але при дуже швидкій прокрутці вона теж плавно ховається.
+    const touch = window.matchMedia("(pointer: coarse)").matches;
+    let surfaceFx = touch ? 0 : 1;
     const uSky = u("u_sky");
     const uWater = u("u_water");
     const uLight = u("u_light");
@@ -248,6 +257,11 @@ export function WaterFx() {
       lastSurface = surface;
       lastNow = now;
       gl.uniform1f(uVel, reduced.matches ? 0 : vel);
+      if (!touch) {
+        const want = Math.abs(vel) > 900 ? 0 : 1;
+        surfaceFx += (want - surfaceFx) * Math.min(1, dt * 10);
+      }
+      gl.uniform1f(uSurfaceFx, surfaceFx);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLES, 0, 3);

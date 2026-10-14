@@ -10,11 +10,11 @@ export const site = {
   copyrightYear: 2026,
 
   phone: { display: "+380 44 000 00 00", href: "tel:+380440000000", placeholder: true },
-  telegram: { display: "@aisberg_water", href: "https://t.me/aisberg_water", placeholder: true },
+  telegram: { display: "@eiva_water", href: "https://t.me/eiva_water", placeholder: true },
 } as const;
 
 export const featuredProduct = {
-  sku: "AISBERG-19",
+  sku: "EIVA-19",
   volumeLiters: 19,
   /** Ціна в копійках. ЗАГЛУШКА. */
   priceKop: 15000,

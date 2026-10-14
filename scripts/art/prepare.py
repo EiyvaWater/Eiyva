@@ -14,7 +14,7 @@
   1. обрізаємо «тарілку» води навколо айсберга (поверхню води малює сайт);
   2. підводну частину тонуємо в колір води, що густішає з глибиною;
   3. обрізаємо поля; зберігаємо public/images/hero-iceberg-{W}.{VERSION}.webp
-     і анімацію — відео public/images/hero-iceberg-anim-{W}.{VERSION}.mp4 (H.264, без прозорості:
+     (+ .avif — легший формат для сучасних браузерів) і анімацію — відео public/images/hero-iceberg-anim-{W}.{VERSION}.mp4 (H.264, без прозорості:
      форму йому задає вирізання в канвасі за статичною картинкою; так файл у рази менший за анімований WebP/GIF).
 
 Запуск (Python 3 + numpy + scipy + Pillow + ffmpeg):
@@ -91,10 +91,12 @@ static = to_image(finish(rgb0))
 print("лінія води:", f"{(WL - y0) / static.size[1]:.2%}", "висоти; розмір", static.size)
 for width in WIDTHS:
     height = round(static.size[1] * width / static.size[0])
-    static.resize((width, height), Image.LANCZOS).save(
-        OUT / f"hero-iceberg-{width}.{VERSION}.webp", "WEBP", quality=85, alpha_quality=100, method=6
-    )
-    print("збережено", f"hero-iceberg-{width}.{VERSION}.webp", width, height)
+    img = static.resize((width, height), Image.LANCZOS)
+    img.save(OUT / f"hero-iceberg-{width}.{VERSION}.webp", "WEBP", quality=85, alpha_quality=100, method=6)
+    # AVIF — на ~30–40% легший за WebP; браузери без AVIF отримають WebP (<picture> у iceberg-art.tsx)
+    img.save(OUT / f"hero-iceberg-{width}.{VERSION}.avif", "AVIF", quality=62, speed=4)
+    sizes = [f"{(OUT / f'hero-iceberg-{width}.{VERSION}.{ext}').stat().st_size // 1024} КБ {ext}" for ext in ("webp", "avif")]
+    print("збережено", f"hero-iceberg-{width}.{VERSION}", width, height, ", ".join(sizes))
 
 if not ANIM.exists():
     sys.exit(0)

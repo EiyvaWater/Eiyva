@@ -4,10 +4,11 @@ import { locales } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionary";
 import { localizePath, routes } from "@/lib/routes";
 import { site } from "@/lib/site";
-import { themeInitScript } from "@/lib/theme";
+import { THEME_COLORS, themeInitScript } from "@/lib/theme";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { StickyOrderBar } from "@/components/layout/sticky-order-bar";
+import { WebVitals } from "@/components/layout/web-vitals";
 import "../globals.css";
 
 const onest = Onest({
@@ -24,10 +25,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f4f9fb" },
-    { media: "(prefers-color-scheme: dark)", color: "#05101c" },
-  ],
+  // за замовчуванням світла тема; при темній скрипт теми сам перемикає колір панелі браузера
+  themeColor: THEME_COLORS.light,
 };
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -65,6 +64,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
         >
           {t.header.skipToContent}
         </a>
+        <WebVitals />
         <SiteHeader />
         <main id="main">{children}</main>
         <SiteFooter />

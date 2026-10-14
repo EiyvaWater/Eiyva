@@ -4,7 +4,7 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /*
- * Дизайн-токени «Айсберг». Джерело правди — docs/design-system.md.
+ * Дизайн-токени Eiva. Джерело правди — docs/design-system.md.
  * Кольори, шрифти, радіуси й рух задаються тут і використовуються як класи Tailwind:
  * bg-ice-50, text-ink-900, rounded-card, ease-water тощо.
  */
@@ -104,6 +104,12 @@
 }
 
 :root {
+  /* Значення за замовчуванням для змінних, які задає JavaScript (DiveParallax) або атрибут style (--i):
+     так CSS працює і без JS, а IDE не вважає їх «невідомими» */
+  --berg-shift: 0px;
+  --berg-scale: 1;
+  --i: 0;
+
   color-scheme: light;
   --page: #f4f9fb;
   --surface: #ffffff;
@@ -342,6 +348,33 @@
 .scene[data-water="live"] .scene-waterline,
 .scene[data-water="live"] .scene-rays {
   visibility: hidden;
+}
+/* Телефони: лінію поверхні малює CSS — вона прокручується разом зі сторінкою й не «смикається»
+   при швидкій прокрутці (шейдер на сенсорних екранах лінію не малює, див. water-fx.tsx).
+   Тонка світла лінія + відблиск, що повільно біжить уздовж (анімація transform — без навантаження). */
+@media (pointer: coarse) {
+  .scene[data-water="live"] .scene-waterline {
+    visibility: visible;
+    top: calc(var(--waterline) - 0.5px);
+    height: 1px;
+    overflow: hidden;
+    box-shadow: none;
+    background: linear-gradient(90deg, rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.75) 50%, rgb(255 255 255 / 0.35));
+  }
+  .scene[data-water="live"] .scene-waterline::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 35%;
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.95), transparent);
+    transform: translateX(-100%);
+    animation: waterline-glint 7s linear infinite;
+  }
+}
+@keyframes waterline-glint {
+  to {
+    transform: translateX(400%);
+  }
 }
 
 /* Індикатор глибини (components/home/dive.tsx).

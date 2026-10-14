@@ -54,7 +54,8 @@ export function IcebergMotion() {
 
     const mask = new Image();
     mask.decoding = "async";
-    mask.src = variant.mask;
+    // маска — та сама картинка, що вже показана (вона в кеші; AVIF або WebP — що обрав браузер)
+    mask.src = document.querySelector<HTMLImageElement>("img.scene-art")?.currentSrc || variant.mask;
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     let visible = true;

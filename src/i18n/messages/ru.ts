@@ -3,12 +3,12 @@ import type { Messages } from "./uk";
 /** Тексты интерфейса — русский (дополнительный язык, адреса с префиксом /ru). */
 export const ru: Messages = {
   brand: {
-    name: "Айсберг",
-    homeLabel: "Айсберг — на главную",
+    name: "Eiva",
+    homeLabel: "Eiva — на главную",
   },
 
   meta: {
-    homeTitle: "Доставка питьевой воды 19 л по Киеву — Айсберг",
+    homeTitle: "Доставка питьевой воды 19 л по Киеву — Eiva",
     homeDescription:
       "Закажите питьевую воду 19 л с доставкой на дом или в офис по Киеву. Удобное время доставки, прозрачные цены, оплата онлайн или при получении.",
     notFoundTitle: "Страница не найдена",
@@ -113,7 +113,7 @@ export const ru: Messages = {
   product: {
     depth: "0 м",
     sectionTitle: "Закажите воду",
-    name: "Айсберг, 19 л",
+    name: "Eiva, 19 л",
     description: "Питьевая очищенная вода в возвратной бутыли.",
     priceLabel: "Цена за бутыль",
     quantityLabel: "Количество бутылей",
@@ -126,7 +126,7 @@ export const ru: Messages = {
     addToCart: "Добавить в корзину",
     orderNow: "Заказать сейчас",
     soon: "Корзина и оформление появятся на следующем этапе.",
-    imageAlt: "Бутыль питьевой воды «Айсберг» 19 л",
+    imageAlt: "Бутыль питьевой воды Eiva 19 л",
   },
 
   footer: {
