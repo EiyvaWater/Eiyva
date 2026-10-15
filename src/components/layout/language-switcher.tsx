@@ -2,29 +2,40 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Suspense } from "react";
 import { locales, type Locale } from "@/i18n/config";
 import { localizePath, splitLocale } from "@/lib/routes";
 import { cn } from "@/lib/cn";
 
 type Labels = Record<Locale, { short: string; name: string }>;
 
-/** Перемикач UA / RU: веде на ту саму сторінку іншою мовою. */
-export function LanguageSwitcher({
-  current,
-  labels,
-  groupLabel,
-  onNavigate,
-  className,
-}: {
+type Props = {
   current: Locale;
   labels: Labels;
   groupLabel: string;
   onNavigate?: () => void;
   className?: string;
-}) {
-  const pathname = usePathname();
-  const { path } = splitLocale(pathname);
+};
 
+/**
+ * Перемикач UA / RU: веде на ту саму сторінку іншою мовою.
+ * Адреса сторінки відома лише в браузері, тож на сторінках із динамічною адресою (наприклад, /zamovlennia/…)
+ * спершу показуємо посилання на головні сторінки мов, а після завантаження — на поточну сторінку.
+ */
+export function LanguageSwitcher(props: Props) {
+  return (
+    <Suspense fallback={<Links {...props} path="/" />}>
+      <PathAwareLinks {...props} />
+    </Suspense>
+  );
+}
+
+function PathAwareLinks(props: Props) {
+  const { path } = splitLocale(usePathname());
+  return <Links {...props} path={path} />;
+}
+
+function Links({ current, labels, groupLabel, onNavigate, className, path }: Props & { path: string }) {
   return (
     <nav aria-label={groupLabel} className={cn("flex items-center rounded-full bg-fg/5 p-1", className)}>
       {locales.map((locale) => {

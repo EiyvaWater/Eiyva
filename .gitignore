@@ -44,3 +44,11 @@ next-env.d.ts
 
 # проміжні файли генератора ілюстрацій
 /scripts/art/out/
+
+# playwright
+/test-results/
+/playwright-report/
+/blob-report/
+
+# prisma client (генерується: pnpm db:generate, також після pnpm install)
+/src/generated/

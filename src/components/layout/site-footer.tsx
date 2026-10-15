@@ -48,13 +48,21 @@ export async function SiteFooter() {
           <h2 className="sr-only">{t.footer.contactsTitle}</h2>
           <ul className="mt-6 grid gap-1 text-[0.9375rem]">
             <li>
-              <a href={site.phone.href} className="inline-flex min-h-11 items-center gap-2 font-semibold text-fg tabular">
+              <a
+                href={site.phone.href}
+                className="inline-flex min-h-11 items-center gap-2 font-semibold text-fg tabular"
+              >
                 <Icon name="phone" className="size-5" />
                 <span data-placeholder="">{site.phone.display}</span>
               </a>
             </li>
             <li>
-              <a href={site.telegram.href} className="inline-flex min-h-11 items-center gap-2" rel="noopener" target="_blank">
+              <a
+                href={site.telegram.href}
+                className="inline-flex min-h-11 items-center gap-2"
+                rel="noopener"
+                target="_blank"
+              >
                 <Icon name="telegram" className="size-5" />
                 <span data-placeholder="">{site.telegram.display}</span>
               </a>
@@ -72,7 +80,10 @@ export async function SiteFooter() {
             <ul className="mt-3 grid gap-0.5">
               {column.links.map((link) => (
                 <li key={link.href}>
-                  <Link href={link.href} className="inline-flex min-h-11 min-w-11 items-center text-[0.9375rem] transition-colors hover:text-fg">
+                  <Link
+                    href={link.href}
+                    className="inline-flex min-h-11 min-w-11 items-center text-[0.9375rem] transition-colors hover:text-fg"
+                  >
                     {link.label}
                   </Link>
                 </li>

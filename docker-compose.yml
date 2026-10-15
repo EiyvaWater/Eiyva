@@ -1,0 +1,28 @@
+# Локальна база даних для розробки (PostgreSQL 17).
+# Запуск: docker compose up -d   ·   зупинка: docker compose down   (дані зберігаються в томі eiva-pg)
+# Підключення (DataGrip, Prisma): localhost:5432, база eiva, користувач eiva, пароль eiva_dev
+# Лише для розробки: на бойовому сервері — окремий пароль, доступ тільки з приватної мережі.
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: eiva-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: eiva
+      POSTGRES_USER: eiva
+      POSTGRES_PASSWORD: eiva_dev
+      TZ: Europe/Kyiv
+      PGTZ: Europe/Kyiv
+    ports:
+      # 127.0.0.1 — база доступна лише з цього комп'ютера, не з Wi-Fi мережі
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - eiva-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U eiva -d eiva"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  eiva-pg:

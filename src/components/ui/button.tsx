@@ -46,13 +46,7 @@ export function Button({
   type = "button",
   ...props
 }: ComponentProps<"button"> & StyleProps) {
-  return (
-    <button
-      type={type}
-      className={buttonClass({ variant, size, fullWidth, className })}
-      {...props}
-    />
-  );
+  return <button type={type} className={buttonClass({ variant, size, fullWidth, className })} {...props} />;
 }
 
 /** Посилання, що виглядає як кнопка. Для якорів (#order) використовуйте звичайний href. */

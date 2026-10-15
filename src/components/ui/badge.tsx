@@ -13,9 +13,22 @@ const tones: Record<Tone, string> = {
 };
 
 /** Статус: завжди іконка + текст, а не лише колір. */
-export function Badge({ tone = "neutral", icon, children }: { tone?: Tone; icon?: IconName; children: ReactNode }) {
+export function Badge({
+  tone = "neutral",
+  icon,
+  children,
+}: {
+  tone?: Tone;
+  icon?: IconName;
+  children: ReactNode;
+}) {
   return (
-    <span className={cn("inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-sm font-medium", tones[tone])}>
+    <span
+      className={cn(
+        "inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-sm font-medium",
+        tones[tone],
+      )}
+    >
       {icon ? <Icon name={icon} className="size-4" strokeWidth={2} /> : null}
       {children}
     </span>

@@ -12,13 +12,3 @@ export const site = {
   phone: { display: "+380 44 000 00 00", href: "tel:+380440000000", placeholder: true },
   telegram: { display: "@eiva_water", href: "https://t.me/eiva_water", placeholder: true },
 } as const;
-
-export const featuredProduct = {
-  sku: "EIVA-19",
-  volumeLiters: 19,
-  /** Ціна в копійках. ЗАГЛУШКА. */
-  priceKop: 15000,
-  /** Застава за бутель у копійках. ЗАГЛУШКА. */
-  depositKop: 25000,
-  placeholder: true,
-} as const;

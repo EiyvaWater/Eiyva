@@ -61,7 +61,11 @@ export function MobileMenu({ locale, primary, secondary, orderHref, phone, langu
           <ul className="mt-5 grid grid-cols-2 gap-x-4">
             {secondary.map((item) => (
               <li key={item.href}>
-                <Link href={item.href} onClick={close} className="flex min-h-11 items-center text-[0.9375rem] text-fg-muted">
+                <Link
+                  href={item.href}
+                  onClick={close}
+                  className="flex min-h-11 items-center text-[0.9375rem] text-fg-muted"
+                >
                   {item.label}
                 </Link>
               </li>

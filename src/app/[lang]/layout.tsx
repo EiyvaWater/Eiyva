@@ -9,6 +9,8 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { StickyOrderBar } from "@/components/layout/sticky-order-bar";
 import { WebVitals } from "@/components/layout/web-vitals";
+import { CartProvider } from "@/components/cart/cart-provider";
+import { getCartSnapshot, getPricingSettings } from "@/lib/catalog";
 import "../globals.css";
 
 const onest = Onest({
@@ -50,6 +52,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
   const { locale, t } = await getDictionary();
   const isDev = process.env.NODE_ENV === "development";
+  const [cartProducts, pricingSettings] = await Promise.all([getCartSnapshot(locale), getPricingSettings()]);
 
   return (
     // suppressHydrationWarning: атрибут data-theme ставить скрипт до гідратації React.
@@ -65,14 +68,18 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
           {t.header.skipToContent}
         </a>
         <WebVitals />
-        <SiteHeader />
-        <main id="main">{children}</main>
-        <SiteFooter />
-        <StickyOrderBar
-          orderHref={`${localizePath(locale, routes.home)}#order`}
-          phoneHref={site.phone.href}
-          labels={t.stickyBar}
-        />
+        <CartProvider products={cartProducts} settings={pricingSettings}>
+          <SiteHeader />
+          <main id="main">{children}</main>
+          <SiteFooter />
+          <StickyOrderBar
+            orderHref={`${localizePath(locale, routes.home)}#order`}
+            phoneHref={site.phone.href}
+            checkoutHref={localizePath(locale, routes.checkout)}
+            locale={locale}
+            labels={t.stickyBar}
+          />
+        </CartProvider>
       </body>
     </html>
   );

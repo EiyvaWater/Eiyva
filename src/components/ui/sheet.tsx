@@ -44,7 +44,10 @@ export function Sheet({ open, onClose, title, closeLabel, children, className }:
     >
       <div className="pb-[max(24px,env(safe-area-inset-bottom))]">
         <div className="sticky top-0 z-10 flex items-center justify-between bg-page/95 px-5 pt-3 pb-2 backdrop-blur">
-          <span aria-hidden="true" className="absolute top-2 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full bg-fg/15 lg:hidden" />
+          <span
+            aria-hidden="true"
+            className="absolute top-2 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full bg-fg/15 lg:hidden"
+          />
           <p className="pt-3 text-lg font-semibold">{title}</p>
           <IconButton icon="close" label={closeLabel} onClick={onClose} className="mt-2" />
         </div>

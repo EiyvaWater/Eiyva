@@ -66,7 +66,10 @@ export function PhoneField({ label, hint, error, className, ...props }: TextFiel
   return (
     <FieldShell id={id} label={label} hint={hint} error={error}>
       <div className="relative">
-        <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-base text-fg-muted">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-base text-fg-muted"
+        >
           +380
         </span>
         <input
@@ -104,7 +107,7 @@ export function ChipGroup({
       <legend className="mb-2 text-sm font-medium text-fg-muted">{legend}</legend>
       <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
         {options.map((option) => (
-          <label key={option.value} className="shrink-0">
+          <label key={option.value} className="relative shrink-0">
             <input
               type="radio"
               name={name}

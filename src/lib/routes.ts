@@ -17,6 +17,8 @@ export const routes = {
   blog: "/blog",
   cart: "/koshyk",
   checkout: "/oformlennia",
+  /** Сторінка замовлення за секретним токеном: /zamovlennia/<token> */
+  order: "/zamovlennia",
   account: "/kabinet",
   privacy: "/polityka-konfidentsiinosti",
   terms: "/umovy-kupivli",
