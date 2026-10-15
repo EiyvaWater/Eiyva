@@ -3,11 +3,11 @@ import { getDictionary } from "@/i18n/dictionary";
 import { localizePath, routes } from "@/lib/routes";
 import { site } from "@/lib/site";
 import { ButtonLink } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
 import { LanguageSwitcher } from "./language-switcher";
 import { Logo } from "./logo";
 import { MobileMenu } from "./mobile-menu";
 import { ThemeToggle } from "./theme-toggle";
+import { CartButton } from "@/components/cart/cart-button";
 import type { NavItem } from "./types";
 
 export async function SiteHeader() {
@@ -60,13 +60,22 @@ export async function SiteHeader() {
             <LanguageSwitcher current={locale} labels={t.languages} groupLabel={t.header.language} />
           </div>
           <ThemeToggle labels={{ toDark: t.header.themeDark, toLight: t.header.themeLight }} />
-          <Link
-            href={to(routes.cart)}
-            aria-label={t.header.cartLabel}
-            className="inline-flex size-11 items-center justify-center rounded-full transition-colors hover:bg-fg/5"
-          >
-            <Icon name="cart" />
-          </Link>
+          <CartButton
+            locale={locale}
+            labels={{
+              ...t.cart,
+              decrease: t.catalog.decrease,
+              increase: t.catalog.increase,
+              cartLabel: t.header.cartLabel,
+              cartCount: t.header.cartCount,
+            }}
+            hrefs={{
+              cart: to(routes.cart),
+              checkout: to(routes.checkout),
+              catalog: to(routes.catalog),
+              productBase: to(routes.catalog),
+            }}
+          />
           <div className="ml-1 hidden lg:block">
             <ButtonLink href={orderHref}>{t.header.order}</ButtonLink>
           </div>

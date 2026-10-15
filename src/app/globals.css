@@ -288,7 +288,13 @@
 .scene-waterline {
   top: calc(var(--waterline) - 1px);
   height: 2px;
-  background: linear-gradient(90deg, transparent, var(--waterline-glow) 25%, var(--waterline-glow) 75%, transparent);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--waterline-glow) 25%,
+    var(--waterline-glow) 75%,
+    transparent
+  );
   box-shadow: 0 0 14px var(--waterline-glow);
 }
 
@@ -359,7 +365,12 @@
     height: 1px;
     overflow: hidden;
     box-shadow: none;
-    background: linear-gradient(90deg, rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.75) 50%, rgb(255 255 255 / 0.35));
+    background: linear-gradient(
+      90deg,
+      rgb(255 255 255 / 0.35),
+      rgb(255 255 255 / 0.75) 50%,
+      rgb(255 255 255 / 0.35)
+    );
   }
   .scene[data-water="live"] .scene-waterline::after {
     content: "";

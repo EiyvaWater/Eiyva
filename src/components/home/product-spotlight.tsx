@@ -1,18 +1,34 @@
 import type React from "react";
 import type { Locale } from "@/i18n/config";
-import { format } from "@/i18n/config";
 import type { Messages } from "@/i18n/messages/uk";
 import { formatMoney } from "@/lib/format";
-import { featuredProduct } from "@/lib/site";
+import type { Product } from "@/lib/catalog";
+import { ProductBuyBox } from "@/components/cart/add-to-cart";
+import type { ExchangeLabels } from "@/components/cart/exchange-choice";
 import { Icon } from "@/components/ui/icon";
 import { BottleArt } from "./bottle-art";
 import { DepthMark } from "./depth-mark";
-import { ProductPurchase } from "./product-purchase";
 
 /** Сцена 5 — підйом до світла і замовлення. Блок з id="order" — сюди ведуть усі кнопки «Замовити воду». */
-export function ProductSpotlight({ t, locale }: { t: Messages["product"]; locale: Locale }) {
-  const price = formatMoney(featuredProduct.priceKop, locale);
-  const deposit = formatMoney(featuredProduct.depositKop, locale);
+export function ProductSpotlight({
+  t,
+  locale,
+  product,
+  checkoutHref,
+  viewCartLabel,
+  inCartLabel,
+  exchangeLabels,
+}: {
+  t: Messages["product"];
+  locale: Locale;
+  /** Головний товар — бутель 19 л із каталогу (ціна й застава звідти ж). */
+  product: Product;
+  checkoutHref: string;
+  viewCartLabel: string;
+  inCartLabel: string;
+  exchangeLabels: ExchangeLabels;
+}) {
+  const price = formatMoney(product.priceKop, locale);
 
   return (
     <section aria-labelledby="order-title">
@@ -50,22 +66,28 @@ export function ProductSpotlight({ t, locale }: { t: Messages["product"]; locale
                   {price}
                 </span>
               </p>
-              <p className="mt-2 text-sm text-fg-muted" data-placeholder="">
-                {format(t.depositNote, { amount: deposit })}
-              </p>
 
-              <div className="mt-8 border-t border-line pt-6">
-                <ProductPurchase
-                  priceKop={featuredProduct.priceKop}
-                  numberLocale={locale === "uk" ? "uk-UA" : "ru-RU"}
+              <div className="mt-6 border-t border-line pt-2">
+                <ProductBuyBox
+                  sku={product.sku}
+                  name={product.name[locale]}
+                  checkoutHref={checkoutHref}
+                  startEmpty
+                  exchange={
+                    product.depositKop > 0
+                      ? { depositKop: product.depositKop, locale, labels: exchangeLabels }
+                      : undefined
+                  }
                   labels={{
-                    quantityLabel: t.quantityLabel,
+                    add: t.addToCart,
+                    addAria: t.addToCart,
+                    addToCart: t.addToCart,
+                    buyNow: t.orderNow,
+                    viewCart: viewCartLabel,
+                    inCart: inCartLabel,
+                    quantity: t.quantityLabel,
                     decrease: t.decrease,
                     increase: t.increase,
-                    totalLabel: t.totalLabel,
-                    addToCart: t.addToCart,
-                    orderNow: t.orderNow,
-                    soon: t.soon,
                   }}
                 />
               </div>

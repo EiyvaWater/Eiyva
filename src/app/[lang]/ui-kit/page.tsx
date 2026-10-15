@@ -31,8 +31,26 @@ const swatches = [
 ] as const;
 
 const icons: IconName[] = [
-  "menu", "close", "cart", "phone", "plus", "minus", "arrowDown", "truck", "home", "office",
-  "clock", "repeat", "card", "tag", "shield", "drop", "document", "telegram", "user", "check",
+  "menu",
+  "close",
+  "cart",
+  "phone",
+  "plus",
+  "minus",
+  "arrowDown",
+  "truck",
+  "home",
+  "office",
+  "clock",
+  "repeat",
+  "card",
+  "tag",
+  "shield",
+  "drop",
+  "document",
+  "telegram",
+  "user",
+  "check",
 ];
 
 /** Вітрина дизайн-системи. Доступна лише під час розробки (pnpm dev), на продакшені — 404. */
@@ -63,7 +81,9 @@ export default function UiKitPage() {
         <p className="text-h2">Заголовок H2</p>
         <p className="text-h3">Заголовок H3</p>
         <p className="text-lead max-w-[60ch]">Lead — вступний абзац: коротко про головне.</p>
-        <p className="max-w-[65ch]">Body — основний текст 16 px з міжряддям 1.55. Ґ, ї, є, і — українські літери на місці.</p>
+        <p className="max-w-[65ch]">
+          Body — основний текст 16 px з міжряддям 1.55. Ґ, ї, є, і — українські літери на місці.
+        </p>
         <p className="text-sm text-ink-600">Small — підписи й підказки.</p>
       </section>
 
@@ -77,14 +97,20 @@ export default function UiKitPage() {
           <Button disabled>Disabled</Button>
         </div>
         <div className="flex flex-wrap gap-3 rounded-block bg-deep-900 p-6">
-          <Button variant="inverse" size="lg">Inverse на глибині</Button>
+          <Button variant="inverse" size="lg">
+            Inverse на глибині
+          </Button>
         </div>
       </section>
 
       <section className="grid max-w-md gap-5">
         <h2 className="text-h3">Поля форми</h2>
         <TextField label="Ім'я" autoComplete="name" placeholder="Олена" />
-        <PhoneField label="Телефон" placeholder="67 123 45 67" hint="Подзвонимо, щоб підтвердити замовлення" />
+        <PhoneField
+          label="Телефон"
+          placeholder="67 123 45 67"
+          hint="Подзвонимо, щоб підтвердити замовлення"
+        />
         <TextField label="Вулиця" error="Вкажіть вулицю, щоб кур'єр знайшов адресу" />
         <ChipGroup
           name="slot"
@@ -105,10 +131,18 @@ export default function UiKitPage() {
         <h2 className="text-h3">Статуси</h2>
         <div className="flex flex-wrap gap-2">
           <Badge>Новий</Badge>
-          <Badge tone="info" icon="truck">У дорозі</Badge>
-          <Badge tone="success" icon="check">Доставлено</Badge>
-          <Badge tone="warning" icon="clock">Очікує оплати</Badge>
-          <Badge tone="danger" icon="close">Скасовано</Badge>
+          <Badge tone="info" icon="truck">
+            У дорозі
+          </Badge>
+          <Badge tone="success" icon="check">
+            Доставлено
+          </Badge>
+          <Badge tone="warning" icon="clock">
+            Очікує оплати
+          </Badge>
+          <Badge tone="danger" icon="close">
+            Скасовано
+          </Badge>
         </div>
       </section>
 

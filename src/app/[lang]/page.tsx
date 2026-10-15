@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getDictionary } from "@/i18n/dictionary";
 import { localizePath, routes } from "@/lib/routes";
 import { alternatesFor } from "@/lib/seo";
+import { getProductBySku } from "@/lib/catalog";
 import { BenefitsSection } from "@/components/home/benefits-section";
 import { DepthGauge, DiveParallax, RevealOnScroll } from "@/components/home/dive";
 import { Hero } from "@/components/home/hero";
@@ -27,6 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function HomePage() {
   const { locale, t } = await getDictionary();
+  const featured = await getProductBySku("EIVA-19");
 
   return (
     <>
@@ -46,7 +48,17 @@ export default async function HomePage() {
         <QualitySection t={t.quality} documentsHref={`${localizePath(locale, routes.about)}#documents`} />
         <BenefitsSection t={t.benefits} />
       </div>
-      <ProductSpotlight t={t.product} locale={locale} />
+      {featured ? (
+        <ProductSpotlight
+          t={t.product}
+          locale={locale}
+          product={featured}
+          checkoutHref={localizePath(locale, routes.checkout)}
+          viewCartLabel={t.cart.viewCart}
+          inCartLabel={t.catalog.inCart}
+          exchangeLabels={t.catalog}
+        />
+      ) : null}
       <DepthGauge label={t.hero.depthLabel} />
       <RevealOnScroll />
     </>

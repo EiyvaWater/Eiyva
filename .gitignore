@@ -44,3 +44,8 @@ next-env.d.ts
 
 # проміжні файли генератора ілюстрацій
 /scripts/art/out/
+
+# playwright
+/test-results/
+/playwright-report/
+/blob-report/
