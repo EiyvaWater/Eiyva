@@ -9,12 +9,15 @@ import { formatPhoneDigits } from "@/lib/checkout/schema";
 import { slotLabel } from "@/lib/checkout/slots";
 import { formatMoney } from "@/lib/format";
 import { getOrderByToken } from "@/lib/orders";
+import { refreshOrderPayments } from "@/lib/payments";
+import { PayButton, PaymentPoller } from "@/components/payments/pay-button";
 import { localizePath, routes } from "@/lib/routes";
 import { buttonClass } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icon";
 
 type Params = PageProps<"/[lang]/zamovlennia/[token]">["params"];
+type Search = Promise<Record<string, string | string[] | undefined>>;
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getDictionary();
@@ -27,11 +30,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** Сторінка замовлення за секретним токеном: «Дякуємо» одразу після оформлення й перевірка статусу пізніше. */
-export default function OrderPage({ params }: { params: Params }) {
+export default function OrderPage({ params, searchParams }: { params: Params; searchParams: Search }) {
   return (
     <div className="container-page pt-8 pb-24 lg:pt-14 lg:pb-28">
       <Suspense fallback={<Skeleton className="mx-auto h-[28rem] max-w-xl rounded-block" />}>
-        <OrderDetails params={params} />
+        <OrderDetails params={params} searchParams={searchParams} />
       </Suspense>
     </div>
   );
@@ -48,10 +51,17 @@ function dateLabel(date: Date, locale: Locale) {
   }).format(date);
 }
 
-async function OrderDetails({ params }: { params: Params }) {
+async function OrderDetails({ params, searchParams }: { params: Params; searchParams: Search }) {
   const { token } = await params;
-  const order = await getOrderByToken(token);
+  let order = await getOrderByToken(token);
   if (!order) notFound();
+  const returnedFromPayment = (await searchParams).oplata === "1";
+
+  // онлайн-оплата ще не підтверджена — уточнюємо статус у LiqPay (не частіше ніж раз на 10 с)
+  if (order.paymentMethod === "ONLINE" && order.paymentStatus === "UNPAID") {
+    await refreshOrderPayments(order.id);
+    order = (await getOrderByToken(token))!;
+  }
 
   const { locale, t } = await getDictionary();
   const l: Messages["checkout"] = t.checkout;
@@ -64,6 +74,15 @@ async function OrderDetails({ params }: { params: Params }) {
     .filter(Boolean)
     .join(", ");
   const cancelled = order.status === "CANCELLED";
+  const p = l.payment;
+  const online = order.paymentMethod === "ONLINE";
+  const paid = order.paymentStatus === "PAID";
+  const awaitingPayment =
+    online && order.paymentStatus === "UNPAID" && !cancelled && order.status !== "DELIVERED";
+  const lastAttempt = order.payments[0];
+  const paymentValue = !online
+    ? l.cashShort
+    : `${l.onlineShort} · ${paid ? p.paid : order.paymentStatus === "REFUNDED" ? p.refunded : p.unpaid}`;
 
   return (
     <div className="mx-auto max-w-xl">
@@ -74,14 +93,28 @@ async function OrderDetails({ params }: { params: Params }) {
             (cancelled ? "bg-danger/10 text-danger" : "bg-success/10 text-success")
           }
         >
-          <Icon name={cancelled ? "close" : "check"} className="size-8" strokeWidth={2} />
+          <Icon
+            name={cancelled ? "close" : awaitingPayment ? "card" : "check"}
+            className="size-8"
+            strokeWidth={2}
+          />
         </span>
         <h1 className="mt-5 text-h2">
-          {cancelled ? format(l.orderMetaTitle, { number: order.number }) : l.successTitle}
+          {cancelled
+            ? format(l.orderMetaTitle, { number: order.number })
+            : awaitingPayment
+              ? p.unpaidTitle
+              : online && paid
+                ? p.paidTitle
+                : l.successTitle}
         </h1>
-        {!cancelled ? (
+        {!cancelled && !online ? (
           <p className="mt-2 text-fg-muted">
             {format(l.successText, { phone: formatPhoneDigits(order.contactPhone) })}
+          </p>
+        ) : !cancelled && paid ? (
+          <p className="mt-2 text-fg-muted">
+            {format(p.paidText, { phone: formatPhoneDigits(order.contactPhone) })}
           </p>
         ) : null}
 
@@ -93,8 +126,30 @@ async function OrderDetails({ params }: { params: Params }) {
             value={`${dateLabel(order.deliveryDate, locale)}, ${slotLabel(order.slot)}`}
           />
           <Row label={l.addressLabel} value={address} />
-          <Row label={l.paymentLabel} value={l.cashShort} />
+          <Row label={l.paymentLabel} value={paymentValue} />
         </dl>
+
+        {awaitingPayment ? (
+          <div className="mt-6 grid gap-3 text-left">
+            {lastAttempt?.state === "FAILED" ? (
+              <p role="alert" className="rounded-field bg-danger/10 px-4 py-3 text-sm text-danger">
+                {p.failed}
+              </p>
+            ) : returnedFromPayment && lastAttempt?.state === "PENDING" ? (
+              <p className="rounded-field bg-warning/10 px-4 py-3 text-sm">{p.pending}</p>
+            ) : null}
+            <PayButton
+              token={token}
+              locale={locale}
+              label={
+                lastAttempt?.state === "FAILED" ? p.retry : format(p.pay, { amount: money(order.totalKop) })
+              }
+              errors={{ unavailable: p.unavailable, error: p.error }}
+            />
+            <p className="text-center text-sm text-fg-muted">{p.note}</p>
+            {returnedFromPayment && lastAttempt?.state === "PENDING" ? <PaymentPoller /> : null}
+          </div>
+        ) : null}
       </div>
 
       <section aria-labelledby="items-title" className="mt-4 rounded-block bg-surface p-6 shadow-soft lg:p-8">
@@ -121,7 +176,7 @@ async function OrderDetails({ params }: { params: Params }) {
             value={order.deliveryKop === 0 ? t.cart.free : money(order.deliveryKop)}
           />
           <div className="mt-2 flex items-baseline justify-between gap-4">
-            <dt className="font-semibold">{l.successTotal}</dt>
+            <dt className="font-semibold">{!online ? l.successTotal : paid ? p.totalPaid : p.totalOnline}</dt>
             <dd className="text-h3 tabular">{money(order.totalKop)}</dd>
           </div>
         </dl>

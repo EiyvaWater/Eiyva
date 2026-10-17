@@ -5,6 +5,7 @@ import { alternatesFor } from "@/lib/seo";
 import { Suspense, type ComponentProps } from "react";
 import { getCurrentCustomer } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { onlinePaymentEnabled } from "@/lib/payments";
 import { Checkout, type CheckoutPrefill } from "@/components/cart/checkout-form";
 import { Skeleton } from "@/components/ui/badge";
 
@@ -38,6 +39,7 @@ export default async function CheckoutPage() {
               },
             }}
             emptyLabels={{ empty: t.cart.empty, emptyText: t.cart.emptyText, toCatalog: t.cart.toCatalog }}
+            onlineEnabled={onlinePaymentEnabled()}
             hrefs={{
               home: to(routes.home),
               catalog: to(routes.catalog),

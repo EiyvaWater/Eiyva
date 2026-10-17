@@ -12,7 +12,7 @@ const valid = {
   slot: "08-11",
   payment: "cash",
   consent: true,
-  lines: [{ sku: "EIVA-19", qty: 2 }],
+  lines: [{ sku: "EIYVA-19", qty: 2 }],
   returnBottles: 1,
   expectedTotalKop: 30000,
   idempotencyKey: "0f8fad5b-d9cb-469f-a165-70867728950e",
@@ -45,7 +45,7 @@ test("помилки повертаються ключами по полях", (
     phone: "123",
     consent: false,
     lines: [],
-    payment: "online",
+    payment: "crypto",
   });
   assert.equal(r.success, false);
   const errors = fieldErrors(r.error);
@@ -56,7 +56,12 @@ test("помилки повертаються ключами по полях", (
   assert.equal(errors.payment, "payment");
 });
 
+test("оплата: готівка або онлайн", () => {
+  assert.equal(checkoutSchema.parse({ ...valid, payment: "online" }).payment, "online");
+  assert.equal(checkoutSchema.safeParse({ ...valid, payment: "card" }).success, false);
+});
+
 test("нецілі й завеликі кількості відхиляються", () => {
-  assert.equal(checkoutSchema.safeParse({ ...valid, lines: [{ sku: "EIVA-19", qty: 1.5 }] }).success, false);
-  assert.equal(checkoutSchema.safeParse({ ...valid, lines: [{ sku: "EIVA-19", qty: 500 }] }).success, false);
+  assert.equal(checkoutSchema.safeParse({ ...valid, lines: [{ sku: "EIYVA-19", qty: 1.5 }] }).success, false);
+  assert.equal(checkoutSchema.safeParse({ ...valid, lines: [{ sku: "EIYVA-19", qty: 500 }] }).success, false);
 });

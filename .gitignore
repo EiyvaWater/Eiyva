@@ -52,3 +52,12 @@ next-env.d.ts
 
 # prisma client (генерується: pnpm db:generate, також після pnpm install)
 /src/generated/
+
+# навички AI-помічників (встановлюються локально, не частина сайту)
+/.agents/
+/.claude/
+/.windsurf/
+/skills-lock.json
+
+# файли, підготовлені до видалення вручну
+/_to_delete/

@@ -15,6 +15,8 @@ import { Button, buttonClass } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icon";
 import { PhoneField, TextField } from "@/components/ui/fields";
+import { submitToLiqpay } from "@/components/payments/submit-liqpay";
+import type { CheckoutForm as LiqpayForm } from "@/lib/payments/liqpay";
 import { useCart } from "./cart-provider";
 
 /** Підписи підсумку беремо з блоку «Кошик», щоб не дублювати переклади. */
@@ -56,17 +58,33 @@ export function Checkout({
   hrefs,
   emptyLabels,
   prefill,
+  onlineEnabled,
 }: {
   locale: Locale;
   labels: Labels;
   hrefs: Hrefs;
   emptyLabels: { empty: string; emptyText: string; toCatalog: string };
   prefill?: CheckoutPrefill;
+  /** Онлайн-оплата налаштована (ключі LiqPay задані на сервері) */
+  onlineEnabled: boolean;
 }) {
   const cart = useCart();
   const router = useRouter();
   // після успіху: поки відкривається сторінка замовлення — показуємо каркас, а не «кошик порожній»
-  const [leaving, setLeaving] = useState(false);
+  const [leaving, setLeaving] = useState<false | "order" | "payment">(false);
+
+  if (leaving === "payment") {
+    return (
+      <div
+        aria-busy="true"
+        role="status"
+        className="flex flex-col items-center rounded-block bg-surface px-6 py-14 text-center shadow-soft"
+      >
+        <span className="size-10 animate-spin rounded-full border-4 border-line border-t-link" />
+        <p className="mt-5 text-lg font-semibold">{labels.redirecting}</p>
+      </div>
+    );
+  }
 
   if (!cart.ready || leaving) {
     return (
@@ -96,9 +114,19 @@ export function Checkout({
       labels={labels}
       hrefs={hrefs}
       prefill={prefill}
-      onSuccess={(token) => {
-        setLeaving(true);
+      onlineEnabled={onlineEnabled}
+      onSuccess={(token, payment) => {
         cart.clear();
+        if (payment) {
+          // онлайн: одразу на сторінку оплати LiqPay; повернення — на сторінку замовлення
+          setLeaving("payment");
+          try {
+            return submitToLiqpay(payment);
+          } catch {
+            // якщо перейти не вдалося — сторінка замовлення з кнопкою «Оплатити»
+          }
+        }
+        setLeaving("order");
         router.replace(`${hrefs.order}/${token}`);
       }}
     />
@@ -120,6 +148,7 @@ type Values = {
   comment: string;
   consent: boolean;
   website: string;
+  payment: "cash" | "online";
 };
 
 function CheckoutForm({
@@ -127,13 +156,15 @@ function CheckoutForm({
   labels,
   hrefs,
   prefill,
+  onlineEnabled,
   onSuccess,
 }: {
   locale: Locale;
   labels: Labels;
   hrefs: Hrefs;
   prefill?: CheckoutPrefill;
-  onSuccess: (token: string) => void;
+  onlineEnabled: boolean;
+  onSuccess: (token: string, payment?: LiqpayForm) => void;
 }) {
   const cart = useCart();
   // Дати рахуються лише в браузері (форма не рендериться на сервері) — без розбіжностей при гідратації.
@@ -155,6 +186,7 @@ function CheckoutForm({
     comment: "",
     consent: false,
     website: "",
+    payment: "cash",
     ...prefill,
   });
   const [errors, setErrors] = useState<Record<string, CheckoutErrorKey>>({});
@@ -186,7 +218,6 @@ function CheckoutForm({
   const submit = (expectedTotalKop: number) => {
     const payload = {
       ...values,
-      payment: "cash",
       lines: cart.lines,
       returnBottles: cart.returnBottles,
       expectedTotalKop,
@@ -204,7 +235,7 @@ function CheckoutForm({
     startTransition(async () => {
       try {
         const result = await placeOrder(payload, locale);
-        if (result.ok) return onSuccess(result.token);
+        if (result.ok) return onSuccess(result.token, result.payment);
         if ("priceChanged" in result) return setNewTotal(result.totalKop);
         setErrors(result.errors);
         setFormError(result.formError ? labels.errors[result.formError] : labels.errorsTitle);
@@ -359,25 +390,34 @@ function CheckoutForm({
         </Card>
 
         <Card title={labels.paymentTitle} icon="card">
-          <div className="grid gap-2">
-            <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-field bg-page px-4 ring-2 ring-link ring-inset">
-              <input
-                type="radio"
-                name="payment"
-                value="cash"
-                checked
-                readOnly
-                className="size-5 accent-[var(--color-link)]"
+          <div
+            role="radiogroup"
+            aria-label={labels.paymentTitle}
+            className="grid gap-2"
+            data-invalid={errors.payment ? "" : undefined}
+          >
+            <PaymentOption
+              checked={values.payment === "cash"}
+              onSelect={() => set("payment", "cash")}
+              label={labels.cash}
+            />
+            {onlineEnabled ? (
+              <PaymentOption
+                checked={values.payment === "online"}
+                onSelect={() => set("payment", "online")}
+                label={labels.online}
+                hint={labels.onlineHint}
               />
-              <span className="font-medium">{labels.cash}</span>
-            </label>
-            <label className="flex min-h-14 cursor-not-allowed items-center gap-3 rounded-field px-4 opacity-55 ring-1 ring-line ring-inset">
-              <input type="radio" name="payment" value="online" disabled className="size-5" />
-              <span>{labels.online}</span>
-              <span className="ml-auto rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-medium text-fg-muted">
-                {labels.soon}
-              </span>
-            </label>
+            ) : (
+              <label className="flex min-h-14 cursor-not-allowed items-center gap-3 rounded-field px-4 opacity-55 ring-1 ring-line ring-inset">
+                <input type="radio" name="payment" value="online" disabled className="size-5" />
+                <span>{labels.online}</span>
+                <span className="ml-auto rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-medium text-fg-muted">
+                  {labels.soon}
+                </span>
+              </label>
+            )}
+            {err("payment") ? <p className="text-sm text-danger">{err("payment")}</p> : null}
           </div>
         </Card>
 
@@ -488,11 +528,44 @@ function CheckoutForm({
           </div>
         ) : (
           <Button type="submit" size="lg" fullWidth className="mt-5" disabled={pending} aria-busy={pending}>
-            {pending ? labels.submitting : labels.submit}
+            {pending ? labels.submitting : values.payment === "online" ? labels.submitOnline : labels.submit}
           </Button>
         )}
       </aside>
     </form>
+  );
+}
+
+function PaymentOption({
+  checked,
+  onSelect,
+  label,
+  hint,
+}: {
+  checked: boolean;
+  onSelect: () => void;
+  label: string;
+  hint?: string;
+}) {
+  return (
+    <label
+      className={cn(
+        "flex min-h-14 cursor-pointer items-center gap-3 rounded-field px-4 py-3 ring-inset",
+        checked ? "bg-page ring-2 ring-link" : "ring-1 ring-line hover:bg-surface-2",
+      )}
+    >
+      <input
+        type="radio"
+        name="payment"
+        checked={checked}
+        onChange={onSelect}
+        className="size-5 shrink-0 accent-[var(--color-link)]"
+      />
+      <span>
+        <span className="font-medium">{label}</span>
+        {hint && checked ? <span className="mt-0.5 block text-sm text-fg-muted">{hint}</span> : null}
+      </span>
+    </label>
   );
 }
 

@@ -4,17 +4,16 @@ import { format } from "@/i18n/config";
 import { getCategories, getPricingSettings, getProducts } from "@/lib/catalog";
 import { formatMoney } from "@/lib/format";
 import { localizePath, routes } from "@/lib/routes";
-import { alternatesFor } from "@/lib/seo";
+import { seoMetadata } from "@/lib/seo";
 import { Icon } from "@/components/ui/icon";
 import { ExchangeCard, FeaturedProductCard, ProductCard } from "@/components/catalog/product-card";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale, t } = await getDictionary();
-  return {
+  return seoMetadata(locale, routes.catalog, {
     title: t.catalog.metaTitle,
     description: t.catalog.metaDescription,
-    alternates: alternatesFor(locale, routes.catalog),
-  };
+  });
 }
 
 export default async function CatalogPage() {

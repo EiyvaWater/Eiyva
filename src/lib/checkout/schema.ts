@@ -42,7 +42,7 @@ export const checkoutSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "date"),
   slot: z.enum(DELIVERY_SLOTS, { message: "slot" }),
   // Онлайн-оплата (LiqPay) з'явиться на Етапі 8; поки що лише при отриманні
-  payment: z.literal("cash", { message: "payment" }),
+  payment: z.enum(["cash", "online"], { message: "payment" }),
   comment: text(500).default(""),
   consent: z.literal(true, { message: "consent" }),
   lines: z
@@ -75,6 +75,7 @@ export type CheckoutErrorKey =
   | "unknownItems"
   | "rateLimited"
   | "slotFull"
+  | "onlineUnavailable"
   | "server";
 
 /** Помилки zod → { поле: ключ помилки } (перша помилка для кожного поля). */
@@ -103,5 +104,6 @@ const KNOWN = new Set<string>([
   "unknownItems",
   "rateLimited",
   "slotFull",
+  "onlineUnavailable",
   "server",
 ]);

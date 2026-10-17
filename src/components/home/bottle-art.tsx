@@ -50,7 +50,7 @@ export function BottleArt({ className, label }: { className?: string; label: str
         fill="#0f5e94"
         fontFamily="var(--font-onest), sans-serif"
       >
-        Eiva
+        Eiyva
       </text>
       <text
         x="110"

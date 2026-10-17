@@ -8,8 +8,9 @@ const dictionaries: Record<Locale, Messages> = { uk, ru };
 
 /** Поточна мова з сегмента [lang]. Працює лише в серверних компонентах. */
 export async function getLocale(): Promise<Locale> {
+  // undefined — маршрут без сегмента [lang] (адмінка); там словник сайту не використовується
   const value = await lang();
-  if (!isLocale(value)) notFound();
+  if (!value || !isLocale(value)) notFound();
   return value;
 }
 

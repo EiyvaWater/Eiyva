@@ -17,7 +17,7 @@ import {
  * На Етапі 6 для залогінених клієнтів кошик дублюватиметься в базі.
  */
 
-const STORAGE_KEY = "eiva-cart-v1";
+const STORAGE_KEY = "eiyva-cart-v1";
 
 type Stored = { lines: CartLine[]; returnBottles: number };
 

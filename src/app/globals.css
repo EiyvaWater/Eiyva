@@ -4,7 +4,7 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /*
- * Дизайн-токени Eiva. Джерело правди — docs/design-system.md.
+ * Дизайн-токени Eiyva. Джерело правди — docs/design-system.md.
  * Кольори, шрифти, радіуси й рух задаються тут і використовуються як класи Tailwind:
  * bg-ice-50, text-ink-900, rounded-card, ease-water тощо.
  */

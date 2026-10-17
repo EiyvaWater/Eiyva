@@ -13,6 +13,7 @@ export default defineConfig({
     seed: "node prisma/seed.mts",
   },
   datasource: {
-    url: process.env.DATABASE_URL,
+    // міграції — прямим підключенням (у Neon це DATABASE_URL_UNPOOLED), застосунок — через пул (DATABASE_URL)
+    url: process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL,
   },
 });

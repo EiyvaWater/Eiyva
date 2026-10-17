@@ -112,7 +112,7 @@ export async function createOrder(
           comment: data.comment,
           deliveryDate,
           slot: data.slot,
-          paymentMethod: "CASH",
+          paymentMethod: data.payment === "online" ? "ONLINE" : "CASH",
           goodsKop: quote.goodsKop,
           depositKop: quote.depositKop,
           deliveryKop: quote.deliveryKop,
@@ -160,9 +160,9 @@ async function findByKey(key: string): Promise<CreatedOrder | null> {
   return order ? { ...order, duplicate: true } : null;
 }
 
-/** EV-261015-4821: дата за Києвом + 4 випадкові цифри (збіг малоймовірний, а якщо станеться — унікальний індекс не пропустить). */
+/** EY-261015-4821: дата за Києвом + 4 випадкові цифри (збіг малоймовірний, а якщо станеться — унікальний індекс не пропустить). */
 function orderNumber(now: Date): string {
-  return `EV-${kyivDate(now).slice(2).replaceAll("-", "")}-${randomInt(1000, 10000)}`;
+  return `EY-${kyivDate(now).slice(2).replaceAll("-", "")}-${randomInt(1000, 10000)}`;
 }
 
 /** Замовлення для сторінки «Дякуємо» — лише за секретним токеном. */
@@ -170,6 +170,13 @@ export async function getOrderByToken(token: string) {
   if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) return null;
   return db.order.findUnique({
     where: { publicToken: token },
-    include: { items: { orderBy: { id: "asc" } } },
+    include: {
+      items: { orderBy: { id: "asc" } },
+      payments: {
+        orderBy: { createdAt: "desc" },
+        take: 1,
+        select: { state: true, providerStatus: true },
+      },
+    },
   });
 }

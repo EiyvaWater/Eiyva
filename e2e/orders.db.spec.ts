@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { db } from "@/lib/db";
 import { createOrder } from "@/lib/orders";
 import type { CheckoutData } from "@/lib/checkout/schema";
+import { currentTotalKop } from "./prices";
 
 /**
  * Перевірки логіки замовлень безпосередньо з базою (потрібна запущена БД: docker compose up -d).
@@ -10,6 +11,9 @@ import type { CheckoutData } from "@/lib/checkout/schema";
 
 const TEST_PHONE = "990000001";
 const TEST_DATE = "2099-01-15";
+const LINES = [{ sku: "EIYVA-19", qty: 2 }];
+/** Сума за поточними цінами в базі (рахується перед тестами) */
+let total = 0;
 
 function data(over: Partial<CheckoutData> = {}): CheckoutData {
   return {
@@ -27,10 +31,9 @@ function data(over: Partial<CheckoutData> = {}): CheckoutData {
     payment: "cash",
     comment: "",
     consent: true,
-    lines: [{ sku: "EIVA-19", qty: 2 }],
+    lines: LINES,
     returnBottles: 0,
-    // 2 × 150 + застава 2 × 250, доставка безкоштовна (від 300 грн) — ціни-заглушки з seed
-    expectedTotalKop: 80000,
+    expectedTotalKop: total,
     idempotencyKey: crypto.randomUUID(),
     website: "",
     ...over,
@@ -47,7 +50,10 @@ async function cleanup() {
 }
 
 test.describe.configure({ mode: "serial" });
-test.beforeAll(cleanup);
+test.beforeAll(async () => {
+  await cleanup();
+  total = await currentTotalKop(LINES);
+});
 test.afterAll(async () => {
   await cleanup();
   await db.$disconnect();
@@ -55,7 +61,7 @@ test.afterAll(async () => {
 
 test("сума рахується з цін у базі; стара сума з браузера → priceChanged", async () => {
   const result = await createOrder(data({ expectedTotalKop: 12345 }), { locale: "uk" });
-  expect(result).toEqual({ ok: false, reason: "priceChanged", totalKop: 80000 });
+  expect(result).toEqual({ ok: false, reason: "priceChanged", totalKop: total });
 });
 
 test("невідомий товар не приймається", async () => {
@@ -77,7 +83,7 @@ test("повтор із тим самим ключем не створює др�
     where: { idempotencyKey: key },
     include: { items: true, events: true },
   });
-  expect(order?.totalKop).toBe(80000);
+  expect(order?.totalKop).toBe(total);
   expect(order?.items).toHaveLength(1);
   expect(order?.events[0]?.toStatus).toBe("NEW");
 });
@@ -103,5 +109,5 @@ test("інтервал не переповнюється навіть при о�
 });
 
 test("база сама відкидає некоректні дані (CHECK-обмеження)", async () => {
-  await expect(db.product.update({ where: { sku: "EIVA-19" }, data: { priceKop: -1 } })).rejects.toThrow();
+  await expect(db.product.update({ where: { sku: "EIYVA-19" }, data: { priceKop: -1 } })).rejects.toThrow();
 });

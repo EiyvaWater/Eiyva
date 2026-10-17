@@ -19,6 +19,8 @@ export type OrderNotice = {
   returnBottles: number;
   totalKop: number;
   comment: string;
+  /** cash — при отриманні; online — оплата на сайті (LiqPay) */
+  payment: "cash" | "online";
 };
 
 function escapeHtml(text: string) {
@@ -26,10 +28,6 @@ function escapeHtml(text: string) {
 }
 
 export async function notifyNewOrder(order: OrderNotice): Promise<void> {
-  const token = process.env.TELEGRAM_BOT_TOKEN;
-  const chatId = process.env.TELEGRAM_CHAT_ID;
-  if (!token || !chatId) return;
-
   const lines = [
     `🧊 <b>Нове замовлення ${escapeHtml(order.number)}</b>`,
     "",
@@ -39,17 +37,36 @@ export async function notifyNewOrder(order: OrderNotice): Promise<void> {
     "",
     ...order.items.map((i) => `• ${escapeHtml(i.name)} × ${i.qty}`),
     order.returnBottles > 0 ? `↩️ Порожніх на обмін: ${order.returnBottles}` : "",
-    `💰 <b>${formatMoney(order.totalKop, "uk")}</b> (готівка/картка при отриманні)`,
+    order.payment === "online"
+      ? `💳 <b>${formatMoney(order.totalKop, "uk")}</b> — оплата онлайн, <b>ще не оплачено</b> (прийде окреме повідомлення)`
+      : `💰 <b>${formatMoney(order.totalKop, "uk")}</b> (готівка/картка при отриманні)`,
     order.comment ? `💬 ${escapeHtml(order.comment)}` : "",
   ].filter((l, i, all) => l !== "" || (i > 0 && all[i - 1] !== ""));
 
+  await sendTelegram(lines.join("\n"));
+}
+
+/** Оплата онлайн пройшла / повернена — окреме коротке повідомлення до замовлення. */
+export async function notifyPayment(p: { number: string; totalKop: number; state: "PAID" | "REFUNDED" }) {
+  const amount = formatMoney(p.totalKop, "uk");
+  await sendTelegram(
+    p.state === "PAID"
+      ? `✅ <b>Оплачено онлайн</b> ${escapeHtml(p.number)} — ${amount}. Підтверджено автоматично, дзвонити не потрібно`
+      : `↩️ <b>Повернено кошти</b> ${escapeHtml(p.number)} — ${amount}`,
+  );
+}
+
+async function sendTelegram(text: string): Promise<void> {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const chatId = process.env.TELEGRAM_CHAT_ID;
+  if (!token || !chatId) return;
   try {
     const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         chat_id: chatId,
-        text: lines.join("\n"),
+        text,
         parse_mode: "HTML",
         disable_web_page_preview: true,
       }),

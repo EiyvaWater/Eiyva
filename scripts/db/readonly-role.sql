@@ -21,5 +21,9 @@ GRANT SELECT ON ALL TABLES IN SCHEMA public TO eiva_readonly;
 ALTER DEFAULT PRIVILEGES FOR ROLE eiva IN SCHEMA public GRANT SELECT ON TABLES TO eiva_readonly;
 -- службові таблиці з секретами (хеші кодів входу й сесій) читати не потрібно
 REVOKE SELECT ON otp_codes, sessions FROM eiva_readonly;
+-- співробітники: хеші паролів і секрети входу (таблиці з'являються з міграцією адмінки)
+DO $$ BEGIN
+  IF to_regclass('public.staff') IS NOT NULL THEN REVOKE SELECT ON staff, staff_sessions FROM eiva_readonly; END IF;
+END $$;
 
 \echo 'Готово: користувач eiva_readonly (лише читання)'

@@ -8,10 +8,14 @@ import { isDeliveryDate } from "@/lib/checkout/slots";
 import { notifyNewOrder } from "@/lib/notify/telegram";
 import { createOrder } from "@/lib/orders";
 import { log } from "@/lib/log";
+import { onlinePaymentEnabled, startPayment } from "@/lib/payments";
+import type { CheckoutForm } from "@/lib/payments/liqpay";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { site } from "@/lib/site";
 
 export type PlaceOrderResult =
-  | { ok: true; token: string }
+  /** payment — форма переходу на LiqPay (лише для онлайн-оплати) */
+  | { ok: true; token: string; payment?: CheckoutForm }
   | { ok: false; errors: Record<string, CheckoutErrorKey>; formError?: CheckoutErrorKey }
   | { ok: false; priceChanged: true; totalKop: number };
 
@@ -35,6 +39,8 @@ export async function placeOrder(input: unknown, localeInput: string): Promise<P
   if (data.website) return { ok: false, errors: {}, formError: "server" };
 
   if (!isDeliveryDate(data.date, new Date())) return { ok: false, errors: { date: "dateUnavailable" } };
+  if (data.payment === "online" && !onlinePaymentEnabled())
+    return { ok: false, errors: { payment: "onlineUnavailable" } };
 
   try {
     const result = await createOrder(data, { locale });
@@ -77,8 +83,18 @@ export async function placeOrder(input: unknown, localeInput: string): Promise<P
           returnBottles: quote.returnBottles,
           totalKop: order.totalKop,
           comment: data.comment,
+          payment: data.payment,
         }),
       );
+    }
+
+    if (data.payment === "online") {
+      // одразу готуємо перехід на оплату; якщо не вийшло — на сторінці замовлення буде кнопка «Оплатити»
+      const started = await startPayment(order.publicToken, { siteUrl: site.url, locale }).catch((error) => {
+        log.error("payment.start_failed", { number: order.number, error });
+        return null;
+      });
+      if (started?.ok) return { ok: true, token: order.publicToken, payment: started.form };
     }
     return { ok: true, token: order.publicToken };
   } catch (error) {

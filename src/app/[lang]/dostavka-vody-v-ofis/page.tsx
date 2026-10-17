@@ -1,16 +1,15 @@
 import type { Metadata } from "next";
 import { getDictionary } from "@/i18n/dictionary";
 import { localizePath, routes } from "@/lib/routes";
-import { alternatesFor } from "@/lib/seo";
+import { seoMetadata } from "@/lib/seo";
 import { ContentPage } from "@/components/content/content-page";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale, t } = await getDictionary();
-  return {
+  return seoMetadata(locale, routes.deliveryOffice, {
     title: t.pages.deliveryOffice.metaTitle,
     description: t.pages.deliveryOffice.metaDescription,
-    alternates: alternatesFor(locale, routes.deliveryOffice),
-  };
+  });
 }
 
 export default async function Page() {
@@ -25,7 +24,7 @@ export default async function Page() {
       cta={t.pages.cta}
       hrefs={{
         catalog: localizePath(locale, routes.catalog),
-        order: localizePath(locale, `${routes.catalog}/eiva-19-l`),
+        order: localizePath(locale, `${routes.catalog}/eiyva-19-l`),
       }}
     />
   );
