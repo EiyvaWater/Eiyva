@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getDictionary } from "@/i18n/dictionary";
 import { localizePath, routes } from "@/lib/routes";
-import { alternatesFor } from "@/lib/seo";
+import { seoMetadata } from "@/lib/seo";
 import { getProductBySku } from "@/lib/catalog";
 import { BenefitsSection } from "@/components/home/benefits-section";
 import { DepthGauge, DiveParallax, RevealOnScroll } from "@/components/home/dive";
@@ -14,11 +14,10 @@ import { WaterFx } from "@/components/home/water-fx";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale, t } = await getDictionary();
-  return {
+  return seoMetadata(locale, routes.home, {
     title: { absolute: t.meta.homeTitle },
     description: t.meta.homeDescription,
-    alternates: alternatesFor(locale, routes.home),
-  };
+  });
 }
 
 /**
@@ -28,7 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function HomePage() {
   const { locale, t } = await getDictionary();
-  const featured = await getProductBySku("EIVA-19");
+  const featured = await getProductBySku("EIYVA-19");
 
   return (
     <>

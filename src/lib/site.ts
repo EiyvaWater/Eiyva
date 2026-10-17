@@ -10,5 +10,5 @@ export const site = {
   copyrightYear: 2026,
 
   phone: { display: "+380 44 000 00 00", href: "tel:+380440000000", placeholder: true },
-  telegram: { display: "@eiva_water", href: "https://t.me/eiva_water", placeholder: true },
+  telegram: { display: "@eiyva_water", href: "https://t.me/eiyva_water", placeholder: true },
 } as const;

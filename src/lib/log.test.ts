@@ -8,7 +8,7 @@ test("журнал приховує персональні дані й секр�
   console.info = (line: string) => lines.push(line);
   try {
     log.info("order.created", {
-      number: "EV-1",
+      number: "EY-1",
       phone: "671234567",
       name: "Олена",
       nested: { street: "Хрещатик", token: "abc" },
@@ -18,7 +18,7 @@ test("журнал приховує персональні дані й секр�
   }
   const entry = JSON.parse(lines[0]);
   assert.equal(entry.event, "order.created");
-  assert.equal(entry.number, "EV-1");
+  assert.equal(entry.number, "EY-1");
   assert.equal(entry.phone, "***4567");
   assert.equal(entry.name, "[hidden]");
   assert.equal(entry.nested.street, "[hidden]");

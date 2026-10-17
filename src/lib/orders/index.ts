@@ -160,9 +160,9 @@ async function findByKey(key: string): Promise<CreatedOrder | null> {
   return order ? { ...order, duplicate: true } : null;
 }
 
-/** EV-261015-4821: дата за Києвом + 4 випадкові цифри (збіг малоймовірний, а якщо станеться — унікальний індекс не пропустить). */
+/** EY-261015-4821: дата за Києвом + 4 випадкові цифри (збіг малоймовірний, а якщо станеться — унікальний індекс не пропустить). */
 function orderNumber(now: Date): string {
-  return `EV-${kyivDate(now).slice(2).replaceAll("-", "")}-${randomInt(1000, 10000)}`;
+  return `EY-${kyivDate(now).slice(2).replaceAll("-", "")}-${randomInt(1000, 10000)}`;
 }
 
 /** Замовлення для сторінки «Дякуємо» — лише за секретним токеном. */

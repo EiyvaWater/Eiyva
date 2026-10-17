@@ -1,6 +1,7 @@
 /**
  * Початкові дані: категорії, товари й налаштування — з тих самих заглушок, що були в коді (src/lib/catalog/data.ts).
- * Повторний запуск безпечний (upsert): оновить назви й ціни, нічого не задублює.
+ * Повторний запуск безпечний: оновить назви й описи товарів, нічого не задублює і не перезапише
+ * те, що ведеться в адмінці (ціни, застави, видимість, налаштування, тексти сторінок).
  * Без персональних даних — клієнтів і замовлень тут немає.
  * Запуск: pnpm db:seed
  */
@@ -8,6 +9,7 @@ import { existsSync } from "node:fs";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client.ts";
 import { categories, pricingSettings, products } from "../src/lib/catalog/data.ts";
+import { DEFAULT_SITE_PAGES } from "../src/lib/content/defaults.ts";
 
 for (const file of [".env.local", ".env"]) {
   if (existsSync(file)) process.loadEnvFile(file);
@@ -47,14 +49,21 @@ async function main() {
       descriptionRu: p.description.ru,
       unitUk: p.unit.uk,
       unitRu: p.unit.ru,
-      priceKop: p.priceKop,
-      depositKop: p.depositKop,
       art: p.art,
       specs: p.specs,
-      placeholder: p.placeholder,
       sort,
     };
-    await db.product.upsert({ where: { sku: p.sku }, create: { sku: p.sku, ...data }, update: data });
+    // Ціну, заставу й видимість після першого запуску веде адмінка — повторний seed їх не чіпає
+    const commercial = {
+      priceKop: p.priceKop,
+      depositKop: p.depositKop,
+      placeholder: p.placeholder,
+    };
+    await db.product.upsert({
+      where: { sku: p.sku },
+      create: { sku: p.sku, ...data, ...commercial },
+      update: data,
+    });
   }
 
   const settings: Record<string, unknown> = {
@@ -62,16 +71,22 @@ async function main() {
     // Скільки замовлень приймаємо на один інтервал доставки (ЗАГЛУШКА — уточнити за кількістю машин)
     slotCapacity: 20,
   };
+  // Налаштування теж змінюються в адмінці — створюємо лише відсутні
   for (const [key, value] of Object.entries(settings)) {
-    await db.setting.upsert({
-      where: { key },
-      create: { key, value: value as object },
-      update: { value: value as object },
-    });
+    await db.setting.upsert({ where: { key }, create: { key, value: value as object }, update: {} });
+  }
+
+  // Сторінки сайту — лише якщо їх ще немає: відредаговане в адмінці seed не перезаписує
+  let pagesCreated = 0;
+  for (const [key, page] of Object.entries(DEFAULT_SITE_PAGES)) {
+    const exists = await db.sitePage.findUnique({ where: { key }, select: { key: true } });
+    if (exists) continue;
+    await db.sitePage.create({ data: { key, ...page, placeholder: true } });
+    pagesCreated++;
   }
 
   console.info(
-    `Seed: ${categories.length} категорії, ${products.length} товарів, ${Object.keys(settings).length} налаштування`,
+    `Seed: ${categories.length} категорії, ${products.length} товарів, ${Object.keys(settings).length} налаштування, нових сторінок: ${pagesCreated}`,
   );
 }
 

@@ -1,10 +1,17 @@
 import { expect, test, type Page } from "@playwright/test";
+import { db } from "@/lib/db";
 
 /**
  * Головний шлях покупця: каталог → кошик → оформлення → «Дякуємо!».
  * Ціни — заглушки з catalog/data.ts (бутель 150 грн, застава 250 грн, доставка 60 грн, безкоштовно від 300 грн).
  * Коли зміните ціни, оновіть очікувані суми нижче.
  */
+
+// Ліміт «5 замовлень за 10 хвилин з однієї адреси» спрацьовує, якщо запускати тести кілька разів поспіль
+// (кожен запуск — по замовленню з телефона й компʼютера). Скидаємо лічильник лише локальної бази перед тестами.
+test.beforeAll(async () => {
+  await db.rateLimit.deleteMany({ where: { key: { startsWith: "order:ip:" } } });
+});
 
 test.beforeEach(async ({ page }) => {
   // кожен тест — з порожнім кошиком
@@ -30,9 +37,9 @@ test("покупка бутля 19 л з частковим обміном і о
   // до додавання питання про обмін немає
   await expect(featured.getByText("Є порожні бутлі 19 л на обмін?")).toHaveCount(0);
 
-  await featured.getByRole("button", { name: "Додати Eiva, 19 л в кошик" }).click();
+  await featured.getByRole("button", { name: "Додати Eiyva, 19 л в кошик" }).click();
   // 3 бутлі
-  const qty = featured.getByRole("group", { name: /Кількість: Eiva, 19 л/ });
+  const qty = featured.getByRole("group", { name: /Кількість: Eiyva, 19 л/ });
   await qty.getByRole("button", { name: "Більше" }).click();
   await qty.getByRole("button", { name: "Більше" }).click();
   await expect(qty.locator("output")).toHaveText("3");
@@ -77,13 +84,13 @@ test("покупка бутля 19 л з частковим обміном і о
   // замовлення збережене в базі — відкривається сторінка за секретним токеном
   await expect(page).toHaveURL(/\/zamovlennia\/[A-Za-z0-9_-]{20,}$/);
   await expect(page.getByRole("heading", { name: "Дякуємо! Замовлення прийнято" })).toBeVisible();
-  await expect(page.getByRole("main").getByText(/EV-\d{6}-\d{4}/)).toBeVisible();
+  await expect(page.getByRole("main").getByText(/EY-\d{6}-\d{4}/)).toBeVisible();
   await expect(page.getByRole("main").getByRole("status")).toContainText("11:00–14:00");
   await expect(page.getByRole("main")).toContainText("950 грн");
 
   // сторінка відкривається й після перезавантаження (дані з бази, а не з браузера)
   await page.reload();
-  await expect(page.getByRole("main").getByText(/EV-\d{6}-\d{4}/)).toBeVisible();
+  await expect(page.getByRole("main").getByText(/EY-\d{6}-\d{4}/)).toBeVisible();
 
   // кошик очищено
   await expect(page.getByRole("banner").getByRole("link", { name: "Кошик", exact: true })).toBeVisible();

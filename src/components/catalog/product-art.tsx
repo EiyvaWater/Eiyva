@@ -111,7 +111,7 @@ type Grad = { water: string; white: string; dark: string };
 const ART: Record<Exclude<ProductArtKind, "bottle19">, (g: Grad) => ReactNode> = {
   bottle6: (g) => (
     <g>
-      <SmallBottle x={50} y={60} w={120} h={265} label="Eiva" fill={g.water} />
+      <SmallBottle x={50} y={60} w={120} h={265} label="Eiyva" fill={g.water} />
       {/* ручка */}
       <path
         d="M128 92 C150 92 156 120 150 140"
@@ -124,9 +124,9 @@ const ART: Record<Exclude<ProductArtKind, "bottle19">, (g: Grad) => ReactNode> =
   ),
   pack15: (g) => (
     <g>
-      <SmallBottle x={34} y={86} w={46} h={222} label="Eiva" fill={g.water} />
-      <SmallBottle x={87} y={86} w={46} h={222} label="Eiva" fill={g.water} />
-      <SmallBottle x={140} y={86} w={46} h={222} label="Eiva" fill={g.water} />
+      <SmallBottle x={34} y={86} w={46} h={222} label="Eiyva" fill={g.water} />
+      <SmallBottle x={87} y={86} w={46} h={222} label="Eiyva" fill={g.water} />
+      <SmallBottle x={140} y={86} w={46} h={222} label="Eiyva" fill={g.water} />
       <rect x="26" y="230" width="168" height="94" rx="8" fill="#0f5e94" opacity="0.18" />
       <rect x="26" y="230" width="168" height="10" rx="4" fill="#0f5e94" opacity="0.35" />
     </g>
@@ -140,7 +140,7 @@ const ART: Record<Exclude<ProductArtKind, "bottle19">, (g: Grad) => ReactNode> =
           y={150}
           w={35}
           h={160}
-          label={i === 1 ? "Eiva" : undefined}
+          label={i === 1 ? "Eiyva" : undefined}
           fill={g.water}
         />
       ))}

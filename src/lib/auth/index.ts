@@ -11,7 +11,7 @@ import { sendLoginCode } from "@/lib/notify/sms";
  *  - сесія діє 30 днів; «Вийти» видаляє її з бази.
  */
 
-export const SESSION_COOKIE = "eiva_session";
+export const SESSION_COOKIE = "eiyva_session";
 const SESSION_DAYS = 30;
 const CODE_TTL_MS = 5 * 60 * 1000;
 const MAX_ATTEMPTS = 5;

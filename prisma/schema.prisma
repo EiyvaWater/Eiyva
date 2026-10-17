@@ -1,4 +1,4 @@
-// Схема бази даних Eiva (PostgreSQL). Після зміни: pnpm db:migrate (створює й застосовує міграцію).
+// Схема бази даних Eiyva (PostgreSQL). Після зміни: pnpm db:migrate (створює й застосовує міграцію).
 // Гроші — у копійках (Int), час — UTC (timestamptz), дата доставки — календарна дата за Києвом (date).
 // Обмеження, яких немає в мові Prisma (CHECK: ціни ≥ 0, кількість > 0 тощо), — окремою SQL-міграцією.
 
@@ -30,34 +30,35 @@ model Category {
 }
 
 model Product {
-  id            Int         @id @default(autoincrement())
-  sku           String      @unique @db.VarChar(40)
-  slug          String      @unique @db.VarChar(120)
+  id            Int           @id @default(autoincrement())
+  sku           String        @unique @db.VarChar(40)
+  slug          String        @unique @db.VarChar(120)
   categoryId    Int
-  category      Category    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  nameUk        String      @db.VarChar(160)
-  nameRu        String      @db.VarChar(160)
-  shortUk       String      @default("")
-  shortRu       String      @default("")
-  descriptionUk String      @default("")
-  descriptionRu String      @default("")
-  unitUk        String      @db.VarChar(30)
-  unitRu        String      @db.VarChar(30)
+  category      Category      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  nameUk        String        @db.VarChar(160)
+  nameRu        String        @db.VarChar(160)
+  shortUk       String        @default("")
+  shortRu       String        @default("")
+  descriptionUk String        @default("")
+  descriptionRu String        @default("")
+  unitUk        String        @db.VarChar(30)
+  unitRu        String        @db.VarChar(30)
   /// Ціна в копійках
   priceKop      Int
   /// Застава за зворотну тару в копійках (0 — без застави)
-  depositKop    Int         @default(0)
+  depositKop    Int           @default(0)
   /// Ілюстрація, поки немає фото (components/catalog/product-art.tsx)
-  art           String      @db.VarChar(40)
+  art           String        @db.VarChar(40)
   /// [{ label: {uk, ru}, value: {uk, ru} }]
-  specs         Json        @default("[]")
-  isActive      Boolean     @default(true)
+  specs         Json          @default("[]")
+  isActive      Boolean       @default(true)
   /// Ціни/характеристики — заглушки, замінити до запуску
-  placeholder   Boolean     @default(false)
-  sort          Int         @default(0)
-  createdAt     DateTime    @default(now()) @db.Timestamptz(3)
-  updatedAt     DateTime    @updatedAt @db.Timestamptz(3)
+  placeholder   Boolean       @default(false)
+  sort          Int           @default(0)
+  createdAt     DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @db.Timestamptz(3)
   orderItems    OrderItem[]
+  priceChanges  PriceChange[]
 
   @@index([categoryId, isActive, sort])
   @@map("products")
@@ -134,6 +135,8 @@ enum OrderStatus {
   CONFIRMED
   DELIVERING
   DELIVERED
+  /// Не вдалося доставити (нікого вдома тощо) — менеджер переносить або скасовує
+  FAILED
   CANCELLED
 }
 
@@ -149,55 +152,63 @@ enum PaymentStatus {
 }
 
 model Order {
-  id             String        @id @default(uuid()) @db.Uuid
-  /// Номер для людей: EV-261015-4821
-  number         String        @unique @db.VarChar(20)
+  id             String      @id @default(uuid()) @db.Uuid
+  /// Номер для людей: EY-261015-4821
+  number         String      @unique @db.VarChar(20)
   /// Секретний токен для сторінки «Дякуємо» (не вгадати за номером)
-  publicToken    String        @unique @db.VarChar(64)
+  publicToken    String      @unique @db.VarChar(64)
   /// Повторне натискання «Підтвердити» з тим самим ключем не створює друге замовлення
-  idempotencyKey String        @unique @db.VarChar(64)
-  customerId     String        @db.Uuid
-  customer       Customer      @relation(fields: [customerId], references: [id], onDelete: Restrict)
-  addressId      String?       @db.Uuid
-  address        Address?      @relation(fields: [addressId], references: [id], onDelete: SetNull)
-  status         OrderStatus   @default(NEW)
-  locale         String        @default("uk") @db.VarChar(2)
+  idempotencyKey String      @unique @db.VarChar(64)
+  customerId     String      @db.Uuid
+  customer       Customer    @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  addressId      String?     @db.Uuid
+  address        Address?    @relation(fields: [addressId], references: [id], onDelete: SetNull)
+  status         OrderStatus @default(NEW)
+  locale         String      @default("uk") @db.VarChar(2)
 
   // Знімок контактів і адреси на момент замовлення (адреса клієнта може змінитися пізніше)
-  contactName    String        @db.VarChar(60)
-  contactPhone   String        @db.VarChar(9)
-  customerType   CustomerType
-  company        String        @default("") @db.VarChar(100)
-  street         String        @db.VarChar(120)
-  house          String        @db.VarChar(20)
-  apartment      String        @default("") @db.VarChar(20)
-  entrance       String        @default("") @db.VarChar(10)
-  floor          String        @default("") @db.VarChar(10)
-  comment        String        @default("") @db.VarChar(500)
+  contactName  String       @db.VarChar(60)
+  contactPhone String       @db.VarChar(9)
+  customerType CustomerType
+  company      String       @default("") @db.VarChar(100)
+  street       String       @db.VarChar(120)
+  house        String       @db.VarChar(20)
+  apartment    String       @default("") @db.VarChar(20)
+  entrance     String       @default("") @db.VarChar(10)
+  floor        String       @default("") @db.VarChar(10)
+  comment      String       @default("") @db.VarChar(500)
 
-  deliveryDate   DateTime      @db.Date
-  slot           String        @db.VarChar(5)
+  deliveryDate DateTime @db.Date
+  slot         String   @db.VarChar(5)
 
-  paymentMethod  PaymentMethod @default(CASH)
-  paymentStatus  PaymentStatus @default(UNPAID)
+  paymentMethod PaymentMethod @default(CASH)
+  paymentStatus PaymentStatus @default(UNPAID)
 
-  goodsKop       Int
-  depositKop     Int
-  deliveryKop    Int
-  totalKop       Int
+  goodsKop      Int
+  depositKop    Int
+  deliveryKop   Int
+  totalKop      Int
   /// Скільки порожніх бутлів 19 л клієнт віддає на обмін
-  returnBottles  Int           @default(0)
+  returnBottles Int @default(0)
 
-  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
-  updatedAt      DateTime      @updatedAt @db.Timestamptz(3)
+  /// Курʼєр, призначений на доставку
+  courierId   String?   @db.Uuid
+  courier     Staff?    @relation("CourierOrders", fields: [courierId], references: [id], onDelete: SetNull)
+  /// Нотатка менеджера (клієнт її не бачить)
+  staffNote   String    @default("") @db.VarChar(500)
+  deliveredAt DateTime? @db.Timestamptz(3)
 
-  items          OrderItem[]
-  events         OrderEvent[]
-  bottles        BottleMovement[]
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  items   OrderItem[]
+  events  OrderEvent[]
+  bottles BottleMovement[]
 
   @@index([customerId, createdAt(sort: Desc)])
   @@index([deliveryDate, slot])
   @@index([status, createdAt])
+  @@index([courierId, deliveryDate])
   @@map("orders")
 }
 
@@ -244,6 +255,9 @@ model BottleMovement {
   order      Order?   @relation(fields: [orderId], references: [id], onDelete: SetNull)
   delta      Int
   note       String   @default("") @db.VarChar(200)
+  /// Хто зафіксував (курʼєр/менеджер)
+  staffId    String?  @db.Uuid
+  staff      Staff?   @relation(fields: [staffId], references: [id], onDelete: SetNull)
   createdAt  DateTime @default(now()) @db.Timestamptz(3)
 
   @@index([customerId])
@@ -290,4 +304,200 @@ model RateLimit {
   @@id([key, windowStart])
   @@index([windowStart])
   @@map("rate_limits")
+}
+
+// ───────────── Адмінка (Етап 7) ─────────────
+
+enum StaffRole {
+  ADMIN
+  MANAGER
+  COURIER
+}
+
+/// Співробітник. Пароль — scrypt-хеш; другий фактор — TOTP (секрет зашифрований AES-256-GCM).
+model Staff {
+  id            String           @id @default(uuid()) @db.Uuid
+  email         String           @unique @db.VarChar(120)
+  name          String           @db.VarChar(80)
+  /// Телефон для звʼязку (курʼєрам), 9 цифр після +380
+  phone         String           @default("") @db.VarChar(9)
+  role          StaffRole
+  passwordHash  String           @db.VarChar(200)
+  totpSecretEnc String?          @db.VarChar(200)
+  totpEnabled   Boolean          @default(false)
+  /// Останній використаний 30-секундний крок TOTP — той самий код не можна ввести двічі
+  lastTotpStep  Int              @default(0)
+  isActive      Boolean          @default(true)
+  failedLogins  Int              @default(0)
+  lockedUntil   DateTime?        @db.Timestamptz(3)
+  lastLoginAt   DateTime?        @db.Timestamptz(3)
+  createdAt     DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime         @updatedAt @db.Timestamptz(3)
+  sessions      StaffSession[]
+  courierOrders Order[]          @relation("CourierOrders")
+  bottleMoves   BottleMovement[]
+  auditLogs     AuditLog[]
+  priceChanges  PriceChange[]
+
+  @@map("staff")
+}
+
+/// Сесія співробітника; mfaPassed = false — доступний лише екран коду з додатку
+model StaffSession {
+  id        String   @id @db.VarChar(64)
+  staffId   String   @db.Uuid
+  staff     Staff    @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  mfaPassed Boolean  @default(false)
+  expiresAt DateTime @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  ip        String   @default("") @db.VarChar(64)
+  userAgent String   @default("") @db.VarChar(300)
+
+  @@index([staffId])
+  @@index([expiresAt])
+  @@map("staff_sessions")
+}
+
+/// Журнал дій в адмінці: хто, що, з чим, коли (зміни цін, статусів, тари, співробітників…)
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  staffId   String?  @db.Uuid
+  staff     Staff?   @relation(fields: [staffId], references: [id], onDelete: SetNull)
+  action    String   @db.VarChar(60)
+  entity    String   @db.VarChar(40)
+  entityId  String   @default("") @db.VarChar(64)
+  data      Json     @default("{}")
+  ip        String   @default("") @db.VarChar(64)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@index([entity, entityId])
+  @@index([staffId, createdAt])
+  @@map("audit_logs")
+}
+
+enum PriceField {
+  PRICE
+  DEPOSIT
+}
+
+/// Історія цін: кожна зміна ціни чи застави товару (лише доповнюється, як і журнал дій)
+model PriceChange {
+  id        Int        @id @default(autoincrement())
+  productId Int
+  product   Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  field     PriceField
+  oldKop    Int
+  newKop    Int
+  staffId   String?    @db.Uuid
+  staff     Staff?     @relation(fields: [staffId], references: [id], onDelete: SetNull)
+  createdAt DateTime   @default(now()) @db.Timestamptz(3)
+
+  @@index([productId, createdAt(sort: Desc)])
+  @@index([createdAt])
+  @@map("price_changes")
+}
+
+// ───────────── Контент сайту (Етап 7) ─────────────
+// Тексти — у простій розмітці (## заголовок, - список, **жирний**, [посилання](/адреса)), без HTML.
+
+/// Сторінки з постійною адресою: about (Про нас), contacts, privacy, terms
+model SitePage {
+  key              String   @id @db.VarChar(40)
+  titleUk          String   @db.VarChar(160)
+  titleRu          String   @db.VarChar(160)
+  bodyUk           String   @default("")
+  bodyRu           String   @default("")
+  seoTitleUk       String   @default("") @db.VarChar(70)
+  seoTitleRu       String   @default("") @db.VarChar(70)
+  seoDescriptionUk String   @default("") @db.VarChar(200)
+  seoDescriptionRu String   @default("") @db.VarChar(200)
+  /// Текст-заглушка (показується позначка в адмінці) — замінити до запуску
+  placeholder      Boolean  @default(false)
+  updatedAt        DateTime @updatedAt @db.Timestamptz(3)
+
+  @@map("site_pages")
+}
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+}
+
+/// Статті блогу
+model Article {
+  id               Int           @id @default(autoincrement())
+  slug             String        @unique @db.VarChar(120)
+  status           ContentStatus @default(DRAFT)
+  titleUk          String        @db.VarChar(160)
+  titleRu          String        @db.VarChar(160)
+  excerptUk        String        @default("") @db.VarChar(300)
+  excerptRu        String        @default("") @db.VarChar(300)
+  bodyUk           String        @default("")
+  bodyRu           String        @default("")
+  seoTitleUk       String        @default("") @db.VarChar(70)
+  seoTitleRu       String        @default("") @db.VarChar(70)
+  seoDescriptionUk String        @default("") @db.VarChar(200)
+  seoDescriptionRu String        @default("") @db.VarChar(200)
+  /// Дата першої публікації (показується на сайті)
+  publishedAt      DateTime?     @db.Timestamptz(3)
+  createdAt        DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime      @updatedAt @db.Timestamptz(3)
+
+  @@index([status, publishedAt(sort: Desc)])
+  @@map("articles")
+}
+
+/// Акції — інформаційні картки на сторінці «Акції». Знижку в кошику вони не дають: ціну змінюють у «Товари й ціни».
+model Promotion {
+  id        Int       @id @default(autoincrement())
+  titleUk   String    @db.VarChar(120)
+  titleRu   String    @db.VarChar(120)
+  textUk    String    @default("") @db.VarChar(1000)
+  textRu    String    @default("") @db.VarChar(1000)
+  /// Коротка позначка на картці: «−10%», «Подарунок»
+  badgeUk   String    @default("") @db.VarChar(30)
+  badgeRu   String    @default("") @db.VarChar(30)
+  /// Період дії за київським календарем; порожньо — без обмеження
+  startsOn  DateTime? @db.Date
+  endsOn    DateTime? @db.Date
+  isActive  Boolean   @default(true)
+  sort      Int       @default(0)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([isActive, sort])
+  @@map("promotions")
+}
+
+/// Заголовок і опис для пошуковиків для сторінок, тексти яких у коді (головна, каталог, доставка…).
+/// Порожнє поле — береться текст за замовчуванням.
+model SeoMeta {
+  path          String   @id @db.VarChar(120)
+  titleUk       String   @default("") @db.VarChar(70)
+  titleRu       String   @default("") @db.VarChar(70)
+  descriptionUk String   @default("") @db.VarChar(200)
+  descriptionRu String   @default("") @db.VarChar(200)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+
+  @@map("seo_meta")
+}
+
+/// Документи якості (сертифікати, протоколи досліджень): PDF або зображення до 8 МБ, зберігаються в базі
+model Document {
+  id          String   @id @default(uuid()) @db.Uuid
+  titleUk     String   @db.VarChar(160)
+  titleRu     String   @db.VarChar(160)
+  fileName    String   @db.VarChar(160)
+  mimeType    String   @db.VarChar(40)
+  size        Int
+  sha256      String   @db.VarChar(64)
+  data        Bytes
+  isPublished Boolean  @default(true)
+  sort        Int      @default(0)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([isPublished, sort])
+  @@map("documents")
 }

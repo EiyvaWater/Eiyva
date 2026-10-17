@@ -4,22 +4,21 @@ import { getDictionary } from "@/i18n/dictionary";
 import { getPricingSettings, getProductBySku } from "@/lib/catalog";
 import { formatMoney } from "@/lib/format";
 import { localizePath, routes } from "@/lib/routes";
-import { alternatesFor } from "@/lib/seo";
+import { seoMetadata } from "@/lib/seo";
 import { ContentPage } from "@/components/content/content-page";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale, t } = await getDictionary();
-  return {
+  return seoMetadata(locale, routes.deliveryPayment, {
     title: t.pages.deliveryPayment.metaTitle,
     description: t.pages.deliveryPayment.metaDescription,
-    alternates: alternatesFor(locale, routes.deliveryPayment),
-  };
+  });
 }
 
 export default async function Page() {
   const { locale, t } = await getDictionary();
   const page = t.pages.deliveryPayment;
-  const [bottle, pricingSettings] = await Promise.all([getProductBySku("EIVA-19"), getPricingSettings()]);
+  const [bottle, pricingSettings] = await Promise.all([getProductBySku("EIYVA-19"), getPricingSettings()]);
   // ціни в текстах — з тих самих налаштувань, що й у кошику (зміниться в одному місці)
   const values = {
     fee: formatMoney(pricingSettings.deliveryFeeKop, locale),
@@ -36,7 +35,7 @@ export default async function Page() {
       cta={t.pages.cta}
       hrefs={{
         catalog: localizePath(locale, routes.catalog),
-        order: localizePath(locale, `${routes.catalog}/eiva-19-l`),
+        order: localizePath(locale, `${routes.catalog}/eiyva-19-l`),
       }}
     />
   );

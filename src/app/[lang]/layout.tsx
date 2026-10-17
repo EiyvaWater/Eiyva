@@ -7,6 +7,7 @@ import { site } from "@/lib/site";
 import { THEME_COLORS, themeInitScript } from "@/lib/theme";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
+import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { StickyOrderBar } from "@/components/layout/sticky-order-bar";
 import { WebVitals } from "@/components/layout/web-vitals";
 import { CartProvider } from "@/components/cart/cart-provider";
@@ -69,6 +70,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
         </a>
         <WebVitals />
         <CartProvider products={cartProducts} settings={pricingSettings}>
+          <AnnouncementBar locale={locale} moreLabel={t.content.announcementMore} />
           <SiteHeader />
           <main id="main">{children}</main>
           <SiteFooter />

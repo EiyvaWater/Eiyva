@@ -8,7 +8,7 @@ import { PrismaClient } from "@/generated/prisma/client";
  * Тільки для серверного коду (сторінки, server actions, route handlers).
  */
 
-const globalForDb = globalThis as unknown as { eivaDb?: PrismaClient };
+const globalForDb = globalThis as unknown as { eiyvaDb?: { $disconnect(): Promise<void> } };
 
 function createClient() {
   const url = process.env.DATABASE_URL;
@@ -21,5 +21,10 @@ function createClient() {
   });
 }
 
-export const db = globalForDb.eivaDb ?? createClient();
-if (process.env.NODE_ENV !== "production") globalForDb.eivaDb = db;
+// Після `pnpm db:generate` модуль клієнта перезавантажується з новим класом — старий клієнт у globalThis
+// не знає нових таблиць (db.sitePage === undefined). Тоді закриваємо його й створюємо новий.
+const cached = globalForDb.eiyvaDb;
+if (cached && !(cached instanceof PrismaClient)) cached.$disconnect().catch(() => {});
+
+export const db = cached instanceof PrismaClient ? cached : createClient();
+if (process.env.NODE_ENV !== "production") globalForDb.eiyvaDb = db;

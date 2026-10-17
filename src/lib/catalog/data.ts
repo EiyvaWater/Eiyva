@@ -47,10 +47,10 @@ const PIECE: Product["unit"] = { uk: "шт.", ru: "шт." };
 
 export const products: Product[] = [
   {
-    sku: "EIVA-19",
-    slug: "eiva-19-l",
+    sku: "EIYVA-19",
+    slug: "eiyva-19-l",
     category: "voda-19",
-    name: { uk: "Eiva, 19 л", ru: "Eiva, 19 л" },
+    name: { uk: "Eiyva, 19 л", ru: "Eiyva, 19 л" },
     short: { uk: "Питна очищена вода у зворотному бутлі", ru: "Питьевая очищенная вода в возвратной бутыли" },
     description: {
       uk: "Питна вода з артезіанської свердловини, очищена й збалансована за мінеральним складом. Бутель полікарбонатний, зворотний: порожній забираємо при наступній доставці.",
@@ -74,10 +74,10 @@ export const products: Product[] = [
     placeholder: true,
   },
   {
-    sku: "EIVA-6",
-    slug: "eiva-6-l",
+    sku: "EIYVA-6",
+    slug: "eiyva-6-l",
     category: "mala-tara",
-    name: { uk: "Eiva, 6 л", ru: "Eiva, 6 л" },
+    name: { uk: "Eiyva, 6 л", ru: "Eiyva, 6 л" },
     short: { uk: "Зручний бутель з ручкою, без застави", ru: "Удобная бутыль с ручкой, без залога" },
     description: {
       uk: "Та сама вода у пляшці 6 л з ручкою — для дачі, поїздок або невеликої кухні.",
@@ -94,10 +94,10 @@ export const products: Product[] = [
     placeholder: true,
   },
   {
-    sku: "EIVA-1.5x6",
-    slug: "eiva-1-5-l-6-sht",
+    sku: "EIYVA-1.5x6",
+    slug: "eiyva-1-5-l-6-sht",
     category: "mala-tara",
-    name: { uk: "Eiva, 1,5 л × 6 шт.", ru: "Eiva, 1,5 л × 6 шт." },
+    name: { uk: "Eiyva, 1,5 л × 6 шт.", ru: "Eiyva, 1,5 л × 6 шт." },
     short: { uk: "Упаковка пляшок для дому", ru: "Упаковка бутылок для дома" },
     description: {
       uk: "Шість пляшок по 1,5 л — для дому, спорту й поїздок.",
@@ -114,10 +114,10 @@ export const products: Product[] = [
     placeholder: true,
   },
   {
-    sku: "EIVA-0.5x12",
-    slug: "eiva-0-5-l-12-sht",
+    sku: "EIYVA-0.5x12",
+    slug: "eiyva-0-5-l-12-sht",
     category: "mala-tara",
-    name: { uk: "Eiva, 0,5 л × 12 шт.", ru: "Eiva, 0,5 л × 12 шт." },
+    name: { uk: "Eiyva, 0,5 л × 12 шт.", ru: "Eiyva, 0,5 л × 12 шт." },
     short: { uk: "Для переговорних і в дорогу", ru: "Для переговорных и в дорогу" },
     description: {
       uk: "Дванадцять пляшок по 0,5 л — для зустрічей, спортзалу й автомобіля.",

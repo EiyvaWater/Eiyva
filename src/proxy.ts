@@ -16,6 +16,11 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(url, 308);
   }
 
+  // Адмінка — окремий розділ лише українською, без мовного префікса
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+    return NextResponse.next();
+  }
+
   if (pathname === "/ru" || pathname.startsWith("/ru/")) {
     return NextResponse.next();
   }
