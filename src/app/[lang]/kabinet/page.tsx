@@ -11,6 +11,7 @@ import { formatMoney } from "@/lib/format";
 import { localizePath, routes } from "@/lib/routes";
 import { alternatesFor } from "@/lib/seo";
 import { LoginForm } from "@/components/account/login-form";
+import { loginChannel } from "@/lib/notify/sms";
 import { RepeatButton } from "@/components/account/repeat-button";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/badge";
@@ -46,7 +47,13 @@ const intlLocale: Record<Locale, string> = { uk: "uk-UA", ru: "ru-RU" };
 async function AccountContent() {
   const { locale, t } = await getDictionary();
   const customer = await getCurrentCustomer();
-  if (!customer) return <LoginForm labels={t.account} />;
+  // тексти форми — під канал, яким приходить код (SMS чи Telegram)
+  if (!customer)
+    return (
+      <LoginForm
+        labels={loginChannel() === "telegram" ? { ...t.account, ...t.account.telegram } : t.account}
+      />
+    );
 
   const orders = await db.order.findMany({
     where: { customerId: customer.id },

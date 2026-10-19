@@ -5,10 +5,12 @@ import { issueLoginCode, getCurrentCustomer, signOut, verifyLoginCode } from "@/
 import { normalizePhone } from "@/lib/checkout/schema";
 import { db } from "@/lib/db";
 import { log } from "@/lib/log";
+import { NoChannelError } from "@/lib/notify/sms";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 
 export type CodeRequestResult =
-  { ok: true; phone: string; testMode: boolean } | { ok: false; error: "phone" | "tooMany" | "server" };
+  | { ok: true; phone: string; testMode: boolean }
+  | { ok: false; error: "phone" | "tooMany" | "noChannel" | "server" };
 
 /** Крок 1: телефон → код. Ліміти: 1 код на хвилину й 5 на годину на номер, 20 на годину з однієї IP. */
 export async function requestLoginCode(phoneInput: string): Promise<CodeRequestResult> {
@@ -24,6 +26,8 @@ export async function requestLoginCode(phoneInput: string): Promise<CodeRequestR
     const { delivered } = await issueLoginCode(phone);
     return { ok: true, phone, testMode: !delivered };
   } catch (error) {
+    // у номера немає Telegram — не збій, а підказка клієнту
+    if (error instanceof NoChannelError) return { ok: false, error: "noChannel" };
     log.error("auth.code_failed", { error, phone });
     return { ok: false, error: "server" };
   }

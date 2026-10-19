@@ -59,7 +59,7 @@ export function QualitySection({ t, documentsHref }: { t: Messages["quality"]; d
             <div data-reveal="" style={{ "--i": 1 } as React.CSSProperties}>
               <h3 className="text-h3">{t.compositionTitle}</h3>
               <p className="mt-2 text-sm text-foam-muted">{t.compositionNote}</p>
-              <dl className="mt-5 grid" data-placeholder="">
+              <dl className="mt-5 grid">
                 {t.composition.map((row) => (
                   <div
                     key={row.name}

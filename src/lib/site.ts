@@ -9,6 +9,7 @@ export const site = {
   indexing: process.env.SITE_INDEXING === "true",
   copyrightYear: 2026,
 
-  phone: { display: "+380 44 000 00 00", href: "tel:+380440000000", placeholder: true },
+  // номер з етикетки бутля
+  phone: { display: "+380 98 188 58 58", href: "tel:+380981885858", placeholder: false },
   telegram: { display: "@eiyva_water", href: "https://t.me/eiyva_water", placeholder: true },
 } as const;

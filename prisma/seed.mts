@@ -76,17 +76,22 @@ async function main() {
     await db.setting.upsert({ where: { key }, create: { key, value: value as object }, update: {} });
   }
 
-  // Сторінки сайту — лише якщо їх ще немає: відредаговане в адмінці seed не перезаписує
+  // Сторінки сайту: нові — створюємо; ще не відредаговані в адмінці (заглушки) — оновлюємо стартовим текстом.
+  // Те, що змінили в адмінці (placeholder = false), seed не чіпає.
   let pagesCreated = 0;
   for (const [key, page] of Object.entries(DEFAULT_SITE_PAGES)) {
-    const exists = await db.sitePage.findUnique({ where: { key }, select: { key: true } });
-    if (exists) continue;
-    await db.sitePage.create({ data: { key, ...page, placeholder: true } });
+    const existing = await db.sitePage.findUnique({ where: { key }, select: { placeholder: true } });
+    if (existing && !existing.placeholder) continue;
+    await db.sitePage.upsert({
+      where: { key },
+      create: { key, ...page, placeholder: true },
+      update: { ...page },
+    });
     pagesCreated++;
   }
 
   console.info(
-    `Seed: ${categories.length} категорії, ${products.length} товарів, ${Object.keys(settings).length} налаштування, нових сторінок: ${pagesCreated}`,
+    `Seed: ${categories.length} категорії, ${products.length} товарів, ${Object.keys(settings).length} налаштування, сторінок-заглушок оновлено: ${pagesCreated}`,
   );
 }
 

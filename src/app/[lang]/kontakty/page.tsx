@@ -21,7 +21,6 @@ export default async function ContactsPage() {
             <a
               href={site.phone.href}
               className="inline-flex items-center gap-2 text-xl font-semibold text-fg tabular"
-              data-placeholder=""
             >
               <Icon name="phone" className="size-5 text-link" />
               {site.phone.display}

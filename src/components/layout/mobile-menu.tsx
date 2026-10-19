@@ -87,9 +87,7 @@ export function MobileMenu({ locale, primary, secondary, orderHref, phone, langu
           </ButtonLink>
           <ButtonLink href={phone.href} variant="secondary" size="lg" fullWidth>
             <Icon name="phone" className="size-5" />
-            <span className="tabular" data-placeholder="">
-              {phone.display}
-            </span>
+            <span className="tabular">{phone.display}</span>
           </ButtonLink>
         </div>
       </Sheet>

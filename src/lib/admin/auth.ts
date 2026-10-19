@@ -108,13 +108,26 @@ async function currentSession() {
   return session;
 }
 
+/**
+ * Назва запису в додатку-автентифікаторі. Для кожного сайту своя (локальний, тестовий, бойовий),
+ * інакше Google Authenticator плутає або перезаписує записи з однаковою назвою й email.
+ */
+function totpIssuer(): string {
+  try {
+    const host = new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "").host;
+    return host ? `Eiyva Admin (${host})` : "Eiyva Admin";
+  } catch {
+    return "Eiyva Admin";
+  }
+}
+
 /** Для першого входу: новий секрет TOTP і посилання для QR-коду (поки код не підтверджено — вхід не завершено). */
 export async function beginTotpSetup(): Promise<{ ok: true; url: string; secret: string } | { ok: false }> {
   const session = await currentSession();
   if (!session || session.staff.totpEnabled) return { ok: false };
   const secret = generateTotpSecret();
   await db.staff.update({ where: { id: session.staffId }, data: { totpSecretEnc: encryptSecret(secret) } });
-  return { ok: true, url: otpauthUrl(secret, session.staff.email), secret };
+  return { ok: true, url: otpauthUrl(secret, session.staff.email, totpIssuer()), secret };
 }
 
 export type CodeStepResult = { ok: true; home: string } | { ok: false; error: "code" | "locked" | "expired" };

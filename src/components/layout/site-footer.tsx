@@ -53,7 +53,7 @@ export async function SiteFooter() {
                 className="inline-flex min-h-11 items-center gap-2 font-semibold text-fg tabular"
               >
                 <Icon name="phone" className="size-5" />
-                <span data-placeholder="">{site.phone.display}</span>
+                <span>{site.phone.display}</span>
               </a>
             </li>
             <li>

@@ -52,7 +52,6 @@ export async function SiteHeader() {
           <a
             href={site.phone.href}
             className="hidden h-10 items-center rounded-full px-3 text-[0.9375rem] font-medium whitespace-nowrap tabular 2xl:inline-flex"
-            data-placeholder=""
           >
             {site.phone.display}
           </a>
