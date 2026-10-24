@@ -6,6 +6,7 @@ import { Suspense, type ComponentProps } from "react";
 import { getCurrentCustomer } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { onlinePaymentEnabled } from "@/lib/payments";
+import { getSameDayRuleFresh } from "@/lib/catalog/fresh";
 import { Checkout, type CheckoutPrefill } from "@/components/cart/checkout-form";
 import { Skeleton } from "@/components/ui/badge";
 
@@ -55,8 +56,8 @@ export default async function CheckoutPage() {
 }
 
 /** Для клієнта, що увійшов: ім'я, телефон і остання адреса підставляються у форму. Читає cookie — тому в Suspense. */
-async function CheckoutWithPrefill(props: Omit<ComponentProps<typeof Checkout>, "prefill">) {
-  const customer = await getCurrentCustomer();
+async function CheckoutWithPrefill(props: Omit<ComponentProps<typeof Checkout>, "prefill" | "sameDay">) {
+  const [customer, sameDay] = await Promise.all([getCurrentCustomer(), getSameDayRuleFresh()]);
   let prefill: CheckoutPrefill | undefined;
   if (customer) {
     const address = await db.address.findFirst({
@@ -79,5 +80,5 @@ async function CheckoutWithPrefill(props: Omit<ComponentProps<typeof Checkout>, 
         : {}),
     };
   }
-  return <Checkout {...props} prefill={prefill} />;
+  return <Checkout {...props} prefill={prefill} sameDay={sameDay} />;
 }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { requireStaff } from "@/lib/admin/auth";
-import { addDays, DELIVERY_SLOTS, kyivDate } from "@/lib/checkout/slots";
+import { addDays, DELIVERY_SLOTS, isOverdue, kyivDate } from "@/lib/checkout/slots";
 import { db } from "@/lib/db";
 import { CourierSelect } from "@/components/admin/courier-select";
 import {
@@ -32,6 +32,7 @@ async function Deliveries({ searchParams }: { searchParams: Promise<{ date?: str
   const sp = await searchParams;
   const date = sp.date && /^\d{4}-\d{2}-\d{2}$/.test(sp.date) ? sp.date : kyivDate(new Date());
   const day = new Date(`${date}T00:00:00Z`);
+  const now = new Date();
 
   const [orders, bookings, couriers, capacitySetting] = await Promise.all([
     db.order.findMany({
@@ -116,7 +117,7 @@ async function Deliveries({ searchParams }: { searchParams: Promise<{ date?: str
                           >
                             {o.number}
                           </Link>
-                          <StatusBadge status={o.status} />
+                          <StatusBadge status={o.status} overdue={isOverdue(o, now)} />
                           <span className="tabular">{money(o.totalKop)}</span>
                           {o.paymentStatus === "PAID" ? (
                             <span className="text-sm font-medium text-success">оплачено онлайн</span>

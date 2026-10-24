@@ -13,7 +13,7 @@ export function Hero({ t }: { t: Messages["hero"] }) {
       <div className="container-page flex flex-1 flex-col pt-8 lg:pt-16">
         <h1 id="hero-title">
           <span className="block max-w-[12ch] text-display text-fg">{t.title}</span>
-          <span className="mt-4 block max-w-[22ch] text-lead font-medium tracking-normal text-link">
+          <span className="mt-4 block max-w-[34ch] text-lead font-medium tracking-normal text-link lg:max-w-none lg:whitespace-nowrap">
             {t.subtitle}
           </span>
         </h1>

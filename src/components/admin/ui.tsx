@@ -21,8 +21,9 @@ const STATUS_TONE: Record<string, string> = {
   CANCELLED: "bg-fg/10 text-fg-muted",
 };
 
-export function StatusBadge({ status }: { status: string }) {
-  return (
+/** Статус замовлення; overdue — ще й червона позначка «Прострочено» (див. isOverdue у lib/checkout/slots). */
+export function StatusBadge({ status, overdue = false }: { status: string; overdue?: boolean }) {
+  const badge = (
     <span
       className={cn(
         "inline-flex h-7 items-center rounded-full px-3 text-sm font-medium whitespace-nowrap",
@@ -30,6 +31,25 @@ export function StatusBadge({ status }: { status: string }) {
       )}
     >
       {STATUS_LABEL[status] ?? status}
+    </span>
+  );
+  if (!overdue) return badge;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1.5">
+      {badge}
+      <OverdueBadge />
+    </span>
+  );
+}
+
+export function OverdueBadge() {
+  return (
+    <span
+      title="Інтервал доставки вже минув, а замовлення не доставлене й не скасоване"
+      className="inline-flex h-7 items-center gap-1 rounded-full bg-danger px-3 text-sm font-semibold whitespace-nowrap text-white"
+    >
+      <span aria-hidden="true">!</span>
+      Прострочено
     </span>
   );
 }

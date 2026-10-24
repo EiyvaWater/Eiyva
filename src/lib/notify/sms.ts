@@ -1,19 +1,23 @@
 import { log } from "@/lib/log";
+import { loginSmsText } from "./sms-text";
 
 /**
  * Надсилання коду входу клієнту. Канал — SMS_PROVIDER у .env.local / Vercel:
  *  - порожньо — ТЕСТОВИЙ РЕЖИМ (лише розробка): код друкується в терміналі `pnpm dev`;
+ *  - "turbosms" — SMS через TurboSMS (https://turbosms.ua): TURBOSMS_TOKEN (Gateway API → токен, увімкнути HTTP API)
+ *    і TURBOSMS_SENDER — імʼя відправника, зареєстроване в кабінеті TurboSMS (за замовчуванням Eiyva);
  *  - "telegram" — Telegram Gateway (https://core.telegram.org/gateway): код приходить у службовий чат Telegram
  *    на цей номер; $0.01 за доставлений код. Потрібен TELEGRAM_GATEWAY_TOKEN.
  * Якщо в людини немає Telegram — NoChannelError, кабінет покаже зрозуміле повідомлення.
  */
 
-export type LoginChannel = "test" | "telegram";
+export type LoginChannel = "test" | "telegram" | "sms";
 
 export class NoChannelError extends Error {}
 
 export function loginChannel(): LoginChannel {
-  return process.env.SMS_PROVIDER === "telegram" ? "telegram" : "test";
+  const provider = process.env.SMS_PROVIDER;
+  return provider === "telegram" ? "telegram" : provider === "turbosms" ? "sms" : "test";
 }
 
 /** Скільки діє код у Telegram (сек.); не довше, ніж код дійсний у нас (5 хв). Недоставлене за цей час — не оплачується. */
@@ -28,6 +32,7 @@ export async function sendLoginCode(phone: string, code: string): Promise<{ deli
     return { delivered: false };
   }
   if (provider === "telegram") return sendViaTelegram(phone, code);
+  if (provider === "turbosms") return sendViaTurboSms(phone, code);
   log.error("sms.provider_unknown", { provider });
   throw new Error(`Невідомий SMS_PROVIDER: ${provider}`);
 }
@@ -64,4 +69,35 @@ async function sendViaTelegram(phone: string, code: string): Promise<{ delivered
   }
   log.warn("telegram_gateway.not_delivered", { error, phone });
   throw new NoChannelError(error);
+}
+
+
+/**
+ * TurboSMS HTTP API: POST https://api.turbosms.ua/message/send.json, токен у заголовку Authorization.
+ * Відповідь завжди HTTP 200 — успіх визначаємо за response_code (0 — прийнято) у результаті для номера.
+ */
+async function sendViaTurboSms(phone: string, code: string): Promise<{ delivered: boolean }> {
+  const token = process.env.TURBOSMS_TOKEN;
+  // імʼя відправника — зареєстроване в TurboSMS (Senders); за замовчуванням — Eiyva
+  const sender = process.env.TURBOSMS_SENDER?.trim() || "Eiyva";
+  if (!token) throw new Error("TURBOSMS_TOKEN не задано");
+
+  const res = await fetch("https://api.turbosms.ua/message/send.json", {
+    method: "POST",
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+    body: JSON.stringify({ recipients: [`380${phone}`], sms: { sender, text: loginSmsText(code) } }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  type Result = { response_code?: number; response_status?: string };
+  const body = (await res.json().catch(() => null)) as (Result & { response_result?: Result[] | null }) | null;
+  const recipient = body?.response_result?.[0];
+  if (res.ok && recipient?.response_code === 0) return { delivered: true };
+
+  log.error("turbosms.failed", {
+    status: res.status,
+    // не "code": журнал ховає поля з такою назвою як секрет (коди входу)
+    responseCode: recipient?.response_code ?? body?.response_code,
+    error: recipient?.response_status ?? body?.response_status,
+  });
+  throw new Error(`TurboSMS: ${recipient?.response_status ?? body?.response_status ?? `HTTP ${res.status}`}`);
 }

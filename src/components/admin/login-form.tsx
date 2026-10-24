@@ -5,7 +5,7 @@ import { useState, useTransition, type FormEvent } from "react";
 import { loginCode, loginPassword, startTotpSetup } from "@/app/admin/login/actions";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/fields";
-import { Icon } from "@/components/ui/icon";
+import { LogoMark } from "@/components/layout/logo";
 
 const ERRORS: Record<string, string> = {
   invalid: "Невірний email або пароль",
@@ -80,7 +80,7 @@ export function AdminLoginForm() {
   return (
     <div className="w-full max-w-sm rounded-block bg-surface p-6 shadow-soft sm:p-8">
       <p className="flex items-center gap-2 text-sm font-semibold tracking-wide text-fg-muted uppercase">
-        <Icon name="shield" className="size-5 text-link" />
+        <LogoMark className="size-6" />
         Eiyva · Адмінка
       </p>
 

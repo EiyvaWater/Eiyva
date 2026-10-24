@@ -132,3 +132,14 @@ export function plainText(source: string, max = 200): string {
   const cut = text.slice(0, max - 1);
   return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), max * 0.6)).trimEnd()}…`;
 }
+
+/** Текст вузлів без розмітки. */
+export function inlineText(nodes: Inline[]): string {
+  return nodes.map((n) => (n.type === "text" ? n.text : n.type === "br" ? " " : inlineText(n.children))).join("");
+}
+
+/** Хвилин читання (≈180 слів за хвилину), щонайменше 1. */
+export function readingMinutes(source: string): number {
+  const words = plainText(source, Number.MAX_SAFE_INTEGER).split(/\s+/).filter(Boolean).length;
+  return Math.max(1, Math.round(words / 180));
+}

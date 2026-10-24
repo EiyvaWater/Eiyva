@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { getDictionary } from "@/i18n/dictionary";
 import { localizePath, routes } from "@/lib/routes";
 import { seoMetadata } from "@/lib/seo";
-import { getProductBySku } from "@/lib/catalog";
+import { format } from "@/i18n/config";
+import { getProductBySku, getSameDayRule } from "@/lib/catalog";
+import { deliveryTexts } from "@/lib/delivery-text";
 import { BenefitsSection } from "@/components/home/benefits-section";
 import { DepthGauge, DiveParallax, RevealOnScroll } from "@/components/home/dive";
 import { Hero } from "@/components/home/hero";
@@ -27,7 +29,8 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function HomePage() {
   const { locale, t } = await getDictionary();
-  const featured = await getProductBySku("EIYVA-19");
+  const [featured, sameDay] = await Promise.all([getProductBySku("EIYVA-19"), getSameDayRule()]);
+  const delivery = deliveryTexts(t.delivery, sameDay);
 
   return (
     <>
@@ -49,7 +52,7 @@ export default async function HomePage() {
       </div>
       {featured ? (
         <ProductSpotlight
-          t={t.product}
+          t={{ ...t.product, deliveryLines: t.product.deliveryLines.map((line) => format(line, delivery)) }}
           locale={locale}
           product={featured}
           checkoutHref={localizePath(locale, routes.checkout)}

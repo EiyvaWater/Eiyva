@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 import type { Locale } from "@/i18n/config";
-import { parseMarkup, type Inline } from "@/lib/content/markup";
+import { inlineText, parseMarkup, type Block, type Inline } from "@/lib/content/markup";
+import { slugify } from "@/lib/content/schema";
 import { localizePath } from "@/lib/routes";
 import { cn } from "@/lib/cn";
 
@@ -15,13 +16,18 @@ export function RichText({
   locale,
   className,
   tone = "default",
+  anchors = false,
 }: {
   source: string;
   locale: Locale;
   className?: string;
   tone?: "default" | "compact";
+  /** Заголовкам ## — id для посилань зі змісту (див. tableOfContents) */
+  anchors?: boolean;
 }) {
   const blocks = parseMarkup(source);
+  const ids = anchors ? headingIds(h2Titles(blocks)) : [];
+  let h2Index = 0;
   const inline = (nodes: Inline[]): ReactNode =>
     nodes.map((n, i) => {
       if (n.type === "text") return <Fragment key={i}>{n.text}</Fragment>;
@@ -60,7 +66,7 @@ export function RichText({
         switch (b.type) {
           case "h2":
             return (
-              <h2 key={i} className={cn("mt-10 text-h3 text-fg", first)}>
+              <h2 key={i} id={ids[h2Index++]} className={cn("mt-10 scroll-mt-28 text-h3 text-fg", first)}>
                 {inline(b.children)}
               </h2>
             );
@@ -96,4 +102,26 @@ export function RichText({
       })}
     </div>
   );
+}
+
+/** Унікальні id для заголовків: «Що підготувати» → «shcho-pidhotuvaty» (повтор → «…-2»). */
+function headingIds(titles: string[]): string[] {
+  const seen = new Map<string, number>();
+  return titles.map((title) => {
+    const base = slugify(title) || "section";
+    const n = (seen.get(base) ?? 0) + 1;
+    seen.set(base, n);
+    return n === 1 ? base : `${base}-${n}`;
+  });
+}
+
+/** Зміст статті: заголовки ## з тими самими id, що ставить RichText з anchors. */
+export function tableOfContents(source: string): Array<{ id: string; title: string }> {
+  const titles = h2Titles(parseMarkup(source));
+  const ids = headingIds(titles);
+  return titles.map((title, i) => ({ id: ids[i], title }));
+}
+
+function h2Titles(blocks: Block[]): string[] {
+  return blocks.flatMap((b) => (b.type === "h2" ? [inlineText(b.children)] : []));
 }

@@ -1,7 +1,7 @@
 /**
  * Початкові дані: категорії, товари й налаштування — з тих самих заглушок, що були в коді (src/lib/catalog/data.ts).
  * Повторний запуск безпечний: оновить назви й описи товарів, нічого не задублює і не перезапише
- * те, що ведеться в адмінці (ціни, застави, видимість, налаштування, тексти сторінок).
+ * те, що ведеться в адмінці (ціни, застави, видимість, налаштування, тексти сторінок, статті).
  * Без персональних даних — клієнтів і замовлень тут немає.
  * Запуск: pnpm db:seed
  */
@@ -9,6 +9,7 @@ import { existsSync } from "node:fs";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client.ts";
 import { categories, pricingSettings, products } from "../src/lib/catalog/data.ts";
+import { DEFAULT_ARTICLES } from "../src/lib/content/articles.ts";
 import { DEFAULT_SITE_PAGES } from "../src/lib/content/defaults.ts";
 
 for (const file of [".env.local", ".env"]) {
@@ -90,8 +91,20 @@ async function main() {
     pagesCreated++;
   }
 
+  // Статті блогу: лише відсутні (за адресою). Змінені в адмінці seed не чіпає; видалену статтю він створить знову —
+  // щоб прибрати стартову статтю назавжди, краще зняти її з публікації (чернетка).
+  let articlesCreated = 0;
+  for (const { cover: _cover, publishedAt, ...article } of DEFAULT_ARTICLES) {
+    const exists = await db.article.findUnique({ where: { slug: article.slug }, select: { id: true } });
+    if (exists) continue;
+    await db.article.create({
+      data: { ...article, status: "PUBLISHED", publishedAt: new Date(`${publishedAt}T09:00:00Z`) },
+    });
+    articlesCreated++;
+  }
+
   console.info(
-    `Seed: ${categories.length} категорії, ${products.length} товарів, ${Object.keys(settings).length} налаштування, сторінок-заглушок оновлено: ${pagesCreated}`,
+    `Seed: ${categories.length} категорії, ${products.length} товарів, ${Object.keys(settings).length} налаштування, сторінок-заглушок оновлено: ${pagesCreated}, нових статей: ${articlesCreated}`,
   );
 }
 

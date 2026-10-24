@@ -55,7 +55,8 @@ test("опублікована стаття відкривається, текс
   );
   // <script> з тексту — просто текст, не тег
   await expect(page.getByRole("main")).toContainText("<script>alert(1)</script>");
-  expect(await page.locator("main script").count()).toBe(0);
+  // єдині скрипти в <main> — структуровані дані для Google (JSON-LD), а не текст статті
+  expect(await page.locator('main script:not([type="application/ld+json"])').count()).toBe(0);
 });
 
 test("чернетка на сайті не видна", async ({ request }) => {
@@ -86,7 +87,7 @@ test("документ віддається з безпечними заголо
 test("адмінка контенту закрита без входу", async ({ request }) => {
   // сторінки адмінки віддають каркас одразу (Suspense), тож перехід на вхід приходить у потоці
   // (meta refresh + інструкція для браузера), а не кодом 307; головне — даних сторінки у відповіді немає
-  const page = await request.get("/admin/content/pages", { maxRedirects: 0 });
+  const page = await request.get("/admin/content/promotions", { maxRedirects: 0 });
   const html = await page.text();
   if (page.status() === 200) {
     expect(html).toContain("/admin/login");

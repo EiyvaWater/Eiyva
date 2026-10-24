@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { requireStaff } from "@/lib/admin/auth";
 import { bottleBalance } from "@/lib/admin/orders";
 import { can, STATUS_FLOW } from "@/lib/admin/permissions";
+import { isOverdue } from "@/lib/checkout/slots";
 import { db } from "@/lib/db";
 import { OrderControls } from "@/components/admin/order-controls";
 import { PaymentPanel } from "@/components/admin/payment-panel";
@@ -71,6 +72,7 @@ async function OrderDetails({ params }: { params: Promise<{ id: string }> }) {
     PAID: "оплачено",
     REFUNDED: "кошти повернено",
   }[order.paymentStatus];
+  const overdue = isOverdue(order, new Date());
   const bottles19 = order.items.filter((i) => i.depositKop > 0).reduce((n, i) => n + i.qty, 0);
 
   return (
@@ -79,8 +81,15 @@ async function OrderDetails({ params }: { params: Promise<{ id: string }> }) {
         ← Усі замовлення
       </Link>
       <PageHeader title={`Замовлення ${order.number}`}>
-        <StatusBadge status={order.status} />
+        <StatusBadge status={order.status} overdue={overdue} />
       </PageHeader>
+      {overdue ? (
+        <p role="status" className="mb-4 rounded-block bg-danger/10 px-4 py-3 text-[0.9375rem] text-danger">
+          <strong className="font-semibold">Прострочено:</strong> інтервал {slot(order.slot)},{" "}
+          {deliveryDay(order.deliveryDate)} уже минув, а замовлення не доставлене. Позначте результат
+          (доставлено / не вдалося доставити), перенесіть дату або скасуйте.
+        </p>
+      ) : null}
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start">
         {/* на телефоні дії йдуть одразу після даних клієнта; на широкому екрані — колонка праворуч */}
         <Card className="order-1 xl:col-start-1">

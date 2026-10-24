@@ -75,6 +75,7 @@ export type CheckoutErrorKey =
   | "unknownItems"
   | "rateLimited"
   | "slotFull"
+  | "slotUnavailable"
   | "onlineUnavailable"
   | "server";
 

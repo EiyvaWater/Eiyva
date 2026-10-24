@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { requireStaff } from "@/lib/admin/auth";
-import { getPricingSettingsFresh } from "@/lib/catalog/fresh";
+import { getPricingSettingsFresh, getSameDayRuleFresh } from "@/lib/catalog/fresh";
 import { db } from "@/lib/db";
 import { SettingsForm } from "@/components/admin/settings-form";
 import { Card, PageHeader } from "@/components/admin/ui";
@@ -21,9 +21,10 @@ export default function SettingsPage() {
 
 async function Settings() {
   await requireStaff("settings.update");
-  const [pricing, capacity] = await Promise.all([
+  const [pricing, capacity, sameDay] = await Promise.all([
     getPricingSettingsFresh(),
     db.setting.findUnique({ where: { key: "slotCapacity" } }),
+    getSameDayRuleFresh(),
   ]);
   return (
     <Card className="max-w-xl">
@@ -32,6 +33,8 @@ async function Settings() {
           deliveryFeeUah: String(pricing.deliveryFeeKop / 100),
           freeFromUah: String(pricing.freeDeliveryFromKop / 100),
           slotCapacity: String(Number(capacity?.value ?? 20)),
+          sameDayEnabled: sameDay.enabled,
+          sameDayCutoff: sameDay.cutoff,
         }}
       />
     </Card>

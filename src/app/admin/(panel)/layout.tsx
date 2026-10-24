@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/badge";
 import { AdminNav } from "@/components/admin/nav";
+import { LogoMark } from "@/components/layout/logo";
 import { requireStaff } from "@/lib/admin/auth";
 import { can, type Permission } from "@/lib/admin/permissions";
 import { adminLogout } from "../login/actions";
@@ -40,7 +41,10 @@ async function Shell({ children }: { children: React.ReactNode }) {
       <aside className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur lg:h-svh lg:border-r lg:border-b-0">
         <div className="flex items-center justify-between gap-3 px-4 py-3 lg:block lg:px-5 lg:py-6">
           <div>
-            <p className="font-semibold">Eiyva · Адмінка</p>
+            <p className="flex items-center gap-2 font-semibold">
+              <LogoMark className="size-7" />
+              Eiyva · Адмінка
+            </p>
             <p className="text-sm text-fg-muted">
               {staff.name} · {roleLabel}
             </p>

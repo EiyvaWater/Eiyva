@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { issueLoginCode, getCurrentCustomer, signOut, verifyLoginCode } from "@/lib/auth";
 import { normalizePhone } from "@/lib/checkout/schema";
@@ -72,4 +73,37 @@ export async function getRepeatLines(orderId: string): Promise<RepeatResult> {
     .filter((i) => i.product.isActive)
     .map((i) => ({ sku: i.product.sku, qty: i.qty }));
   return { ok: true, lines, returnBottles: order.returnBottles };
+}
+
+export type ProfileResult = { ok: true } | { ok: false; error: "name" | "auth" | "server" };
+
+/** Змінити імʼя в кабінеті (воно ж підставляється у форму замовлення). */
+export async function updateProfileName(nameInput: string): Promise<ProfileResult> {
+  const name = String(nameInput ?? "").trim().replace(/\s+/g, " ");
+  if (name.length < 2 || name.length > 60) return { ok: false, error: "name" };
+  try {
+    const customer = await getCurrentCustomer();
+    if (!customer) return { ok: false, error: "auth" };
+    await db.customer.update({ where: { id: customer.id }, data: { name } });
+    revalidatePath("/[lang]/kabinet", "page");
+    return { ok: true };
+  } catch (error) {
+    log.error("account.name_failed", { error });
+    return { ok: false, error: "server" };
+  }
+}
+
+/** Видалити збережену адресу. Лише свою; на вже оформлені замовлення не впливає (у них — копія адреси). */
+export async function deleteAddress(addressId: string): Promise<ProfileResult> {
+  if (typeof addressId !== "string" || !/^[0-9a-f-]{36}$/.test(addressId)) return { ok: false, error: "server" };
+  try {
+    const customer = await getCurrentCustomer();
+    if (!customer) return { ok: false, error: "auth" };
+    await db.address.deleteMany({ where: { id: addressId, customerId: customer.id } });
+    revalidatePath("/[lang]/kabinet", "page");
+    return { ok: true };
+  } catch (error) {
+    log.error("account.address_delete_failed", { error });
+    return { ok: false, error: "server" };
+  }
 }

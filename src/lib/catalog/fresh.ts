@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import type { PriceItem, PricingSettings } from "../pricing";
+import { parseSameDayRule, SAME_DAY_KEY, type SameDayRule } from "../checkout/slots";
 
 /*
  * Свіжі дані з бази без кешу Next.js — для розрахунку суми замовлення на сервері.
@@ -30,4 +31,10 @@ export async function getPriceMapFresh(): Promise<
 export async function getPricingSettingsFresh(): Promise<PricingSettings> {
   const row = await db.setting.findUnique({ where: { key: "pricing" } });
   return { ...DEFAULT_PRICING, ...((row?.value ?? {}) as Partial<PricingSettings>) };
+}
+
+/** Правило «доставка день у день» — свіже, для перевірки замовлення на сервері й форми оформлення. */
+export async function getSameDayRuleFresh(): Promise<SameDayRule> {
+  const row = await db.setting.findUnique({ where: { key: SAME_DAY_KEY } });
+  return parseSameDayRule(row?.value);
 }

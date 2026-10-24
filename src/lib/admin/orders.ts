@@ -1,5 +1,7 @@
 import type { StaffUser } from "./auth";
 import { canChangeStatus, PermissionError, can } from "./permissions";
+import type { Prisma } from "@/generated/prisma/client";
+import { kyivDate, OPEN_ORDER_STATUSES, passedSlots } from "@/lib/checkout/slots";
 import { db } from "@/lib/db";
 
 /**
@@ -288,4 +290,13 @@ export async function deleteOrder(staff: StaffUser, orderId: string): Promise<St
     });
   });
   return { ok: true };
+}
+
+/** Умова пошуку прострочених замовлень (та сама логіка, що isOverdue в lib/checkout/slots). */
+export function overdueWhere(now: Date): Prisma.OrderWhereInput {
+  const today = new Date(`${kyivDate(now)}T00:00:00Z`);
+  return {
+    status: { in: [...OPEN_ORDER_STATUSES] },
+    OR: [{ deliveryDate: { lt: today } }, { deliveryDate: today, slot: { in: passedSlots(now) } }],
+  };
 }

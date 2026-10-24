@@ -1,4 +1,5 @@
 import { cacheLife, cacheTag } from "next/cache";
+import { parseSameDayRule, SAME_DAY_KEY, type SameDayRule } from "@/lib/checkout/slots";
 import type { Locale } from "@/i18n/config";
 import { db } from "@/lib/db";
 import type { PricingSettings } from "../pricing";
@@ -80,7 +81,16 @@ export async function getPricingSettings(): Promise<PricingSettings> {
   return { ...DEFAULT_PRICING, ...value };
 }
 
-export { getPriceMapFresh, getPricingSettingsFresh } from "./fresh";
+/** Правило «доставка день у день» для текстів на сайті (кеш скидається при збереженні налаштувань). */
+export async function getSameDayRule(): Promise<SameDayRule> {
+  "use cache";
+  cacheTag(CATALOG_TAG);
+  cacheLife("hours");
+  const row = await db.setting.findUnique({ where: { key: SAME_DAY_KEY } });
+  return parseSameDayRule(row?.value);
+}
+
+export { getPriceMapFresh, getPricingSettingsFresh, getSameDayRuleFresh } from "./fresh";
 
 /**
  * Легкий «знімок» каталогу для кошика в браузері: назва потрібною мовою, ціна, застава, адреса, ілюстрація.

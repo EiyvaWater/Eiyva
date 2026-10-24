@@ -1,59 +1,67 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { getDictionary } from "@/i18n/dictionary";
 import { getArticles } from "@/lib/content";
-import { formatDate } from "@/lib/format";
 import { localizePath, routes } from "@/lib/routes";
 import { seoMetadata } from "@/lib/seo";
-import { Icon } from "@/components/ui/icon";
+import { ArticleCard } from "@/components/blog/article-card";
+import { BlogCta } from "@/components/blog/blog-cta";
+import { Breadcrumbs } from "@/components/content/breadcrumbs";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale, t } = await getDictionary();
   return seoMetadata(locale, routes.blog, {
-    title: t.content.blog.metaTitle,
+    title: { absolute: t.content.blog.metaTitle },
     description: t.content.blog.metaDescription,
   });
 }
 
-/** Блог: опубліковані статті, нові зверху. */
+/** Блог: найновіша стаття — великою карткою, решта — сіткою; наприкінці — заклик замовити. */
 export default async function BlogPage() {
   const { locale, t } = await getDictionary();
   const b = t.content.blog;
-  const articles = await getArticles(locale);
+  const to = (path: string) => localizePath(locale, path);
+  const [featured, ...rest] = await getArticles(locale);
 
   return (
-    <div className="container-page pt-8 pb-20 lg:pt-14 lg:pb-28">
-      <header className="max-w-3xl">
-        <h1 className="text-h1">{b.title}</h1>
+    <div className="container-page pt-6 pb-20 lg:pt-10 lg:pb-28">
+      <Breadcrumbs
+        items={[
+          { label: b.home, href: to(routes.home) },
+          { label: b.eyebrow, href: to(routes.blog) },
+        ]}
+      />
+      <header className="mt-6 max-w-3xl">
+        <p className="text-sm font-semibold tracking-wide text-accent uppercase">{b.eyebrow}</p>
+        <h1 className="mt-2 text-h1">{b.title}</h1>
         <p className="mt-4 text-lg text-fg-muted">{b.intro}</p>
       </header>
-      {articles.length ? (
-        <ul className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3 lg:gap-6">
-          {articles.map((a) => (
-            <li key={a.slug}>
-              <Link
-                href={localizePath(locale, `${routes.blog}/${a.slug}`)}
-                className="group flex h-full flex-col rounded-block bg-surface p-6 shadow-soft transition-shadow hover:shadow-lift lg:p-8"
-              >
-                <time dateTime={a.publishedAt.toISOString()} className="text-sm text-fg-subtle">
-                  {formatDate(a.publishedAt, locale)}
-                </time>
-                <h2 className="mt-3 text-h3 text-fg">{a.title}</h2>
-                {a.excerpt ? <p className="mt-3 text-fg-muted">{a.excerpt}</p> : null}
-                <span className="mt-auto inline-flex items-center gap-1 pt-6 font-semibold text-link">
-                  {b.read}
-                  <Icon
-                    name="chevronLeft"
-                    className="size-4 rotate-180 transition-transform group-hover:translate-x-0.5"
-                  />
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+
+      {featured ? (
+        <>
+          <div className="mt-10">
+            <ArticleCard
+              article={featured}
+              href={to(`${routes.blog}/${featured.slug}`)}
+              locale={locale}
+              t={b}
+              featured
+            />
+          </div>
+          {rest.length ? (
+            <ul className="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {rest.map((a) => (
+                <li key={a.slug}>
+                  <ArticleCard article={a} href={to(`${routes.blog}/${a.slug}`)} locale={locale} t={b} />
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </>
       ) : (
         <p className="mt-10 rounded-block bg-surface p-8 text-fg-muted shadow-soft">{b.empty}</p>
       )}
+
+      <BlogCta t={b} orderHref={to(`${routes.catalog}/eiyva-19-l`)} catalogHref={to(routes.catalog)} />
     </div>
   );
 }

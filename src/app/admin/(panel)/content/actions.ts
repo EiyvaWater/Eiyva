@@ -5,7 +5,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { audit, requireStaff } from "@/lib/admin/auth";
 import { PermissionError } from "@/lib/admin/permissions";
 import { ANNOUNCEMENT_KEY, CONTENT_TAG } from "@/lib/content";
-import { isSeoPath, isSitePageKey } from "@/lib/content/pages";
+import { isSeoPath } from "@/lib/content/pages";
 import {
   announcementSchema,
   articleSchema,
@@ -13,11 +13,9 @@ import {
   documentMetaSchema,
   promotionSchema,
   seoMetaSchema,
-  sitePageSchema,
   type ArticleInput,
   type PromotionInput,
   type SeoMetaInput,
-  type SitePageInput,
 } from "@/lib/content/schema";
 import { db } from "@/lib/db";
 import { log } from "@/lib/log";
@@ -53,32 +51,6 @@ function refresh(...paths: string[]) {
 }
 
 const isUniqueError = (e: unknown) => e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002";
-
-// ───────────── Сторінки ─────────────
-
-export async function saveSitePage(key: string, input: SitePageInput): Promise<ContentResult> {
-  try {
-    const staff = await requireStaff("content.manage", "action");
-    if (!isSitePageKey(key)) return { ok: false, error: "Невідома сторінка" };
-    const parsed = sitePageSchema.safeParse(input);
-    if (!parsed.success) return { ok: false, error: INVALID, fields: contentErrors(parsed.error) };
-
-    const before = await db.sitePage.findUnique({ where: { key } });
-    const changed = changedFields(before, parsed.data);
-    if (before && changed.length === 0) return { ok: true };
-    await db.sitePage.upsert({
-      where: { key },
-      create: { key, ...parsed.data },
-      // відредагована людиною сторінка — вже не заглушка
-      update: { ...parsed.data, placeholder: false },
-    });
-    await audit(staff, "content.page.update", "site_page", key, { changed });
-    refresh("/admin/content/pages");
-    return { ok: true };
-  } catch (error) {
-    return fail(error, "page.update");
-  }
-}
 
 // ───────────── Статті ─────────────
 

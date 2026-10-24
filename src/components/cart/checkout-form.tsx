@@ -8,7 +8,7 @@ import type { Messages } from "@/i18n/messages/uk";
 import { useRouter } from "next/navigation";
 import { placeOrder } from "@/app/[lang]/oformlennia/actions";
 import { checkoutSchema, fieldErrors, formatPhoneDigits, type CheckoutErrorKey } from "@/lib/checkout/schema";
-import { DELIVERY_SLOTS, deliveryDates, slotLabel } from "@/lib/checkout/slots";
+import { addDays, deliveryDates, kyivDate, slotLabel, slotsFor, type SameDayRule } from "@/lib/checkout/slots";
 import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { Button, buttonClass } from "@/components/ui/button";
@@ -59,12 +59,15 @@ export function Checkout({
   emptyLabels,
   prefill,
   onlineEnabled,
+  sameDay,
 }: {
   locale: Locale;
   labels: Labels;
   hrefs: Hrefs;
   emptyLabels: { empty: string; emptyText: string; toCatalog: string };
   prefill?: CheckoutPrefill;
+  /** Правило «доставка день у день» з налаштувань */
+  sameDay: SameDayRule;
   /** Онлайн-оплата налаштована (ключі LiqPay задані на сервері) */
   onlineEnabled: boolean;
 }) {
@@ -115,6 +118,7 @@ export function Checkout({
       hrefs={hrefs}
       prefill={prefill}
       onlineEnabled={onlineEnabled}
+      sameDay={sameDay}
       onSuccess={(token, payment) => {
         cart.clear();
         if (payment) {
@@ -157,6 +161,7 @@ function CheckoutForm({
   hrefs,
   prefill,
   onlineEnabled,
+  sameDay,
   onSuccess,
 }: {
   locale: Locale;
@@ -164,11 +169,16 @@ function CheckoutForm({
   hrefs: Hrefs;
   prefill?: CheckoutPrefill;
   onlineEnabled: boolean;
+  sameDay: SameDayRule;
   onSuccess: (token: string, payment?: LiqpayForm) => void;
 }) {
   const cart = useCart();
   // Дати рахуються лише в браузері (форма не рендериться на сервері) — без розбіжностей при гідратації.
-  const [dates] = useState(() => deliveryDates(new Date()));
+  // «Зараз» фіксуємо при відкритті форми; якщо клієнт засидиться після дедлайну — сервер відхилить і попросить інший час.
+  const [now] = useState(() => new Date());
+  const [dates] = useState(() => deliveryDates(now, sameDay));
+  const today = kyivDate(now);
+  const tomorrow = addDays(today, 1);
   // один ключ на цю форму: повторне натискання чи повтор мережі не створять другого замовлення
   const [idempotencyKey] = useState(() => crypto.randomUUID());
   const [values, setValues] = useState<Values>({
@@ -370,13 +380,28 @@ function CheckoutForm({
             legend={labels.date}
             name="date"
             value={values.date}
-            onChange={(v) => set("date", v)}
+            onChange={(v) =>
+              setValues((prev) => ({
+                ...prev,
+                date: v,
+                // інтервал, якого на нову дату немає (сьогодні вже минув), — скидаємо
+                slot: (slotsFor(v, now, sameDay) as string[]).includes(prev.slot) ? prev.slot : "",
+              }))
+            }
             error={err("date")}
-            options={dates.map((d, i) => ({
+            options={dates.map((d) => ({
               value: d,
-              label: i === 0 ? `${labels.tomorrow}, ${dateLabel(d, locale)}` : dateLabel(d, locale),
+              label:
+                d === today
+                  ? `${labels.today}, ${dateLabel(d, locale)}`
+                  : d === tomorrow
+                    ? `${labels.tomorrow}, ${dateLabel(d, locale)}`
+                    : dateLabel(d, locale),
             }))}
           />
+          {sameDay.enabled ? (
+            <p className="mt-2 text-sm text-fg-muted">{format(labels.sameDayHint, { time: sameDay.cutoff })}</p>
+          ) : null}
           <div className="mt-5">
             <Chips
               legend={labels.slot}
@@ -384,7 +409,7 @@ function CheckoutForm({
               value={values.slot}
               onChange={(v) => set("slot", v)}
               error={err("slot")}
-              options={DELIVERY_SLOTS.map((s) => ({ value: s, label: slotLabel(s) }))}
+              options={slotsFor(values.date, now, sameDay).map((s) => ({ value: s, label: slotLabel(s) }))}
             />
           </div>
         </Card>

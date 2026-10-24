@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 import { locales, type Locale } from "@/i18n/config";
@@ -21,6 +20,9 @@ type Props = {
  * Перемикач UA / RU: веде на ту саму сторінку іншою мовою.
  * Адреса сторінки відома лише в браузері, тож на сторінках із динамічною адресою (наприклад, /zamovlennia/…)
  * спершу показуємо посилання на головні сторінки мов, а після завантаження — на поточну сторінку.
+ *
+ * Звичайне посилання <a>, а не <Link>: мова — це інший кореневий шаблон (<html lang>). Перехід без
+ * перезавантаження перемальовує <html> у браузері й губить тему, яку ставить скрипт у <head>.
  */
 export function LanguageSwitcher(props: Props) {
   return (
@@ -41,7 +43,7 @@ function Links({ current, labels, groupLabel, onNavigate, className, path }: Pro
       {locales.map((locale) => {
         const active = locale === current;
         return (
-          <Link
+          <a
             key={locale}
             href={localizePath(locale, path)}
             hrefLang={locale}
@@ -56,7 +58,7 @@ function Links({ current, labels, groupLabel, onNavigate, className, path }: Pro
             )}
           >
             {labels[locale].short}
-          </Link>
+          </a>
         );
       })}
     </nav>

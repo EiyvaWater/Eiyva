@@ -4,13 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
 
+// Тексти сторінок («Про нас», «Контакти», правила) редагуються в коді, не тут.
 const TABS = [
-  { href: "/admin/content/pages", label: "Сторінки" },
-  { href: "/admin/content/articles", label: "Статті" },
   { href: "/admin/content/promotions", label: "Акції" },
   { href: "/admin/content/documents", label: "Документи" },
-  { href: "/admin/content/seo", label: "SEO" },
   { href: "/admin/content/announcement", label: "Оголошення" },
+  { href: "/admin/content/articles", label: "Статті" },
+  { href: "/admin/content/seo", label: "SEO" },
 ];
 
 export function ContentTabs() {

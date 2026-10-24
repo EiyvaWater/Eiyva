@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { getDictionary } from "@/i18n/dictionary";
 import { format } from "@/i18n/config";
-import { getCategories, getPricingSettings, getProducts } from "@/lib/catalog";
+import { getCategories, getPricingSettings, getProducts, getSameDayRule } from "@/lib/catalog";
+import { deliveryTexts } from "@/lib/delivery-text";
 import { formatMoney } from "@/lib/format";
 import { localizePath, routes } from "@/lib/routes";
 import { seoMetadata } from "@/lib/seo";
@@ -18,11 +19,14 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function CatalogPage() {
   const { locale, t } = await getDictionary();
-  const [categories, products, pricingSettings] = await Promise.all([
+  const [categories, products, pricingSettings, sameDay] = await Promise.all([
     getCategories(),
     getProducts(),
     getPricingSettings(),
+    getSameDayRule(),
   ]);
+  const delivery = deliveryTexts(t.delivery, sameDay);
+  const catalogT = { ...t.catalog, featuredPoints: t.catalog.featuredPoints.map((p) => format(p, delivery)) };
   const productHref = (slug: string) => localizePath(locale, `${routes.catalog}/${slug}`);
 
   return (
@@ -72,7 +76,7 @@ export default async function CatalogPage() {
                     product={items[0]}
                     href={productHref(items[0].slug)}
                     locale={locale}
-                    t={t.catalog}
+                    t={catalogT}
                   />
                 </div>
                 <ExchangeCard t={t.catalog} />

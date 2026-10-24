@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { requireStaff } from "@/lib/admin/auth";
+import { overdueWhere } from "@/lib/admin/orders";
 import { kyivDate } from "@/lib/checkout/slots";
+import { cn } from "@/lib/cn";
 import { db } from "@/lib/db";
 import { Card, PageHeader, deliveryDay, kyivTime, money, slot } from "@/components/admin/ui";
 
@@ -9,15 +11,17 @@ export const metadata = { title: "Огляд" };
 /** Огляд: нові замовлення (на дзвінок) і доставки на сьогодні/завтра. */
 export default async function DashboardPage() {
   await requireStaff("dashboard.view");
-  const today = new Date(`${kyivDate(new Date())}T00:00:00Z`);
+  const now = new Date();
+  const today = new Date(`${kyivDate(now)}T00:00:00Z`);
   const tomorrow = new Date(today.getTime() + 86_400_000);
 
-  const [fresh, freshCount, todayCount, tomorrowCount, failed] = await Promise.all([
+  const [fresh, freshCount, todayCount, tomorrowCount, failed, overdue] = await Promise.all([
     db.order.findMany({ where: { status: "NEW" }, orderBy: { createdAt: "asc" }, take: 15 }),
     db.order.count({ where: { status: "NEW" } }),
     db.order.count({ where: { deliveryDate: today, status: { notIn: ["CANCELLED"] } } }),
     db.order.count({ where: { deliveryDate: tomorrow, status: { notIn: ["CANCELLED"] } } }),
     db.order.count({ where: { status: "FAILED" } }),
+    db.order.count({ where: overdueWhere(now) }),
   ]);
 
   const stats = [
@@ -29,19 +33,30 @@ export default async function DashboardPage() {
       href: `/admin/deliveries?date=${tomorrow.toISOString().slice(0, 10)}`,
     },
     { label: "Не вдалося доставити", value: failed, href: "/admin/orders?status=FAILED" },
+    { label: "Прострочені", value: overdue, href: "/admin/orders?status=OVERDUE", alert: overdue > 0 },
   ];
 
   return (
     <>
       <PageHeader title="Огляд" />
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:gap-4 xl:grid-cols-5">
         {stats.map((s) => (
           <Link
             key={s.label}
             href={s.href}
-            className="rounded-block bg-surface p-5 shadow-soft transition-shadow hover:shadow-lift"
+            className={cn(
+              "rounded-block bg-surface p-5 shadow-soft transition-shadow hover:shadow-lift",
+              "alert" in s && s.alert && "bg-danger/10 ring-1 ring-danger/30",
+            )}
           >
-            <p className="text-[2rem] leading-none font-semibold tabular">{s.value}</p>
+            <p
+              className={cn(
+                "text-[2rem] leading-none font-semibold tabular",
+                "alert" in s && s.alert && "text-danger",
+              )}
+            >
+              {s.value}
+            </p>
             <p className="mt-2 text-sm text-fg-muted">{s.label}</p>
           </Link>
         ))}

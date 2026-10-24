@@ -4,7 +4,8 @@ import { after } from "next/server";
 import { headers } from "next/headers";
 import { isLocale } from "@/i18n/config";
 import { checkoutSchema, fieldErrors, type CheckoutErrorKey } from "@/lib/checkout/schema";
-import { isDeliveryDate } from "@/lib/checkout/slots";
+import { isDeliveryDate, isDeliverySlot } from "@/lib/checkout/slots";
+import { getSameDayRuleFresh } from "@/lib/catalog/fresh";
 import { notifyNewOrder } from "@/lib/notify/telegram";
 import { createOrder } from "@/lib/orders";
 import { log } from "@/lib/log";
@@ -38,7 +39,12 @@ export async function placeOrder(input: unknown, localeInput: string): Promise<P
   // Бот заповнив приховане поле — нічого не створюємо.
   if (data.website) return { ok: false, errors: {}, formError: "server" };
 
-  if (!isDeliveryDate(data.date, new Date())) return { ok: false, errors: { date: "dateUnavailable" } };
+  // Дата й інтервал — за київським часом і правилом «день у день» з налаштувань
+  const now = new Date();
+  const sameDay = await getSameDayRuleFresh();
+  if (!isDeliveryDate(data.date, now, sameDay)) return { ok: false, errors: { date: "dateUnavailable" } };
+  if (!isDeliverySlot(data.date, data.slot, now, sameDay))
+    return { ok: false, errors: { slot: "slotUnavailable" } };
   if (data.payment === "online" && !onlinePaymentEnabled())
     return { ok: false, errors: { payment: "onlineUnavailable" } };
 

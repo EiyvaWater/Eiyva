@@ -4,6 +4,8 @@ import { getDictionary } from "@/i18n/dictionary";
 import { localizePath, routes } from "@/lib/routes";
 import { seoMetadata } from "@/lib/seo";
 import { ContentPage } from "@/components/content/content-page";
+import { getSameDayRule } from "@/lib/catalog";
+import { deliveryTexts } from "@/lib/delivery-text";
 import { Icon } from "@/components/ui/icon";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -17,12 +19,13 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Page() {
   const { locale, t } = await getDictionary();
   const page = t.pages.zones;
+  const delivery = deliveryTexts(t.delivery, await getSameDayRule());
   return (
     <ContentPage
       title={page.title}
       intro={page.intro}
       icon="drop"
-      cta={t.pages.cta}
+      cta={{ ...t.pages.cta, text: delivery.cta }}
       hrefs={{
         catalog: localizePath(locale, routes.catalog),
         order: localizePath(locale, `${routes.catalog}/eiyva-19-l`),

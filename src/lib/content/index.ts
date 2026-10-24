@@ -4,6 +4,8 @@ import { kyivDate } from "@/lib/checkout/slots";
 import { db } from "@/lib/db";
 import { announcementSchema, EMPTY_ANNOUNCEMENT, type Announcement } from "./schema";
 import type { SitePageKey } from "./pages";
+import { DEFAULT_ARTICLES, type ArticleCover } from "./articles";
+import { readingMinutes } from "./markup";
 
 /**
  * Контент сайту з бази: сторінки, статті, акції, документи, SEO, оголошення.
@@ -44,7 +46,20 @@ export async function getSitePage(key: SitePageKey, locale: Locale): Promise<Pag
 
 // ───────────── Блог ─────────────
 
-export type ArticleSummary = { slug: string; title: string; excerpt: string; publishedAt: Date };
+export type ArticleSummary = {
+  slug: string;
+  title: string;
+  excerpt: string;
+  publishedAt: Date;
+  /** Хвилин читання */
+  minutes: number;
+  /** Іконка обкладинки картки */
+  cover: ArticleCover;
+};
+
+const COVERS: ArticleCover[] = ["drop", "home", "office", "clock", "tag", "document", "repeat", "shield"];
+const coverFor = (slug: string, index: number): ArticleCover =>
+  DEFAULT_ARTICLES.find((a) => a.slug === slug)?.cover ?? COVERS[index % COVERS.length];
 export type ArticleContent = ArticleSummary & {
   body: string;
   seoTitle: string;
@@ -65,17 +80,21 @@ async function loadArticles() {
       titleRu: true,
       excerptUk: true,
       excerptRu: true,
+      bodyUk: true,
+      bodyRu: true,
       publishedAt: true,
     },
   });
 }
 
 export async function getArticles(locale: Locale): Promise<ArticleSummary[]> {
-  return (await loadArticles()).map((a) => ({
+  return (await loadArticles()).map((a, i) => ({
     slug: a.slug,
     title: pick(a.titleUk, a.titleRu, locale),
     excerpt: pick(a.excerptUk, a.excerptRu, locale),
     publishedAt: a.publishedAt ?? new Date(0),
+    minutes: readingMinutes(pick(a.bodyUk, a.bodyRu, locale)),
+    cover: coverFor(a.slug, i),
   }));
 }
 
@@ -90,11 +109,14 @@ export async function getArticle(slug: string, locale: Locale): Promise<ArticleC
   if (!/^[a-z0-9-]{1,120}$/.test(slug)) return null;
   const a = await loadArticle(slug);
   if (!a) return null;
+  const body = pick(a.bodyUk, a.bodyRu, locale);
   return {
     slug: a.slug,
     title: pick(a.titleUk, a.titleRu, locale),
     excerpt: pick(a.excerptUk, a.excerptRu, locale),
-    body: pick(a.bodyUk, a.bodyRu, locale),
+    body,
+    minutes: readingMinutes(body),
+    cover: coverFor(a.slug, 0),
     seoTitle: pick(a.seoTitleUk, a.seoTitleRu, locale),
     seoDescription: pick(a.seoDescriptionUk, a.seoDescriptionRu, locale),
     publishedAt: a.publishedAt ?? new Date(0),

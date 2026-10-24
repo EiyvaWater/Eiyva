@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath, updateTag } from "next/cache";
+import { isTime, SAME_DAY_KEY } from "@/lib/checkout/slots";
 import { audit, requireStaff } from "@/lib/admin/auth";
 import { PermissionError } from "@/lib/admin/permissions";
 import { CATALOG_TAG } from "@/lib/catalog";
@@ -71,6 +72,8 @@ export async function updateSettings(input: {
   deliveryFeeUah: string;
   freeFromUah: string;
   slotCapacity: string;
+  sameDayEnabled: boolean;
+  sameDayCutoff: string;
 }): Promise<Result> {
   try {
     const staff = await requireStaff("settings.update", "action");
@@ -81,8 +84,10 @@ export async function updateSettings(input: {
       return { ok: false, error: "Перевірте суми" };
     if (!Number.isFinite(capacity) || capacity < 1 || capacity > 500)
       return { ok: false, error: "Ліміт — від 1 до 500" };
+    if (!isTime(input.sameDayCutoff)) return { ok: false, error: "Час — у форматі ГГ:ХХ, напр. 14:00" };
+    const sameDay = { enabled: input.sameDayEnabled === true, cutoff: input.sameDayCutoff };
 
-    const before = await db.setting.findMany({ where: { key: { in: ["pricing", "slotCapacity"] } } });
+    const before = await db.setting.findMany({ where: { key: { in: ["pricing", "slotCapacity", SAME_DAY_KEY] } } });
     const pricing = { deliveryFeeKop, freeDeliveryFromKop, maxQty: 99 };
     await db.$transaction([
       db.setting.upsert({
@@ -95,10 +100,15 @@ export async function updateSettings(input: {
         create: { key: "slotCapacity", value: capacity },
         update: { value: capacity },
       }),
+      db.setting.upsert({
+        where: { key: SAME_DAY_KEY },
+        create: { key: SAME_DAY_KEY, value: sameDay },
+        update: { value: sameDay },
+      }),
     ]);
-    await audit(staff, "settings.update", "setting", "pricing,slotCapacity", {
+    await audit(staff, "settings.update", "setting", "pricing,slotCapacity,sameDay", {
       before: Object.fromEntries(before.map((s) => [s.key, s.value])),
-      after: { pricing, slotCapacity: capacity },
+      after: { pricing, slotCapacity: capacity, sameDay },
     });
     updateTag(CATALOG_TAG);
     revalidatePath("/admin/settings");

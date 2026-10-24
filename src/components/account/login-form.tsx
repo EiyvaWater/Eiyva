@@ -12,7 +12,7 @@ import { PhoneField, TextField } from "@/components/ui/fields";
 type Labels = Messages["account"];
 
 /** Вхід у два кроки: телефон → код (6 цифр). */
-export function LoginForm({ labels }: { labels: Labels }) {
+export function LoginForm({ labels, hint }: { labels: Labels; /** Де шукати код (напр. чат у Telegram) */ hint?: string }) {
   const router = useRouter();
   const [step, setStep] = useState<"phone" | "code">("phone");
   const [phone, setPhone] = useState("");
@@ -90,6 +90,7 @@ export function LoginForm({ labels }: { labels: Labels }) {
               {labels.changePhone}
             </button>
           </p>
+          {hint && !testMode ? <p className="rounded-field bg-surface-2 px-4 py-3 text-sm">{hint}</p> : null}
           {testMode ? (
             <p className="rounded-field bg-warning/10 px-4 py-3 text-sm" role="note">
               {labels.testModeHint}

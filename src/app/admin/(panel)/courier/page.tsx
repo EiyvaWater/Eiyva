@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { requireStaff } from "@/lib/admin/auth";
-import { addDays, kyivDate } from "@/lib/checkout/slots";
+import { addDays, isOverdue, kyivDate } from "@/lib/checkout/slots";
 import { db } from "@/lib/db";
 import { CourierOrderCard } from "@/components/admin/courier-order-card";
 import { PageHeader, addressLine, deliveryDay, money, phone, slot } from "@/components/admin/ui";
@@ -19,7 +19,8 @@ export default function CourierPage() {
 /** Екран курʼєра (телефон): мої доставки на сьогодні й завтра, дзвінок, маршрут, «доставлено» з тарою. */
 async function CourierList() {
   const staff = await requireStaff("courier.own");
-  const today = kyivDate(new Date());
+  const now = new Date();
+  const today = kyivDate(now);
   const days = [today, addDays(today, 1)].map((d) => new Date(`${d}T00:00:00Z`));
 
   const orders = await db.order.findMany({
@@ -66,6 +67,7 @@ async function CourierList() {
                     returnBottles: o.returnBottles,
                     total: money(o.totalKop),
                     paidOnline: o.paymentStatus === "PAID",
+                    overdue: isOverdue(o, now),
                     comment: o.comment,
                   }}
                 />

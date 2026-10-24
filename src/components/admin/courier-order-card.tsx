@@ -22,6 +22,8 @@ type Order = {
   total: string;
   /** Оплачено онлайн — гроші з клієнта не брати */
   paidOnline: boolean;
+  /** Інтервал уже минув, а замовлення не доставлене */
+  overdue: boolean;
   comment: string;
 };
 
@@ -46,7 +48,7 @@ export function CourierOrderCard({ order }: { order: Order }) {
     <article className={`rounded-block bg-surface p-4 shadow-soft ${done ? "opacity-60" : ""}`}>
       <div className="flex items-center justify-between gap-2">
         <span className="font-semibold tabular">{order.slot}</span>
-        <StatusBadge status={order.status} />
+        <StatusBadge status={order.status} overdue={order.overdue} />
       </div>
       <p className="mt-2 text-lg leading-snug font-semibold">{order.address}</p>
       <p className="mt-1 text-[0.9375rem]">

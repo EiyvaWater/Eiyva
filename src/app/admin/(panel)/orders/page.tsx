@@ -2,7 +2,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 import type { Prisma } from "@/generated/prisma/client";
 import { requireStaff } from "@/lib/admin/auth";
+import { overdueWhere } from "@/lib/admin/orders";
 import { normalizePhone } from "@/lib/checkout/schema";
+import { isOverdue } from "@/lib/checkout/slots";
 import { db } from "@/lib/db";
 import {
   Card,
@@ -15,6 +17,7 @@ import {
   phone,
   slot,
 } from "@/components/admin/ui";
+import { RowLink } from "@/components/admin/row-link";
 import { Skeleton } from "@/components/ui/badge";
 
 export const metadata = { title: "Замовлення" };
@@ -37,8 +40,10 @@ const PAGE_SIZE = 50;
 async function OrdersList({ searchParams }: { searchParams: Promise<Search> }) {
   await requireStaff("orders.view");
   const sp = await searchParams;
+  const now = new Date();
   const where: Prisma.OrderWhereInput = {};
   if (sp.status && sp.status in STATUS_LABEL) where.status = sp.status as never;
+  if (sp.status === "OVERDUE") where.AND = [overdueWhere(now)];
   if (sp.date && /^\d{4}-\d{2}-\d{2}$/.test(sp.date)) where.deliveryDate = new Date(`${sp.date}T00:00:00Z`);
   const q = (sp.q ?? "").trim().slice(0, 60);
   if (q) {
@@ -93,6 +98,7 @@ async function OrdersList({ searchParams }: { searchParams: Promise<Search> }) {
             className="h-11 rounded-field bg-surface px-3 ring-1 ring-line ring-inset"
           >
             <option value="">Усі</option>
+            <option value="OVERDUE">Прострочені</option>
             {Object.entries(STATUS_LABEL).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
@@ -124,7 +130,7 @@ async function OrdersList({ searchParams }: { searchParams: Promise<Search> }) {
             <Link href={`/admin/orders/${o.id}`} className="block rounded-block bg-surface p-4 shadow-soft">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-link tabular">{o.number}</span>
-                <StatusBadge status={o.status} />
+                <StatusBadge status={o.status} overdue={isOverdue(o, now)} />
               </div>
               <p className="mt-2 text-[0.9375rem]">
                 {deliveryDay(o.deliveryDate)}, {slot(o.slot)} ·{" "}
@@ -155,7 +161,11 @@ async function OrdersList({ searchParams }: { searchParams: Promise<Search> }) {
           </thead>
           <tbody className="divide-y divide-line">
             {orders.map((o) => (
-              <tr key={o.id} className="align-top hover:bg-surface-2/60">
+              <RowLink
+                key={o.id}
+                href={`/admin/orders/${o.id}`}
+                className={`cursor-pointer align-top hover:bg-surface-2/60 ${isOverdue(o, now) ? "bg-danger/5" : ""}`}
+              >
                 <td className="px-4 py-3 whitespace-nowrap lg:pl-6">
                   <Link
                     href={`/admin/orders/${o.id}`}
@@ -166,7 +176,7 @@ async function OrdersList({ searchParams }: { searchParams: Promise<Search> }) {
                   <span className="block text-sm text-fg-muted">{kyivTime(o.createdAt)}</span>
                 </td>
                 <td className="px-4 py-3">
-                  <StatusBadge status={o.status} />
+                  <StatusBadge status={o.status} overdue={isOverdue(o, now)} />
                 </td>
                 <td className="px-4 py-3">
                   {o.contactName}
@@ -189,7 +199,7 @@ async function OrdersList({ searchParams }: { searchParams: Promise<Search> }) {
                     <PayMark method={o.paymentMethod} status={o.paymentStatus} />
                   </span>
                 </td>
-              </tr>
+              </RowLink>
             ))}
             {orders.length === 0 ? (
               <tr>

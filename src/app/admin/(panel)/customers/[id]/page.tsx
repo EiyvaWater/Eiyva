@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { requireStaff } from "@/lib/admin/auth";
 import { bottleBalance } from "@/lib/admin/orders";
 import { can } from "@/lib/admin/permissions";
+import { isOverdue } from "@/lib/checkout/slots";
 import { db } from "@/lib/db";
 import { BottleAdjust } from "@/components/admin/bottle-adjust";
 import {
@@ -42,6 +43,7 @@ async function Customer({ params }: { params: Promise<{ id: string }> }) {
   });
   if (!customer) notFound();
   const balance = await bottleBalance(customer.id);
+  const now = new Date();
   const spent = customer.orders.filter((o) => o.status === "DELIVERED").reduce((s, o) => s + o.totalKop, 0);
 
   return (
@@ -93,7 +95,7 @@ async function Customer({ params }: { params: Promise<{ id: string }> }) {
                     <span className="font-semibold tabular">{o.number}</span>
                     <span className="text-fg-muted">{deliveryDay(o.deliveryDate)}</span>
                     <span className="tabular">{money(o.totalKop)}</span>
-                    <StatusBadge status={o.status} />
+                    <StatusBadge status={o.status} overdue={isOverdue(o, now)} />
                   </Link>
                 </li>
               ))}

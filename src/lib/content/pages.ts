@@ -1,6 +1,9 @@
 import { routes } from "@/lib/routes";
 
-/** Сторінки з постійною адресою, текст яких редагується в адмінці (таблиця site_pages). */
+/**
+ * Сторінки з постійною адресою, текст яких зберігається в базі (таблиця site_pages).
+ * «Про нас» тепер оформлена в коді (app/[lang]/pro-nas) — її запис у базі сайт не використовує.
+ */
 export const SITE_PAGES = {
   about: { path: routes.about, label: "Про нас" },
   contacts: { path: routes.contacts, label: "Контакти" },
@@ -27,6 +30,7 @@ export const SEO_PAGES: ReadonlyArray<{ path: string; label: string }> = [
   { path: routes.zones, label: "Зони доставки" },
   { path: routes.promotions, label: "Акції" },
   { path: routes.blog, label: "Блог" },
+  { path: routes.about, label: "Про нас" },
 ];
 
 export function isSeoPath(path: string): boolean {
