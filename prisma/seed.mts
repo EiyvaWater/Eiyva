@@ -8,7 +8,7 @@
 import { existsSync } from "node:fs";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client.ts";
-import { categories, pricingSettings, products } from "../src/lib/catalog/data.ts";
+import { categories, pricingSettings, products, retiredSkus } from "../src/lib/catalog/data.ts";
 import { DEFAULT_ARTICLES } from "../src/lib/content/articles.ts";
 import { DEFAULT_SITE_PAGES } from "../src/lib/content/defaults.ts";
 
@@ -67,6 +67,12 @@ async function main() {
     });
   }
 
+  // Товари, яких більше немає в каталозі: не видаляємо (є в замовленнях), лише ховаємо з сайту
+  const retired = await db.product.updateMany({
+    where: { sku: { in: retiredSkus }, isActive: true },
+    data: { isActive: false },
+  });
+
   const settings: Record<string, unknown> = {
     pricing: pricingSettings,
     // Скільки замовлень приймаємо на один інтервал доставки (ЗАГЛУШКА — уточнити за кількістю машин)
@@ -94,6 +100,7 @@ async function main() {
   // Статті блогу: лише відсутні (за адресою). Змінені в адмінці seed не чіпає; видалену статтю він створить знову —
   // щоб прибрати стартову статтю назавжди, краще зняти її з публікації (чернетка).
   let articlesCreated = 0;
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- cover потрібен лише сайту, у базі його немає
   for (const { cover: _cover, publishedAt, ...article } of DEFAULT_ARTICLES) {
     const exists = await db.article.findUnique({ where: { slug: article.slug }, select: { id: true } });
     if (exists) continue;
@@ -104,7 +111,7 @@ async function main() {
   }
 
   console.info(
-    `Seed: ${categories.length} категорії, ${products.length} товарів, ${Object.keys(settings).length} налаштування, сторінок-заглушок оновлено: ${pagesCreated}, нових статей: ${articlesCreated}`,
+    `Seed: ${categories.length} категорії, ${products.length} товарів, ${Object.keys(settings).length} налаштування, сторінок-заглушок оновлено: ${pagesCreated}, нових статей: ${articlesCreated}, приховано старих товарів: ${retired.count}`,
   );
 }
 

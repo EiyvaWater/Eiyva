@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getProducts } from "@/lib/catalog";
+import { isSecondaryVariant } from "@/lib/catalog/variants";
 import { getArticles } from "@/lib/content";
 import { localizePath, routes } from "@/lib/routes";
 import { site } from "@/lib/site";
@@ -37,9 +38,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     ...pages.map(([path, priority, changeFrequency]) => entry(path, { priority, changeFrequency })),
-    ...products.map((p) => entry(`${routes.catalog}/${p.slug}`, { priority: 0.8, changeFrequency: "weekly" })),
+    ...products
+      .filter((p) => !isSecondaryVariant(p.sku))
+      .map((p) => entry(`${routes.catalog}/${p.slug}`, { priority: 0.8, changeFrequency: "weekly" })),
     ...articles.map((a) =>
-      entry(`${routes.blog}/${a.slug}`, { lastModified: a.publishedAt, priority: 0.5, changeFrequency: "monthly" }),
+      entry(`${routes.blog}/${a.slug}`, {
+        lastModified: a.publishedAt,
+        priority: 0.5,
+        changeFrequency: "monthly",
+      }),
     ),
   ];
 }

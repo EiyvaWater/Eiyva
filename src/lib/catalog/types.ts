@@ -5,7 +5,22 @@ export type L10n = Record<Locale, string>;
 
 /** Яку ілюстрацію малювати для товару (components/catalog/product-art.tsx), поки немає фото. */
 export type ProductArtKind =
-  "bottle19" | "bottle6" | "pack15" | "pack05" | "pumpManual" | "pumpElectric" | "coolerDesk" | "coolerFloor";
+  | "bottle19"
+  | "bottle6"
+  | "pack15"
+  | "pack05"
+  | "pumpManual"
+  | "pumpManualTap"
+  | "pumpElectric"
+  | "pumpElectricBlack"
+  | "pumpElectricDual"
+  | "pumpDesk"
+  | "coolerDesk"
+  | "coolerDeskCold"
+  | "coolerFloor"
+  | "coolerFloorCompressor"
+  | "coolerFloorTall"
+  | "handle";
 
 export type Category = {
   slug: string;

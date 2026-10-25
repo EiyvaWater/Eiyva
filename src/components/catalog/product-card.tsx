@@ -7,9 +7,18 @@ import { formatMoney } from "@/lib/format";
 import { AddToCart } from "@/components/cart/add-to-cart";
 import { ExchangeChoice } from "@/components/cart/exchange-choice";
 import { Icon } from "@/components/ui/icon";
+import { variantGroupOf } from "@/lib/catalog/variants";
 import { ProductArt } from "./product-art";
+import { VariantAddToCart, VariantArt, VariantProvider, VariantSwatches } from "./variant-picker";
 
-type CardProps = { product: Product; href: string; locale: Locale; t: Messages["catalog"] };
+type CardProps = {
+  product: Product;
+  href: string;
+  locale: Locale;
+  t: Messages["catalog"];
+  /** Назви варіантів (sku → назва) — для товарів із вибором кольору */
+  variantNames?: Record<string, string>;
+};
 
 const addLabels = (t: Messages["catalog"]) => ({
   add: t.add,
@@ -23,7 +32,12 @@ const addLabels = (t: Messages["catalog"]) => ({
  * Картка товару в каталозі. Уся картка — посилання на сторінку товару (розтягнуте посилання),
  * кнопка «Додати» — окремо, на всю ширину: і кнопка, і вибір кількості завжди вміщаються в картку.
  */
-export function ProductCard({ product, href, locale, t }: CardProps) {
+export function ProductCard({ product, href, locale, t, variantNames }: CardProps) {
+  const group = variantGroupOf(product.sku);
+  if (group && variantNames)
+    return (
+      <VariantProductCard product={product} href={href} locale={locale} t={t} variantNames={variantNames} />
+    );
   const name = product.name[locale];
   return (
     <article className="group relative flex flex-col rounded-block bg-surface p-4 shadow-soft transition-shadow hover:shadow-lift sm:p-5">
@@ -54,6 +68,44 @@ export function ProductCard({ product, href, locale, t }: CardProps) {
         <AddToCart sku={product.sku} name={name} labels={addLabels(t)} block />
       </div>
     </article>
+  );
+}
+
+/** Картка товару з вибором кольору: ілюстрація й кнопка «Додати» — для обраного варіанта. */
+function VariantProductCard({ product, href, locale, t, variantNames }: Required<CardProps>) {
+  const group = variantGroupOf(product.sku)!;
+  const name = group.name[locale];
+  return (
+    <VariantProvider initialSku={product.sku}>
+      <article className="group relative flex flex-col rounded-block bg-surface p-4 shadow-soft transition-shadow hover:shadow-lift sm:p-5">
+        <div className="flex h-44 w-full min-w-0 items-center justify-center overflow-hidden rounded-card bg-gradient-to-b from-page to-surface-2 p-4 sm:aspect-[4/3] sm:h-auto">
+          <VariantArt
+            group={group}
+            label={name}
+            className="h-full w-auto max-w-full transition-transform duration-300 group-hover:scale-[1.04]"
+          />
+        </div>
+        <h3 className="mt-4 text-lg leading-snug font-semibold">
+          <Link
+            href={href}
+            className="after:absolute after:inset-0 after:rounded-block focus-visible:outline-none"
+          >
+            {name}
+          </Link>
+        </h3>
+        <p className="mt-1 line-clamp-2 text-[0.9375rem] text-fg-muted">{product.short[locale]}</p>
+        <VariantSwatches group={group} locale={locale} legend={t.color} className="relative z-10 mt-3" />
+        <p className="mt-auto flex items-baseline gap-1.5 pt-4">
+          <span className="text-[1.375rem] leading-none font-semibold tabular">
+            {formatMoney(product.priceKop, locale)}
+          </span>
+          <span className="text-sm text-fg-muted">{format(t.perUnit, { unit: product.unit[locale] })}</span>
+        </p>
+        <div className="relative z-10 mt-4">
+          <VariantAddToCart names={variantNames} labels={addLabels(t)} block />
+        </div>
+      </article>
+    </VariantProvider>
   );
 }
 

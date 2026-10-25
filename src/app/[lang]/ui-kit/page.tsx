@@ -4,6 +4,8 @@ import { Badge, Skeleton } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ChipGroup, PhoneField, TextField } from "@/components/ui/fields";
 import { Icon, type IconName } from "@/components/ui/icon";
+import { ProductArt } from "@/components/catalog/product-art";
+import type { ProductArtKind } from "@/lib/catalog";
 import { UiKitStepper } from "./ui-kit-stepper";
 
 export const metadata: Metadata = {
@@ -29,6 +31,24 @@ const swatches = [
   ["ink-600", "#465565"],
   ["ink-400", "#8593a1"],
 ] as const;
+
+const arts: ProductArtKind[] = [
+  "bottle19",
+  "bottle6",
+  "pack15",
+  "pack05",
+  "pumpManual",
+  "pumpManualTap",
+  "pumpElectric",
+  "pumpElectricDual",
+  "pumpDesk",
+  "coolerDesk",
+  "coolerDeskCold",
+  "coolerFloor",
+  "coolerFloorCompressor",
+  "coolerFloorTall",
+  "handle",
+];
 
 const icons: IconName[] = [
   "menu",
@@ -162,6 +182,17 @@ export default function UiKitPage() {
             <li key={name} className="grid w-20 justify-items-center gap-1 text-center">
               <Icon name={name} />
               <span className="text-sm text-ink-600">{name}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="mt-12">
+        <h2 className="text-h3">Ілюстрації товарів</h2>
+        <ul className="mt-4 grid grid-cols-3 gap-4 sm:grid-cols-5">
+          {arts.map((kind) => (
+            <li key={kind} className="rounded-card bg-gradient-to-b from-page to-surface-2 p-3 text-center text-xs">
+              <ProductArt kind={kind} label={kind} className="mx-auto h-40 w-auto" />
+              <span className="mt-2 block text-fg-muted">{kind}</span>
             </li>
           ))}
         </ul>

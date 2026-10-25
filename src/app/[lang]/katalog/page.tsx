@@ -3,11 +3,13 @@ import { getDictionary } from "@/i18n/dictionary";
 import { format } from "@/i18n/config";
 import { getCategories, getPricingSettings, getProducts, getSameDayRule } from "@/lib/catalog";
 import { deliveryTexts } from "@/lib/delivery-text";
+import { isSecondaryVariant } from "@/lib/catalog/variants";
 import { formatMoney } from "@/lib/format";
 import { localizePath, routes } from "@/lib/routes";
 import { seoMetadata } from "@/lib/seo";
 import { Icon } from "@/components/ui/icon";
 import { ExchangeCard, FeaturedProductCard, ProductCard } from "@/components/catalog/product-card";
+import { CatalogScrollMemory } from "@/components/catalog/catalog-scroll";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale, t } = await getDictionary();
@@ -28,9 +30,11 @@ export default async function CatalogPage() {
   const delivery = deliveryTexts(t.delivery, sameDay);
   const catalogT = { ...t.catalog, featuredPoints: t.catalog.featuredPoints.map((p) => format(p, delivery)) };
   const productHref = (slug: string) => localizePath(locale, `${routes.catalog}/${slug}`);
+  const variantNames = Object.fromEntries(products.map((p) => [p.sku, p.name[locale]]));
 
   return (
     <div className="container-page pt-8 pb-20 lg:pt-14 lg:pb-28">
+      <CatalogScrollMemory />
       <h1 className="text-h1">{t.catalog.title}</h1>
       <p className="mt-3 max-w-2xl text-lg text-fg-muted">{t.catalog.intro}</p>
       <p className="mt-4 flex items-center gap-2 text-[0.9375rem] text-fg-muted" data-placeholder="">
@@ -55,7 +59,8 @@ export default async function CatalogPage() {
       </nav>
 
       {categories.map((category) => {
-        const items = products.filter((p) => p.category === category.slug);
+        // варіанти кольору — однією карткою з перемикачем
+        const items = products.filter((p) => p.category === category.slug && !isSecondaryVariant(p.sku));
         if (items.length === 0) return null;
         return (
           <section
@@ -68,8 +73,8 @@ export default async function CatalogPage() {
               {category.name[locale]}
             </h2>
             <p className="mt-2 max-w-2xl text-fg-muted">{category.description[locale]}</p>
-            {items.length === 1 ? (
-              // Один товар у категорії (вода 19 л) — широка картка + пояснення обміну бутлів
+            {category.slug === "voda-19" && items.length === 1 ? (
+              // Вода 19 л — широка картка + пояснення обміну бутлів; інші розділи — звичайна сітка
               <div className="mt-6 grid gap-4 lg:grid-cols-3 lg:gap-6">
                 <div className="lg:col-span-2">
                   <FeaturedProductCard
@@ -90,6 +95,7 @@ export default async function CatalogPage() {
                     href={productHref(product.slug)}
                     locale={locale}
                     t={t.catalog}
+                    variantNames={variantNames}
                   />
                 ))}
               </div>
