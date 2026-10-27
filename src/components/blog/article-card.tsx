@@ -30,13 +30,16 @@ export function ArticleCard({ article, href, locale, t, featured = false, as: He
     >
       <ArticleCover
         cover={article.cover}
+        slug={article.slug}
         size={featured ? "lg" : "md"}
         className={cn("aspect-[16/9] shrink-0", featured && "lg:aspect-auto lg:min-h-80")}
       />
       <div className={cn("flex flex-1 flex-col p-6", featured && "lg:p-10")}>
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-fg-subtle">
           {featured ? (
-            <span className="rounded-full bg-accent/15 px-2.5 py-0.5 font-semibold text-accent">{t.latest}</span>
+            <span className="rounded-full bg-accent/15 px-2.5 py-0.5 font-semibold text-accent">
+              {t.latest}
+            </span>
           ) : null}
           <time dateTime={article.publishedAt.toISOString()}>{formatDate(article.publishedAt, locale)}</time>
           <span aria-hidden="true">·</span>
@@ -48,7 +51,10 @@ export function ArticleCard({ article, href, locale, t, featured = false, as: He
         ) : null}
         <span className="mt-auto inline-flex items-center gap-1 pt-6 font-semibold text-link">
           {t.read}
-          <Icon name="chevronLeft" className="size-4 rotate-180 transition-transform group-hover:translate-x-0.5" />
+          <Icon
+            name="chevronLeft"
+            className="size-4 rotate-180 transition-transform group-hover:translate-x-0.5"
+          />
         </span>
       </div>
     </Link>

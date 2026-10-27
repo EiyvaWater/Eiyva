@@ -1,4 +1,6 @@
+import Image from "next/image";
 import type { ArticleCover as Cover } from "@/lib/content/articles";
+import { articleImage } from "@/lib/content/article-images";
 import { cn } from "@/lib/cn";
 import { Icon } from "@/components/ui/icon";
 
@@ -14,16 +16,61 @@ const TONES: Record<Cover, string> = {
   shield: "from-ocean-600 to-deep-950",
 };
 
-export function ArticleCover({ cover, className, size = "md" }: { cover: Cover; className?: string; size?: "md" | "lg" }) {
+export function ArticleCover({
+  cover,
+  slug,
+  className,
+  size = "md",
+  priority = false,
+}: {
+  cover: Cover;
+  /** Якщо для статті є картинка (article-images.ts) — показуємо її замість іконки */
+  slug?: string;
+  className?: string;
+  size?: "md" | "lg";
+  priority?: boolean;
+}) {
+  const image = slug ? articleImage(slug) : undefined;
+  if (image)
+    return (
+      // Блок задає розмір (aspect-ratio / висота з className), картинка заповнює його (object-cover).
+      <div aria-hidden="true" className={cn("relative overflow-hidden bg-surface-2", className)}>
+        <Image
+          src={image}
+          alt=""
+          fill
+          unoptimized
+          priority={priority}
+          sizes={
+            size === "lg"
+              ? "(min-width: 1024px) 1100px, 100vw"
+              : "(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw"
+          }
+          className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+        />
+      </div>
+    );
   return (
     <div
       aria-hidden="true"
       className={cn("relative isolate overflow-hidden bg-gradient-to-br text-ice-0", TONES[cover], className)}
     >
       {/* мʼякі «хвилі» */}
-      <svg viewBox="0 0 400 200" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 -z-10 h-2/3 w-full">
-        <path d="M0 120 C 80 90 160 150 240 120 S 360 90 400 110 V200 H0 Z" fill="currentColor" opacity="0.07" />
-        <path d="M0 150 C 90 125 170 175 260 150 S 360 130 400 145 V200 H0 Z" fill="currentColor" opacity="0.08" />
+      <svg
+        viewBox="0 0 400 200"
+        preserveAspectRatio="none"
+        className="absolute inset-x-0 bottom-0 -z-10 h-2/3 w-full"
+      >
+        <path
+          d="M0 120 C 80 90 160 150 240 120 S 360 90 400 110 V200 H0 Z"
+          fill="currentColor"
+          opacity="0.07"
+        />
+        <path
+          d="M0 150 C 90 125 170 175 260 150 S 360 130 400 145 V200 H0 Z"
+          fill="currentColor"
+          opacity="0.08"
+        />
       </svg>
       <div className="absolute -top-10 -right-10 -z-10 size-40 rounded-full bg-white/10 blur-2xl" />
       <div className="flex h-full items-center justify-center">

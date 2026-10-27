@@ -20,7 +20,7 @@ export default async function BlogPage() {
   const { locale, t } = await getDictionary();
   const b = t.content.blog;
   const to = (path: string) => localizePath(locale, path);
-  const [featured, ...rest] = await getArticles(locale);
+  const articles = await getArticles(locale);
 
   return (
     <div className="container-page pt-6 pb-20 lg:pt-10 lg:pb-28">
@@ -36,27 +36,15 @@ export default async function BlogPage() {
         <p className="mt-4 text-lg text-fg-muted">{b.intro}</p>
       </header>
 
-      {featured ? (
-        <>
-          <div className="mt-10">
-            <ArticleCard
-              article={featured}
-              href={to(`${routes.blog}/${featured.slug}`)}
-              locale={locale}
-              t={b}
-              featured
-            />
-          </div>
-          {rest.length ? (
-            <ul className="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {rest.map((a) => (
-                <li key={a.slug}>
-                  <ArticleCard article={a} href={to(`${routes.blog}/${a.slug}`)} locale={locale} t={b} />
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </>
+      {/* усі статті — однакові картки в сітці (без великої «найновішої») */}
+      {articles.length ? (
+        <ul className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {articles.map((a) => (
+            <li key={a.slug}>
+              <ArticleCard article={a} href={to(`${routes.blog}/${a.slug}`)} locale={locale} t={b} />
+            </li>
+          ))}
+        </ul>
       ) : (
         <p className="mt-10 rounded-block bg-surface p-8 text-fg-muted shadow-soft">{b.empty}</p>
       )}

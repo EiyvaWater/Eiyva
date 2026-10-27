@@ -12,6 +12,7 @@ import { site } from "@/lib/site";
 import { Skeleton } from "@/components/ui/badge";
 import { RichText, tableOfContents } from "@/components/content/rich-text";
 import { ArticleCard } from "@/components/blog/article-card";
+import { articleImage } from "@/lib/content/article-images";
 import { ArticleCover } from "@/components/blog/article-cover";
 import { BlogCta } from "@/components/blog/blog-cta";
 import { Breadcrumbs } from "@/components/content/breadcrumbs";
@@ -112,7 +113,17 @@ async function ArticleView({ params }: { params: PageProps<"/[lang]/blog/[slug]"
         {article.excerpt ? <p className="mt-5 text-lead text-fg-muted">{article.excerpt}</p> : null}
       </header>
 
-      <ArticleCover cover={article.cover} size="lg" className="mt-8 h-44 rounded-block sm:h-56 lg:h-64" />
+      <ArticleCover
+        cover={article.cover}
+        slug={article.slug}
+        size="lg"
+        priority
+        className={
+          articleImage(article.slug)
+            ? "mt-8 aspect-[16/9] rounded-block lg:max-h-[560px] lg:w-full"
+            : "mt-8 h-44 rounded-block sm:h-56 lg:h-64"
+        }
+      />
 
       <div className="mt-10 lg:grid lg:grid-cols-[minmax(0,1fr)_260px] lg:gap-16">
         <article className="max-w-3xl min-w-0">
@@ -144,7 +155,13 @@ async function ArticleView({ params }: { params: PageProps<"/[lang]/blog/[slug]"
           <ul className="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {related.map((a) => (
               <li key={a.slug}>
-                <ArticleCard article={a} href={to(`${routes.blog}/${a.slug}`)} locale={locale} t={b} as="h3" />
+                <ArticleCard
+                  article={a}
+                  href={to(`${routes.blog}/${a.slug}`)}
+                  locale={locale}
+                  t={b}
+                  as="h3"
+                />
               </li>
             ))}
           </ul>
