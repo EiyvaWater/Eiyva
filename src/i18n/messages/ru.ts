@@ -266,7 +266,7 @@ export const ru: Messages = {
     comment: "Комментарий для курьера",
     commentPlaceholder: "Код домофона, как найти вход…",
     consentPrefix: "Соглашаюсь с",
-    termsLink: "условиями покупки",
+    termsLink: "условиями публичной оферты",
     consentAnd: "и",
     privacyLink: "политикой конфиденциальности",
     summaryTitle: "Ваш заказ",

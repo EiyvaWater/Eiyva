@@ -1,4 +1,5 @@
-import { defaultLocale, isLocale, type Locale } from "@/i18n/config";
+// відносний шлях — щоб файл можна було тестувати через node --test (без аліасу @/)
+import { defaultLocale, isLocale, type Locale } from "../i18n/config.ts";
 
 /**
  * Адреси сторінок (однакові для обох мов, різниться лише префікс /ru).
@@ -35,7 +36,9 @@ export function localizePath(locale: Locale, path: string): string {
 /** Розбирає зовнішню адресу на мову і шлях: "/ru/katalog" → { ru, "/katalog" }. */
 export function splitLocale(pathname: string): { locale: Locale; path: string } {
   const [, first, ...rest] = pathname.split("/");
-  if (first && first !== defaultLocale && isLocale(first)) {
+  // Префікс мови за замовчуванням ("/uk/…") теж знімаємо: на Vercel usePathname() інколи повертає
+  // внутрішню адресу після rewrite, і без цього перемикач вів на "/ru/uk".
+  if (first && isLocale(first)) {
     return { locale: first, path: `/${rest.join("/")}` };
   }
   return { locale: defaultLocale, path: pathname || "/" };

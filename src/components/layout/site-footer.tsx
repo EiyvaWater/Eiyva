@@ -80,8 +80,11 @@ export async function SiteFooter() {
             <ul className="mt-3 grid gap-0.5">
               {column.links.map((link) => (
                 <li key={link.href}>
+                  {/* Без попереднього завантаження: на боєвому сайті (укр. версія) посилання підвалу
+                      завантажувалися знову й знову, доки підвал на екрані. Сторінка відкриється при кліку. */}
                   <Link
                     href={link.href}
+                    prefetch={false}
                     className="inline-flex min-h-11 min-w-11 items-center text-[0.9375rem] transition-colors hover:text-fg"
                   >
                     {link.label}

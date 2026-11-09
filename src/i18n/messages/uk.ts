@@ -270,7 +270,7 @@ export const uk = {
     comment: "Коментар для кур'єра",
     commentPlaceholder: "Код домофону, як знайти вхід…",
     consentPrefix: "Погоджуюся з",
-    termsLink: "умовами покупки",
+    termsLink: "умовами публічної оферти",
     consentAnd: "і",
     privacyLink: "політикою конфіденційності",
     summaryTitle: "Ваше замовлення",
