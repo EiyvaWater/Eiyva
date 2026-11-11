@@ -9,7 +9,7 @@
 export const THEME_STORAGE_KEY = "theme";
 
 /** Колір панелі браузера (адресного рядка на телефоні) для кожної теми — збігається з фоном сторінки. */
-export const THEME_COLORS = { light: "#f4f9fb", dark: "#05101c" } as const;
+export const THEME_COLORS = { light: "#f7fbf8", dark: "#101d1b" } as const;
 
 export const themeInitScript = `(function(){try{var d=document.documentElement,t=localStorage.getItem("${THEME_STORAGE_KEY}")==="dark"?"dark":"light";d.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="dark"?"${THEME_COLORS.dark}":"${THEME_COLORS.light}")}catch(e){document.documentElement.dataset.theme="light"}})()`;
 

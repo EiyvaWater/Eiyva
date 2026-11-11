@@ -5,10 +5,28 @@ import { safeHref } from "@/lib/content/markup";
 import { localizePath } from "@/lib/routes";
 import { cn } from "@/lib/cn";
 
-/** Смужка-оголошення над шапкою (Контент → Оголошення в адмінці). Вимкнена — нічого не показує. */
-export async function AnnouncementBar({ locale, moreLabel }: { locale: Locale; moreLabel: string }) {
+/**
+ * Смужка над шапкою. Є оголошення (Контент → Оголошення в адмінці) — показуємо його;
+ * немає — фірмовий слоган тонкою бірюзовою смужкою.
+ */
+export async function AnnouncementBar({
+  locale,
+  moreLabel,
+  tagline,
+}: {
+  locale: Locale;
+  moreLabel: string;
+  tagline?: string;
+}) {
   const a = await getAnnouncement(locale);
-  if (!a) return null;
+  if (!a)
+    return tagline ? (
+      <div className="bg-primary pt-[env(safe-area-inset-top)] text-center text-on-primary">
+        <p className="container-page py-2.5 text-[0.6875rem] font-semibold tracking-[0.08em] uppercase sm:text-xs">
+          {tagline}
+        </p>
+      </div>
+    ) : null;
   const link = a.href ? safeHref(a.href) : null;
   const href =
     link && !link.external && link.href.startsWith("/") ? localizePath(locale, link.href) : link?.href;
@@ -17,7 +35,7 @@ export async function AnnouncementBar({ locale, moreLabel }: { locale: Locale; m
     <div
       className={cn(
         "pt-[env(safe-area-inset-top)] text-center text-[0.9375rem] font-medium",
-        a.tone === "warning" ? "bg-warning text-deep-950" : "bg-deep-900 text-ice-0",
+        a.tone === "warning" ? "bg-warning text-deep-950" : "bg-primary text-on-primary",
       )}
     >
       <p className="container-page py-2.5">

@@ -90,7 +90,7 @@ function SmallBottle({
           fontSize={Math.max(7, w * 0.2)}
           fontWeight="650"
           fill="#0f5e94"
-          fontFamily="var(--font-onest), sans-serif"
+          fontFamily="var(--font-inter), sans-serif"
         >
           {label}
         </text>

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Onest } from "next/font/google";
+import { Inter } from "next/font/google";
 import { locales } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionary";
 import { localizePath, routes } from "@/lib/routes";
@@ -9,14 +9,15 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { StickyOrderBar } from "@/components/layout/sticky-order-bar";
+import { ThemeSync } from "@/components/layout/theme-sync";
 import { WebVitals } from "@/components/layout/web-vitals";
 import { CartProvider } from "@/components/cart/cart-provider";
 import { getCartSnapshot, getPricingSettings } from "@/lib/catalog";
 import "../globals.css";
 
-const onest = Onest({
+const inter = Inter({
   subsets: ["latin", "cyrillic"],
-  variable: "--font-onest",
+  variable: "--font-inter",
   display: "swap",
 });
 
@@ -57,7 +58,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
 
   return (
     // suppressHydrationWarning: атрибут data-theme ставить скрипт до гідратації React.
-    <html lang={locale} className={onest.variable} suppressHydrationWarning>
+    <html lang={locale} className={inter.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
@@ -69,8 +70,9 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
           {t.header.skipToContent}
         </a>
         <WebVitals />
+        <ThemeSync />
         <CartProvider products={cartProducts} settings={pricingSettings}>
-          <AnnouncementBar locale={locale} moreLabel={t.content.announcementMore} />
+          <AnnouncementBar locale={locale} moreLabel={t.content.announcementMore} tagline={t.brand.tagline} />
           <SiteHeader />
           <main id="main">{children}</main>
           <SiteFooter />

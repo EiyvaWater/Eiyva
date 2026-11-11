@@ -18,6 +18,7 @@ export function ProductSpotlight({
   viewCartLabel,
   inCartLabel,
   exchangeLabels,
+  kicker,
 }: {
   t: Messages["product"];
   locale: Locale;
@@ -27,19 +28,28 @@ export function ProductSpotlight({
   viewCartLabel: string;
   inCartLabel: string;
   exchangeLabels: ExchangeLabels;
+  /** Простий вигляд для головної в стилі макета: без «підйому з глибини», над заголовком — цей підпис. */
+  kicker?: string;
 }) {
   const price = formatMoney(product.priceKop, locale);
 
   return (
     <section aria-labelledby="order-title">
       {/* Підйом із глибини до світла */}
-      <div aria-hidden="true" className="depth-rise h-[42svh] min-h-64" />
+      {kicker ? null : <div aria-hidden="true" className="depth-rise h-[42svh] min-h-64" />}
 
       {/* Якір #order — на самому блоці замовлення, а не на декоративному переході вище;
           відступ від шапки задає scroll-padding-top у globals.css, тут — лише трохи «повітря» */}
-      <div id="order" className="scroll-mt-6 bg-page pb-20 lg:pb-32">
+      <div
+        id="order"
+        className={kicker ? "scroll-mt-6 py-16 lg:py-24" : "scroll-mt-6 bg-page pb-20 lg:pb-32"}
+      >
         <div className="container-page">
-          <DepthMark value={t.depth} className="text-accent" />
+          {kicker ? (
+            <p className="text-xs font-extrabold tracking-[0.12em] text-primary uppercase">{kicker}</p>
+          ) : (
+            <DepthMark value={t.depth} className="text-accent" />
+          )}
           <h2 id="order-title" data-reveal="" className="mt-6 text-h2">
             {t.sectionTitle}
           </h2>
@@ -50,7 +60,7 @@ export function ProductSpotlight({
             className="mt-10 grid gap-8 md:grid-cols-2 md:items-center lg:gap-16"
           >
             <div className="flex items-center justify-center rounded-block bg-gradient-to-b from-surface to-surface-2 px-6 py-8 lg:py-16">
-              <BottleArt label={t.imageAlt} className="h-auto w-[min(46%,280px)] md:w-[min(62%,280px)]" />
+              <BottleArt label={t.imageAlt} className="h-auto w-[min(58%,280px)] md:w-[min(70%,300px)]" />
             </div>
 
             <div>

@@ -107,6 +107,12 @@ function StickyOrderBarInner({
 
   return (
     <>
+      {/* Місце під панеллю в самому низу сторінки — щоб вона не закривала кінець підвалу й кнопки.
+          Телефон: панель ~72 px + «виріз» iPhone; комп'ютер: лише коли видна «пігулка» кошика. */}
+      <div
+        aria-hidden="true"
+        className={cn("h-[calc(76px+env(safe-area-inset-bottom))] md:h-0", hasCart && "md:h-24")}
+      />
       <div
         className={cn(
           "fixed inset-x-0 bottom-0 z-30 border-t border-line/60 bg-page/85 backdrop-blur-md md:hidden",

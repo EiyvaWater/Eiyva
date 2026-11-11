@@ -1,0 +1,44 @@
+/* Пробний варіант головної «з зануренням» (components/landing/landing-dive.tsx, перемикач HOME_DIVE у page.tsx).
+   Беремо готову сцену старої головної (.scene у globals.css), але без її першого екрана:
+   угорі — вузька смужка кольору сторінки, одразу під нею лінія води і глибина. */
+.dive-entry {
+  --hero-h: 240px;
+  --waterline: 28px;
+  --sky-top: var(--page);
+  --sky-mid: var(--page);
+  --sky-horizon: color-mix(in oklab, var(--page) 55%, var(--water-top));
+}
+@media (width >= 64rem) {
+  .dive-entry {
+    --hero-h: 280px;
+    --waterline: 40px;
+  }
+}
+.dive-entry__surface {
+  height: var(--waterline);
+}
+
+/* Вода в кольорі бутля (синя), а не бірюзова. Діє лише коли на сторінці є занурення —
+   змінні глобальні, бо їх читають і жива вода (water-fx), і «підйом» перед блоком замовлення. */
+:root:has(.dive-entry) {
+  --water-top: #2a8fd6;
+  --water-mid: #1f7cc4;
+  --d0: #1767ad;
+  --d1: #0f4d8a;
+  --d2: #0a3866;
+  --d3: #062545;
+  --rise-1: #1666a8;
+  --rise-2: #6fb8ea;
+  --rise-3: #d8ecf8;
+}
+:root[data-theme="dark"]:has(.dive-entry) {
+  --water-top: #1a6fb0;
+  --water-mid: #155f98;
+  --d0: #104b7c;
+  --d1: #0b375c;
+  --d2: #072643;
+  --d3: #04182c;
+  --rise-1: #0b375c;
+  --rise-2: #0d4470;
+  --rise-3: #0b2236;
+}

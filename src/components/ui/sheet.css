@@ -1,0 +1,29 @@
+/* Плавне закриття шторки (Sheet): відкриття — у globals.css (.sheet[open]), закриття — тут */
+@media (prefers-reduced-motion: no-preference) {
+  .sheet[open][data-closing] {
+    animation: sheet-down 0.3s cubic-bezier(0.4, 0, 1, 1) forwards;
+  }
+  .sheet[open][data-closing]::backdrop {
+    animation: sheet-fade-out 0.3s ease-in forwards;
+  }
+  @media (width >= 64rem) {
+    .sheet[open][data-closing] {
+      animation-name: sheet-right;
+    }
+  }
+}
+@keyframes sheet-down {
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes sheet-right {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes sheet-fade-out {
+  to {
+    opacity: 0;
+  }
+}

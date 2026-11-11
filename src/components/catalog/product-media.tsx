@@ -5,6 +5,9 @@ import { cn } from "@/lib/cn";
 import { ProductArt } from "./product-art";
 import "./product-stage.css";
 
+/** ПРОБА: однакова «студія» для фото без фону (спільна підлога, поля, тінь). false — як було до проби. */
+const UNIFORM_PHOTOS = true;
+
 /**
  * Головне зображення на сторінці товару: фото, якщо є (уже на «сцені» в кольорах сайту), інакше — ілюстрація.
  * Фото займає всю площу блоку; ілюстрація — з відступами на градієнті.
@@ -47,6 +50,26 @@ export function ProductMedia({
       </div>
     );
   const photo = productPhoto(sku);
+  if (photo?.transparent && UNIFORM_PHOTOS)
+    return (
+      // Єдина «студія» для всіх фото без фону: товар стоїть на спільній «підлозі» (низ блоку), однакові поля,
+      // мʼяка тінь під ним і ледь помітна тінь від самого товару — фото різного походження виглядають як одна серія.
+      <div className={cn("product-photo relative overflow-hidden rounded-block", className)}>
+        <span aria-hidden className="product-photo-floor" />
+        <div className="absolute inset-x-[12%] top-[8%] bottom-[11%]">
+          <Image
+            src={photo.src}
+            alt={label}
+            width={photo.width}
+            height={photo.height}
+            unoptimized
+            priority={priority}
+            sizes="(min-width: 768px) 50vw, 100vw"
+            className="product-photo-item h-full w-full object-contain object-bottom"
+          />
+        </div>
+      </div>
+    );
   if (photo?.transparent)
     return (
       // Товар без фону: квадратний блок (aspect-square зі сторінки), фото вписане по центру з відступами.

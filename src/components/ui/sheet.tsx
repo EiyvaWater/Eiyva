@@ -3,6 +3,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { IconButton } from "./icon-button";
+import "./sheet.css";
 
 type Props = {
   open: boolean;
@@ -23,8 +24,23 @@ export function Sheet({ open, onClose, title, closeLabel, children, className }:
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
+    if (open) {
+      dialog.removeAttribute("data-closing"); // відкрили знову під час закриття
+      if (!dialog.open) dialog.showModal();
+      return;
+    }
+    if (!dialog.open) return;
+    // Закриття — так само плавно, як відкриття: спершу анімація «вниз/вправо» (sheet.css), потім close()
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      dialog.close();
+      return;
+    }
+    dialog.setAttribute("data-closing", "");
+    const timer = window.setTimeout(() => {
+      dialog.removeAttribute("data-closing");
+      if (dialog.open) dialog.close();
+    }, 300);
+    return () => window.clearTimeout(timer);
   }, [open]);
 
   return (
@@ -32,6 +48,11 @@ export function Sheet({ open, onClose, title, closeLabel, children, className }:
       ref={ref}
       aria-label={title}
       onClose={onClose}
+      onCancel={(event) => {
+        // Esc: не закриваємо миттєво, а запускаємо ту саму плавну анімацію
+        event.preventDefault();
+        onClose();
+      }}
       onClick={(event) => {
         // Клік по затемненому фону (поза вмістом) закриває шторку.
         if (event.target === event.currentTarget) onClose();

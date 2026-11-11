@@ -11,60 +11,60 @@
 @theme {
   /* Лід і світло */
   --color-ice-0: #ffffff;
-  --color-ice-50: #f4f9fb;
-  --color-ice-100: #e7f2f7;
-  --color-ice-200: #cfe5ef;
-  --color-frost-300: #a9d6e8;
+  --color-ice-50: #f7fbf8;
+  --color-ice-100: #eaf6f0;
+  --color-ice-200: #d8f1e9;
+  --color-frost-300: #a9ddd0;
 
   /* Акценти */
-  --color-turquoise-400: #3cc8c2;
-  --color-turquoise-600: #0e8a86;
-  --color-ocean-500: #1673b0;
-  --color-ocean-600: #0f5e94;
-  --color-ocean-700: #0b4a78;
+  --color-turquoise-400: #4fcbb8;
+  --color-turquoise-600: #0b7a73;
+  --color-ocean-500: #10958b;
+  --color-ocean-600: #087f78;
+  --color-ocean-700: #066a64;
 
   /* Глибина */
-  --color-deep-800: #082b47;
-  --color-deep-900: #051b2e;
-  --color-deep-950: #030f1b;
+  --color-deep-800: #123f3c;
+  --color-deep-900: #0d2e2b;
+  --color-deep-950: #081d1b;
 
   /* Холодні нейтральні */
-  --color-ink-900: #0e1620;
-  --color-ink-600: #465565;
-  --color-ink-400: #8593a1;
+  --color-ink-900: #173d3a;
+  --color-ink-600: #45665e;
+  --color-ink-400: #7d978f;
 
   /* Текст на глибині */
-  --color-foam: #eaf4f8;
-  --color-foam-muted: #a7bcc9;
+  --color-foam: #e4f3ee;
+  --color-foam-muted: #b4c9c1;
 
   /* Стани */
   --color-success: #1a8f62;
   --color-warning: #b77a0c;
   --color-danger: #c93c3c;
 
-  /* Шрифт: Onest підключається через next/font у src/app/[lang]/layout.tsx */
-  --font-sans: var(--font-onest), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Шрифт: Inter підключається через next/font у src/app/[lang]/layout.tsx */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
   /* Типографічна шкала (fluid: від 375 px до десктопа) */
   --text-display: clamp(2.75rem, 1.6rem + 6vw, 6rem);
   --text-display--line-height: 0.98;
-  --text-display--letter-spacing: -0.035em;
-  --text-display--font-weight: 650;
+  --text-display--letter-spacing: -0.055em;
+  --text-display--font-weight: 800;
 
   --text-h1: clamp(2.25rem, 1.5rem + 4vw, 4.5rem);
   --text-h1--line-height: 1.05;
-  --text-h1--letter-spacing: -0.03em;
-  --text-h1--font-weight: 650;
+  --text-h1--letter-spacing: -0.05em;
+  --text-h1--font-weight: 800;
 
   --text-h2: clamp(1.875rem, 1.3rem + 2.6vw, 3.5rem);
   --text-h2--line-height: 1.08;
-  --text-h2--letter-spacing: -0.025em;
-  --text-h2--font-weight: 620;
+  --text-h2--letter-spacing: -0.045em;
+  --text-h2--font-weight: 780;
 
   --text-h3: clamp(1.25rem, 1.1rem + 0.8vw, 1.75rem);
   --text-h3--line-height: 1.2;
-  --text-h3--letter-spacing: -0.012em;
-  --text-h3--font-weight: 600;
+  --text-h3--letter-spacing: -0.03em;
+  --text-h3--font-weight: 720;
 
   --text-lead: clamp(1.125rem, 1rem + 0.6vw, 1.375rem);
   --text-lead--line-height: 1.45;
@@ -75,8 +75,8 @@
   --radius-block: 28px;
 
   /* Тіні: м'які, холодні */
-  --shadow-soft: 0 1px 2px rgb(8 43 71 / 0.06), 0 4px 16px rgb(8 43 71 / 0.06);
-  --shadow-lift: 0 8px 40px rgb(8 43 71 / 0.1);
+  --shadow-soft: 0 1px 2px rgb(20 74 64 / 0.06), 0 4px 16px rgb(20 74 64 / 0.07);
+  --shadow-lift: 0 15px 40px rgb(20 74 64 / 0.12);
 
   /* Рух */
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
@@ -111,63 +111,65 @@
   --i: 0;
 
   color-scheme: light;
-  --page: #f4f9fb;
+  --page: #f7fbf8;
   --surface: #ffffff;
-  --surface-2: #e7f2f7;
-  --fg: #0e1620;
-  --fg-muted: #465565;
-  --fg-subtle: #6b7b8b;
-  --line: #dce3e9;
-  --primary: #0f5e94;
-  --primary-hover: #0b4a78;
+  --surface-2: #e6f4ee;
+  --fg: #173d3a;
+  /* другорядний текст — темніший для читабельності на мʼятних фонах (контраст ≥ 4.5:1) */
+  --fg-muted: #44625a;
+  --fg-subtle: #55716a;
+  --line: #dceae3;
+  --primary: #087f78;
+  --primary-hover: #066a64;
   --on-primary: #ffffff;
-  --link: #0b4a78;
-  --accent: #0e8a86;
+  --link: #066a64;
+  --accent: #0b7a73;
 
   /* Сцена «небо → вода → глибина → світло» */
-  --sky-top: #eef6fa;
-  --sky-mid: #e0eef5;
-  --sky-horizon: #cfe5f0;
+  --sky-top: #f1faf6;
+  --sky-mid: #e2f3ec;
+  --sky-horizon: #cdebe1;
   /* вода світлої теми — насичена «атлантична» синя (10.10.2026) */
-  --water-top: #2a78c4;
-  --water-mid: #1460aa;
-  --d0: #0b4588;
-  --d1: #062f62;
-  --d2: #041f45;
-  --d3: #03142e;
-  --rise-1: #0b4f96;
-  --rise-2: #5fb0d8;
-  --rise-3: #cfe5ef;
+  --water-top: #169487;
+  --water-mid: #0d7d74;
+  --d0: #0a6660;
+  --d1: #074945;
+  --d2: #053330;
+  --d3: #032220;
+  --rise-1: #0a6e66;
+  --rise-2: #6cc9b8;
+  --rise-3: #d8f1e9;
   --waterline-glow: rgb(255 255 255 / 0.95);
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --page: #05101c;
-  --surface: #0b1a2b;
-  --surface-2: #0e2236;
-  --fg: #eaf4f8;
-  --fg-muted: #a7bcc9;
-  --fg-subtle: #7a8fa1;
-  --line: #1c3248;
-  --primary: #7cc8f0;
-  --primary-hover: #a3dbf6;
-  --on-primary: #03121f;
-  --link: #8fd0f2;
-  --accent: #3cc8c2;
+  --page: #101d1b;
+  /* картки світліші за фон сторінки, щоб не зливалися (11.11.2026) */
+  --surface: #19322d;
+  --surface-2: #20403a;
+  --fg: #e4f3ee;
+  --fg-muted: #b4c9c1;
+  --fg-subtle: #8aa69c;
+  --line: #325a4f;
+  --primary: #5fd1c2;
+  --primary-hover: #8be0d4;
+  --on-primary: #062420;
+  --link: #7fdacd;
+  --accent: #5fd1c2;
 
-  --sky-top: #061529;
-  --sky-mid: #10345a;
-  --sky-horizon: #2a679c;
-  --water-top: #0e5096;
-  --water-mid: #0a3d78;
-  --d0: #072b5a;
-  --d1: #041d40;
-  --d2: #03132c;
-  --d3: #020b1c;
-  --rise-1: #082a52;
-  --rise-2: #0b3566;
-  --rise-3: #0a1d36;
+  --sky-top: #0b1c1a;
+  --sky-mid: #123c36;
+  --sky-horizon: #1f6b61;
+  --water-top: #0d6a62;
+  --water-mid: #0a544e;
+  --d0: #08403b;
+  --d1: #062e2a;
+  --d2: #04201d;
+  --d3: #021311;
+  --rise-1: #073a35;
+  --rise-2: #0a4842;
+  --rise-3: #0b2622;
   --waterline-glow: rgb(190 235 255 / 0.85);
 }
 
