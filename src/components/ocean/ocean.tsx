@@ -26,6 +26,53 @@ function pickTier(): Tier {
   }
 }
 
+/* ---------- Накладка «крізь поверхню»: знятий у Higgsfield прохід камери (піна, пузирі) ---------- */
+const PLUNGE_COUNT = 75;
+const plungeDir = (night: boolean, mobile: boolean) =>
+  `/media/ocean/plunge-${night ? "night" : "day"}-${mobile ? "mobile" : "desktop"}`;
+
+/** Кадри вантажаться у фоні (перший → кожен 6-й → решта); draw малює найближчий готовий у полотно його розміру. */
+function plungeFrames(canvas: HTMLCanvasElement, dir: string) {
+  const ctx = canvas.getContext("2d");
+  const frames: (HTMLImageElement | null)[] = new Array(PLUNGE_COUNT).fill(null);
+  let cancelled = false;
+  const order: number[] = [];
+  for (let i = 0; i < PLUNGE_COUNT; i += 6) order.push(i);
+  for (let i = 0; i < PLUNGE_COUNT; i++) if (i % 6) order.push(i);
+  let k = 0;
+  const worker = async () => {
+    while (k < order.length && !cancelled) {
+      const i = order[k++];
+      const img = new Image();
+      img.decoding = "async";
+      img.src = `${dir}/${String(i + 1).padStart(4, "0")}.webp`;
+      try {
+        await img.decode();
+        if (!cancelled) frames[i] = img;
+      } catch {
+        /* кадр не завантажився — візьмемо сусідній */
+      }
+    }
+  };
+  void Promise.all(Array.from({ length: 4 }, worker));
+  return {
+    draw(t: number) {
+      const at = Math.round(Math.min(1, Math.max(0, t)) * (PLUNGE_COUNT - 1));
+      let img: HTMLImageElement | null = null;
+      for (let d = 0; d < PLUNGE_COUNT && !img; d++) img = frames[at - d] ?? frames[at + d] ?? null;
+      if (!img || !ctx) return;
+      if (canvas.width !== img.naturalWidth) {
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+      }
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    },
+    cancel() {
+      cancelled = true;
+    },
+  };
+}
+
 function readPalette(): OceanPalette {
   const cs = getComputedStyle(document.documentElement);
   const v = (name: string, fb: string) => cs.getPropertyValue(name).trim() || fb;
@@ -53,6 +100,7 @@ function readPalette(): OceanPalette {
 export function OceanDive({ children, className }: { children: ReactNode; className?: string }) {
   const root = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
+  const plunge = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -88,7 +136,28 @@ export function OceanDive({ children, className }: { children: ReactNode; classN
       });
     };
     const io = new IntersectionObserver(([e]) => api?.setActive(e.isIntersecting), { rootMargin: "100px 0px" });
-    const mo = new MutationObserver(() => api?.setTheme(readPalette()));
+    // накладка переходу: кадри під тему й ширину екрана
+    const pl = plunge.current;
+    const mobile = window.matchMedia("(max-width: 767px)").matches;
+    const isNight = () => document.documentElement.dataset.theme === "dark";
+    let plungeNight = isNight();
+    let frames = pl ? plungeFrames(pl, plungeDir(plungeNight, mobile)) : null;
+    const onCamera = (y: number) => {
+      if (!pl) return;
+      // камера від +0,9 до −3,2: виринає піна, пролітає хмара пузирів, вода прояснюється
+      const t = (0.9 - y) / 4.1;
+      const a = t <= 0 || t >= 1 ? 0 : Math.sin(Math.PI * Math.min(1, t * 1.12));
+      pl.style.opacity = a.toFixed(3);
+      if (a > 0.01) frames?.draw(0.18 + t * 0.82);
+    };
+    const mo = new MutationObserver(() => {
+      api?.setTheme(readPalette());
+      if (pl && isNight() !== plungeNight) {
+        plungeNight = isNight();
+        frames?.cancel();
+        frames = plungeFrames(pl, plungeDir(plungeNight, mobile));
+      }
+    });
 
     import("./ocean-scene")
       .then(({ mountOceanScene }) => {
@@ -98,6 +167,7 @@ export function OceanDive({ children, className }: { children: ReactNode; classN
           palette: readPalette(),
           reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
           onReady: () => setReady(true),
+          onCamera: tier === "high" || tier === "low" ? onCamera : undefined,
         });
         api.setProgress(progress());
         io.observe(el);
@@ -117,6 +187,7 @@ export function OceanDive({ children, className }: { children: ReactNode; classN
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
       api?.dispose();
+      frames?.cancel();
     };
   }, []);
 
@@ -124,6 +195,7 @@ export function OceanDive({ children, className }: { children: ReactNode; classN
     <div ref={root} className={cn("ocean", className)} data-ready={ready ? "" : undefined}>
       <div aria-hidden="true" className="ocean-stage">
         <div ref={host} className="ocean-canvas" />
+        <canvas ref={plunge} className="ocean-plunge" />
       </div>
       {children}
     </div>

@@ -30,10 +30,13 @@ import {
   PlaneGeometry,
   PMREMGenerator,
   Points,
+  RepeatWrapping,
   Scene,
   ShaderMaterial,
   SphereGeometry,
   SRGBColorSpace,
+  Texture,
+  TextureLoader,
   Vector3,
   WebGLRenderer,
   type WebGLProgramParametersWithUniforms,
@@ -71,6 +74,16 @@ export type OceanOptions = {
   palette: OceanPalette;
   reducedMotion: boolean;
   onReady: () => void;
+  /** висота камери щокадру (y < 0 — під водою): для накладки «крізь поверхню» в DOM */
+  onCamera?: (y: number) => void;
+};
+
+/** Плити й текстури Higgsfield (public/media/ocean): небо, товща води, лід. День/ніч — за темою. */
+const MEDIA = {
+  sky: { day: "/media/ocean/sky-day.webp", night: "/media/ocean/sky-night.webp" },
+  under: { day: "/media/ocean/under-day.webp", night: "/media/ocean/under-night.webp" },
+  iceAbove: "/media/ocean/ice-above.webp",
+  iceUnder: "/media/ocean/ice-under.webp",
 };
 
 /* ---------------- Шум для форми льоду (детермінований, без бібліотек) ---------------- */
@@ -263,6 +276,7 @@ const WATER_FRAG = /* glsl */ `
   uniform float uNight;
   uniform vec3 uFogColor;
   uniform float uFogDensity;
+  uniform float uPlate;
   varying vec3 vWorld;
   varying vec3 vNormalW;
   void main() {
@@ -293,6 +307,8 @@ const WATER_FRAG = /* glsl */ `
     float fog = clamp(1.0 - exp(-uFogDensity * uFogDensity * d * d), 0.0, 1.0);
     col = mix(col, uFogColor, fog);
     alpha = mix(alpha, 1.0, fog); // далека «стеля» тоне в товщі води — без просвіту неба біля горизонту
+    // з плитою товщі води (Higgsfield) далека «стеля» не потрібна: на плиті вже є поверхня, а край площини давав смугу
+    if (cameraPosition.y < vWorld.y && uPlate > 0.5) alpha *= 1.0 - smoothstep(5.0, 26.0, d);
     gl_FragColor = vec4(col, alpha);
     #include <colorspace_fragment>
   }
@@ -312,8 +328,16 @@ const SKY_FRAG = /* glsl */ `
   uniform float uNight;
   uniform float uUnder;
   uniform vec3 uFogSky;
+  uniform sampler2D uSkyMap;
+  uniform float uHasSky;
+  uniform sampler2D uUnderMap;
+  uniform float uHasUnder;
+  uniform float uDepth;
   varying vec3 vDir;
+  // плита на «циліндрі» перед камерою; за межами кадру — дзеркальний повтор (без шва)
+  float mirrorU(float u) { return 1.0 - abs(mod(u, 2.0) - 1.0); }
   void main() {
+    float az = atan(vDir.x, -vDir.z);
     // камера під водою: усе, що не за поверхнею (погляд униз/вбік), — колір товщі води
     float t = clamp(vDir.y * 1.6, 0.0, 1.0);
     vec3 col = mix(uHorizon, uTop, pow(t, 0.7));
@@ -322,9 +346,24 @@ const SKY_FRAG = /* glsl */ `
     col += uHorizon * 0.25 * exp(-abs(vDir.y) * 18.0);
     // ніч: небо темне, лише вузька холодна смуга над самим горизонтом — відділяє небо від води
     col += vec3(0.16, 0.27, 0.45) * 0.45 * exp(-max(vDir.y, 0.0) * 38.0) * step(0.0, vDir.y) * uNight;
+    // небо Higgsfield: горизонт плити = нижній край; біля самого горизонту — градієнт (зливається з туманом)
+    if (uHasSky > 0.5 && vDir.y > -0.02) {
+      vec2 suv = vec2(mirrorU(0.5 + az / 2.6), clamp(vDir.y / 0.5, 0.0, 1.0));
+      vec3 plate = texture2D(uSkyMap, suv).rgb;
+      col = mix(col, plate, smoothstep(0.0, 0.07, vDir.y));
+      col += vec3(1.0, 0.98, 0.92) * pow(max(dot(normalize(vDir), uSunDir), 0.0), 64.0) * uGlow * 0.6;
+    }
     // під водою небо видно лише крізь поверхню над головою; біля горизонту погляд проходить повз край
     // площини води — там тільки колір товщі води (інакше виникала світла смуга-«розріз»)
-    if (uUnder > 0.5) col = mix(uFogSky, col, smoothstep(0.12, 0.35, vDir.y));
+    if (uUnder > 0.5) {
+      if (uHasUnder > 0.5) {
+        // товща води Higgsfield (промені, частинки); глибше — тоне в колір води
+        vec2 uuv = vec2(mirrorU(0.5 + az / 1.9), clamp(0.56 + vDir.y * 0.8, 0.0, 1.0));
+        col = mix(texture2D(uUnderMap, uuv).rgb, uFogSky, uDepth);
+      } else {
+        col = mix(uFogSky, col, smoothstep(0.12, 0.35, vDir.y));
+      }
+    }
     gl_FragColor = vec4(col, 1.0);
     #include <colorspace_fragment>
   }
@@ -464,6 +503,11 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
       uNight: nightU,
       uUnder: { value: 0 },
       uFogSky: { value: new Color() },
+      uSkyMap: { value: null as Texture | null },
+      uHasSky: { value: 0 },
+      uUnderMap: { value: null as Texture | null },
+      uHasUnder: { value: 0 },
+      uDepth: { value: 0 },
     },
   });
   const sky = new Mesh(new SphereGeometry(200, 32, 16), skyMat);
@@ -484,6 +528,40 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
   let envRT = pmrem.fromScene(envScene, 0.02);
   scene.environment = envRT.texture;
 
+  // плити й текстури Higgsfield: вантажаться у фоні, сцена працює й без них (градієнти)
+  const texLoader = new TextureLoader();
+  const plates: Partial<Record<"skyDay" | "skyNight" | "underDay" | "underNight", Texture>> = {};
+  const loadTex = (src: string, onLoad: (t: Texture) => void, repeat = false) =>
+    texLoader.load(src, (t) => {
+      if (disposed) return t.dispose();
+      t.colorSpace = SRGBColorSpace;
+      t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      if (repeat) t.wrapS = t.wrapT = RepeatWrapping;
+      onLoad(t);
+      applyPlates();
+      render();
+    });
+  let nightNow = false;
+  function applyPlates() {
+    const sk = nightNow ? plates.skyNight : plates.skyDay;
+    const un = nightNow ? plates.underNight : plates.underDay;
+    skyMat.uniforms.uSkyMap.value = sk ?? null;
+    skyMat.uniforms.uHasSky.value = sk ? 1 : 0;
+    skyMat.uniforms.uUnderMap.value = un ?? null;
+    skyMat.uniforms.uHasUnder.value = un ? 1 : 0;
+    waterUniforms.uPlate.value = un ? 1 : 0;
+  }
+  loadTex(MEDIA.sky.day, (t) => (plates.skyDay = t));
+  loadTex(MEDIA.sky.night, (t) => (plates.skyNight = t));
+  loadTex(MEDIA.under.day, (t) => (plates.underDay = t));
+  loadTex(MEDIA.under.night, (t) => (plates.underNight = t));
+  let iceTexLeft = 2;
+  const iceLoaded = () => {
+    if (--iceTexLeft === 0) iceUniforms.uIceTex.value = 1;
+  };
+  loadTex(MEDIA.iceAbove, (t) => ((iceUniforms.uIceA.value = t), iceLoaded()), true);
+  loadTex(MEDIA.iceUnder, (t) => ((iceUniforms.uIceB.value = t), iceLoaded()), true);
+
   // айсберг
   const iceMat = new MeshPhysicalMaterial({
     color: C.ice,
@@ -503,6 +581,9 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
     uFogC: { value: new Color() },
     uFogD: { value: 0 },
     uNightIce: nightU,
+    uIceA: { value: null as Texture | null },
+    uIceB: { value: null as Texture | null },
+    uIceTex: { value: 0 },
   };
   iceMat.fog = false;
   iceMat.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms) => {
@@ -521,7 +602,7 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "#include <common>",
-        "#include <common>\nvarying vec3 vIceW;\nvarying vec3 vIceO;\nvarying vec3 vIce;\n" + ICE_GLSL_LIB + "\nuniform vec3 uSunDirIce;\nuniform vec3 uIceUnder;\nuniform vec3 uIceDeep;\nuniform float uTime;\nuniform vec3 uFogC;\nuniform float uFogD;\nuniform float uNightIce;",
+        "#include <common>\nvarying vec3 vIceW;\nvarying vec3 vIceO;\nvarying vec3 vIce;\n" + ICE_GLSL_LIB + "\nuniform vec3 uSunDirIce;\nuniform vec3 uIceUnder;\nuniform vec3 uIceDeep;\nuniform float uTime;\nuniform vec3 uFogC;\nuniform float uFogD;\nuniform float uNightIce;\nuniform sampler2D uIceA;\nuniform sampler2D uIceB;\nuniform float uIceTex;\nvec3 triIce(sampler2D t, vec3 p, vec3 n) { vec3 w = pow(abs(n), vec3(4.0)); w /= (w.x + w.y + w.z); return texture2D(t, p.zy).rgb * w.x + texture2D(t, p.xz).rgb * w.y + texture2D(t, p.xy).rgb * w.z; }",
       )
       .replace(
         "#include <opaque_fragment>",
@@ -563,6 +644,15 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
         float day = 1.0 - uNightIce;
         aboveC = mix(aboveC, aboveC * vec3(0.55, 0.72, 1.0), (1.0 - sunK) * 0.55 * day);
         aboveC = mix(vec3(iceLum(aboveC)), aboveC, SAT_ABOVE);
+        // текстура льоду Higgsfield (тріпланарно, «прикріплена» до моделі): тріщини, прожилки, зерно снігу
+        if (uIceTex > 0.5) {
+          vec3 tA = triIce(uIceA, pO * 0.36, nGeo);
+          float lA = iceLum(tA);
+          vec3 chA = tA / max(lA, 0.05);
+          // контраст відносно «білого» снігу: тріщини темніють і синіють, сніг лишається білим
+          float dA = clamp(1.0 + (lA - 0.82) * 1.9, 0.35, 1.12);
+          aboveC = mix(aboveC, aboveC * dA * mix(vec3(1.0), chA, 0.75), 0.9);
+        }
 
         // ---------- ПІД ВОДОЮ: бірюзові гребені, синь у заглибинах, прожилки, градієнт глибини ----------
         float depthK = smoothstep(-0.2, -7.5, vIceW.y);
@@ -587,6 +677,12 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
         vec2 cq = vec2(vIceW.x + vIceW.z * 0.7, vIceW.y * 1.3) * 1.7;
         float cs = sin(cq.x * 2.1 + sin(cq.y * 1.7 + uTime * 0.9)) * sin(cq.y * 2.4 + sin(cq.x * 1.3 - uTime * 0.7));
         iceC += vec3(0.5, 0.8, 1.0) * pow(max(cs, 0.0), 5.0) * (1.0 - smoothstep(-0.2, -3.0, vIceW.y)) * 0.2;
+        if (uIceTex > 0.5) {
+          vec3 tB = triIce(uIceB, pO * 0.2, nGeo);
+          float lB = iceLum(tB);
+          vec3 chB = tB / max(lB, 0.05);
+          iceC = mix(iceC, iceC * (0.55 + 0.75 * lB) * mix(vec3(1.0), chB, 0.45), 0.75);
+        }
         iceC = mix(vec3(iceLum(iceC)), iceC, SAT_UNDER);
         iceC = mix(iceC, uFogC, 0.2 * depthK);
 
@@ -698,6 +794,7 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
     uNight: nightU,
     uFogColor: { value: new Color() },
     uFogDensity: { value: 0.01 },
+    uPlate: { value: 0 },
   };
   const waterGeo = new PlaneGeometry(220, 220, high ? 160 : 80, high ? 160 : 80);
   waterGeo.rotateX(-Math.PI / 2);
@@ -796,6 +893,8 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
     sun.intensity = night ? 2.0 : 3.2;
     skyMat.uniforms.uGlow.value = night ? 0.12 : 0.35;
     nightU.value = night ? 1 : 0;
+    nightNow = night;
+    applyPlates();
     iceMat.envMapIntensity = night ? 0.18 : 0.3;
     const underNow = skyMat.uniforms.uUnder.value;
     skyMat.uniforms.uUnder.value = 0; // відбиття — завжди від неба
@@ -876,7 +975,8 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
       fog.color.copy(tmpColor);
       fog.density = 0.032 + depth * 0.06;
       // біля поверхні небо видно крізь воду («вікно Снелла»); глибше — лише товща води
-      sky.visible = camera.position.y > -7;
+      sky.visible = camera.position.y > -7 || skyMat.uniforms.uHasUnder.value > 0.5;
+      skyMat.uniforms.uDepth.value = MathUtils.smoothstep(depth, 0.12, 0.85);
       skyMat.uniforms.uUnder.value = 1;
       skyMat.uniforms.uFogSky.value.copy(tmpColor);
       renderer.setClearColor(tmpColor);
@@ -903,6 +1003,7 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
     dustUniforms.uTime.value = time;
     dustUniforms.uOpacity.value = under ? 0.45 : 0;
 
+    opts.onCamera?.(camera.position.y);
     render();
   }
 
