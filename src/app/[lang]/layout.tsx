@@ -14,6 +14,7 @@ import { WebVitals } from "@/components/layout/web-vitals";
 import { CartProvider } from "@/components/cart/cart-provider";
 import { getCartSnapshot, getPricingSettings } from "@/lib/catalog";
 import "../globals.css";
+import "@/styles/glass.css";
 
 const inter = Inter({
   subsets: ["latin", "cyrillic"],

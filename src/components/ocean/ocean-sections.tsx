@@ -53,7 +53,7 @@ export function OceanHero({
             <a
               href={orderHref}
               data-magnet=""
-              className={buttonClass({ size: "lg", variant: "inverse", className: "oc-btn" })}
+              className={buttonClass({ size: "lg" })}
             >
               {t.ctaOrder}
             </a>
@@ -174,7 +174,7 @@ export function OceanSteps({ t, orderHref }: { t: L; orderHref: string }) {
           <a
             href={orderHref}
             data-magnet=""
-            className={buttonClass({ size: "lg", variant: "inverse", className: "oc-btn" })}
+            className={buttonClass({ size: "lg" })}
           >
             {t.stepsCta}
           </a>

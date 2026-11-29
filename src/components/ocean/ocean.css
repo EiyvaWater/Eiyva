@@ -145,7 +145,6 @@
 .oc-price .tabular { font-size: 2rem; font-weight: 800; letter-spacing: -0.04em; }
 .oc-price-per { opacity: 0.9; }
 .oc-hero-actions { display: flex; flex-direction: column; align-items: stretch; gap: 6px; margin-top: 12px; }
-.oc-btn { color: var(--primary) !important; text-shadow: none; }
 .oc-skip {
   display: inline-flex;
   min-height: 44px;
@@ -166,7 +165,6 @@
   /* на компʼютері ціна й кнопки — під текстом, ще над водою: темний текст */
   .oc-hero-buy { color: var(--fg); text-shadow: none; }
   .oc-skip { color: var(--link); justify-content: flex-start; }
-  .oc-btn { background: var(--primary) !important; color: var(--on-primary) !important; }
 }
 
 /* постер: фото айсберга, лінія води на зображенні — 29 % його висоти */

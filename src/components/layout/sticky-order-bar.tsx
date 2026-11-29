@@ -130,7 +130,7 @@ function StickyOrderBarInner({
               type="button"
               onClick={cart.openSheet}
               aria-label={format(labels.openCart, values)}
-              className="flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-surface px-4 text-left ring-1 ring-line ring-inset"
+              className="glass-pill flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-full px-4 text-left"
             >
               <Icon name="cart" className="size-5 shrink-0 text-link" />
               <span className="truncate font-semibold tabular">{format(labels.cartSummary, values)}</span>
@@ -145,7 +145,7 @@ function StickyOrderBarInner({
               href={phoneHref}
               icon="phone"
               label={labels.call}
-              className="size-12 bg-surface text-link ring-1 ring-inset ring-line"
+              className="glass-pill size-12 text-link"
             />
             <OrderLink href={orderHref} fullWidth>
               {labels.order}

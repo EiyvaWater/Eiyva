@@ -10,11 +10,12 @@ const base =
   "transition-[transform,background-color,color,box-shadow] duration-150 ease-out-soft active:scale-[0.97] " +
   "disabled:pointer-events-none disabled:opacity-45";
 
+/** Скляний стиль (src/styles/glass.css): головна — світна бірюза, другорядна — матове скло, inverse — біле скло на темному */
 const variants: Record<Variant, string> = {
-  primary: "bg-primary text-on-primary shadow-soft hover:bg-primary-hover",
-  secondary: "bg-surface text-link ring-1 ring-inset ring-line hover:bg-surface-2",
+  primary: "btn-glow",
+  secondary: "btn-glass",
   ghost: "text-link hover:bg-surface-2",
-  inverse: "bg-ice-0 text-deep-900 shadow-lift hover:bg-ice-100",
+  inverse: "btn-glass-inv",
 };
 
 const sizes: Record<Size, string> = {
