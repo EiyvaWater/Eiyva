@@ -424,6 +424,8 @@ export type BottleSceneOptions = {
   quality: BottleQuality;
   labelSrc: string;
   reducedMotion: boolean;
+  /** Бутель завжди рівно й у повний розмір: без нахилу/зменшення від прокрутки та анімації входу (компʼютер) */
+  steady?: boolean;
   /** Чи можна крутити мишкою (лише точний вказівник, не телефон) */
   allowDrag: boolean;
   onReady: () => void;
@@ -432,6 +434,8 @@ export type BottleSceneOptions = {
   onFps?: (fps: number) => void;
   /** Лише для перевірки: фіксований кут повороту (рад) у статичному режимі */
   staticYaw?: number;
+  /** «Під водою»: бутель парить з нахилом, без тіні й відблиску на підлозі (новий дизайн головної) */
+  floating?: boolean;
 };
 
 export function mountBottleScene(host: HTMLElement, opts: BottleSceneOptions) {
@@ -923,6 +927,7 @@ export function mountBottleScene(host: HTMLElement, opts: BottleSceneOptions) {
   /* ---------- Взаємодія ---------- */
   const pointer = { x: 0, y: 0 };
   const onPointerMove = (e: PointerEvent) => {
+    if (e.pointerType === "touch") return; // нахил за курсором — лише для миші
     pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
     pointer.y = (e.clientY / window.innerHeight) * 2 - 1;
   };
@@ -933,8 +938,9 @@ export function mountBottleScene(host: HTMLElement, opts: BottleSceneOptions) {
   let releasedAt = 0;
   /** Найближчий «фасад» (кратне повному оберту) — щоб повертатися коротшим шляхом */
   const nearestFront = (yaw: number) => Math.round(yaw / (Math.PI * 2)) * Math.PI * 2;
+  // Пальцем теж можна крутити: touch-action: pan-y лишає вертикальну прокрутку браузеру,
+  // а горизонтальний свайп по бутлю обертає його. Почав гортати вгору-вниз — браузер шле pointercancel.
   const onDown = (e: PointerEvent) => {
-    if (e.pointerType === "touch") return;
     dragging = true;
     lastX = e.clientX;
     canvas.setPointerCapture(e.pointerId);
@@ -1005,9 +1011,9 @@ export function mountBottleScene(host: HTMLElement, opts: BottleSceneOptions) {
 
   function frame(dt: number) {
     s.t += dt;
-    const p = opts.reducedMotion ? 0 : scrollProgress();
+    const p = opts.reducedMotion || opts.steady ? 0 : scrollProgress();
     s.scroll += (p - s.scroll) * Math.min(1, dt * 6);
-    const pe = opts.reducedMotion ? 0 : enterProgress();
+    const pe = opts.reducedMotion || opts.steady ? 0 : enterProgress();
     s.enter += (pe - s.enter) * Math.min(1, dt * 5);
     // плавний вихід на фасад: швидко на початку, мʼяко в кінці
     const en = s.enter * s.enter * (3 - 2 * s.enter);
@@ -1024,8 +1030,13 @@ export function mountBottleScene(host: HTMLElement, opts: BottleSceneOptions) {
     const sway = opts.reducedMotion ? 0 : Math.sin(s.t * 0.55) * TUNING.idleSway;
     const yawTarget = (opts.reducedMotion ? (opts.staticYaw ?? 0) : sway + dragYaw) + s.scroll * Math.PI * 2 - en * Math.PI * 1.5;
     s.yaw = yawTarget;
-    const tx = -pointer.y * TUNING.parallax + Math.sin(s.scroll * Math.PI) * 0.1;
-    const tz = -pointer.x * TUNING.parallax * 0.6 + Math.sin(s.scroll * Math.PI) * 0.22 - en * 0.35;
+    const tilt = opts.steady ? 0 : 1; // рівний бутель: без нахилу за курсором
+    const tx = -pointer.y * TUNING.parallax * tilt + Math.sin(s.scroll * Math.PI) * 0.1;
+    const tz =
+      -pointer.x * TUNING.parallax * 0.6 * tilt +
+      Math.sin(s.scroll * Math.PI) * 0.22 -
+      en * 0.35 +
+      (opts.floating ? -0.36 + Math.sin(s.t * 0.4) * 0.04 : 0);
     s.tiltX += (tx - s.tiltX) * Math.min(1, dt * 3);
     s.tiltZ += (tz - s.tiltZ) * Math.min(1, dt * 3);
 
@@ -1035,8 +1046,8 @@ export function mountBottleScene(host: HTMLElement, opts: BottleSceneOptions) {
     root.position.y = float + s.scroll * 0.9 - en * 1.1;
     root.position.z = -s.scroll * 2.5 - en * 1.6;
     root.scale.setScalar((1 - s.scroll * 0.18) * (1 - en * 0.22));
-    shadow.material.opacity = (1 - s.scroll * 0.8) * (1 - en);
-    caustic.material.opacity = (1 - s.scroll) * (1 - en);
+    shadow.material.opacity = opts.floating ? 0 : (1 - s.scroll * 0.8) * (1 - en);
+    caustic.material.opacity = opts.floating ? 0 : (1 - s.scroll) * (1 - en);
 
     // плескіт води: пружина, яку «штовхають» нахил і обертання
     if (dt > 0) {
@@ -1118,7 +1129,7 @@ export function mountBottleScene(host: HTMLElement, opts: BottleSceneOptions) {
       dragVel = 0;
       dragYaw = nearestFront(dragYaw);
       // щоб при появі анімація входу/виходу стартувала з правильного місця, а не «відкочувалася»
-      if (!opts.reducedMotion) {
+      if (!opts.reducedMotion && !opts.steady) {
         s.enter = enterProgress();
         s.scroll = scrollProgress();
       }

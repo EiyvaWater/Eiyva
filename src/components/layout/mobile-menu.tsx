@@ -9,6 +9,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Sheet } from "@/components/ui/sheet";
 import { LanguageSwitcher } from "./language-switcher";
 import type { NavItem } from "./types";
+import { OrderLink } from "./order-link";
 
 type Props = {
   locale: Locale;
@@ -82,9 +83,9 @@ export function MobileMenu({ locale, primary, secondary, orderHref, phone, langu
         />
 
         <div className="mt-6 grid gap-3">
-          <ButtonLink href={orderHref} size="lg" fullWidth onClick={close}>
+          <OrderLink href={orderHref} size="lg" fullWidth onClick={close}>
             {labels.order}
-          </ButtonLink>
+          </OrderLink>
           <ButtonLink href={phone.href} variant="secondary" size="lg" fullWidth>
             <Icon name="phone" className="size-5" />
             <span className="tabular">{phone.display}</span>

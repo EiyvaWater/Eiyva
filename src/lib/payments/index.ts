@@ -84,7 +84,7 @@ export async function startPayment(
   const form = buildCheckout(config, {
     orderId: payment.providerOrderId,
     amountKop: payment.amountKop,
-    description: `Eiyva, замовлення ${order.number}`,
+    description: `Ейва, замовлення ${order.number}`,
     resultUrl: `${base}${prefix}/zamovlennia/${publicToken}?oplata=1`,
     serverUrl: `${base}/api/payments/liqpay/callback`,
     // російської мови на сторінці оплати LiqPay немає — показуємо українську

@@ -37,9 +37,9 @@ test("покупка бутля 19 л з частковим обміном і о
   // до додавання питання про обмін немає
   await expect(featured.getByText("Є порожні бутлі 19 л на обмін?")).toHaveCount(0);
 
-  await featured.getByRole("button", { name: "Додати Eiyva, 19 л в кошик" }).click();
+  await featured.getByRole("button", { name: "Додати Ейва, 19 л в кошик" }).click();
   // 3 бутлі
-  const qty = featured.getByRole("group", { name: /Кількість: Eiyva, 19 л/ });
+  const qty = featured.getByRole("group", { name: /Кількість: Ейва, 19 л/ });
   await qty.getByRole("button", { name: "Більше" }).click();
   await qty.getByRole("button", { name: "Більше" }).click();
   await expect(qty.locator("output")).toHaveText("3");

@@ -6,7 +6,9 @@ import type { Product } from "@/lib/catalog";
 import { ProductBuyBox } from "@/components/cart/add-to-cart";
 import type { ExchangeLabels } from "@/components/cart/exchange-choice";
 import { Icon } from "@/components/ui/icon";
+import Image from "next/image";
 import { BottleArt } from "./bottle-art";
+import { Bottle3D } from "@/components/landing/bottle-3d/bottle-3d";
 import { DepthMark } from "./depth-mark";
 
 /** Сцена 5 — підйом до світла і замовлення. Блок з id="order" — сюди ведуть усі кнопки «Замовити воду». */
@@ -19,6 +21,8 @@ export function ProductSpotlight({
   inCartLabel,
   exchangeLabels,
   kicker,
+  bottle3d = false,
+  art,
 }: {
   t: Messages["product"];
   locale: Locale;
@@ -30,6 +34,10 @@ export function ProductSpotlight({
   exchangeLabels: ExchangeLabels;
   /** Простий вигляд для головної в стилі макета: без «підйому з глибини», над заголовком — цей підпис. */
   kicker?: string;
+  /** Замість малюнка — живий 3D-бутель (вантажиться заздалегідь, поки людина гортає сторінку) */
+  bottle3d?: boolean;
+  /** Своє зображення замість малюнка (головна: справжній бутель — кінцевий кадр фільму) */
+  art?: React.ReactNode;
 }) {
   const price = formatMoney(product.priceKop, locale);
 
@@ -59,9 +67,30 @@ export function ProductSpotlight({
             style={{ "--i": 1 } as React.CSSProperties}
             className="mt-10 grid gap-8 md:grid-cols-2 md:items-center lg:gap-16"
           >
-            <div className="flex items-center justify-center rounded-block bg-gradient-to-b from-surface to-surface-2 px-6 py-8 lg:py-16">
-              <BottleArt label={t.imageAlt} className="h-auto w-[min(58%,280px)] md:w-[min(70%,300px)]" />
-            </div>
+            {art ?? (
+              <div className="flex items-center justify-center rounded-block bg-gradient-to-b from-surface to-surface-2 px-6 py-8 lg:py-16">
+                {bottle3d ? (
+                  <div className="oc-bottle-box">
+                    <Bottle3D
+                      lazy
+                      label={t.imageAlt}
+                      fallback={
+                        <Image
+                          src="/images/bottle/eiyva-bottle-hero.v2.webp"
+                          alt=""
+                          width={1034}
+                          height={1080}
+                          sizes="(min-width: 768px) 420px, 90vw"
+                          className="absolute top-0 left-1/2 h-full w-auto max-w-none -translate-x-1/2"
+                        />
+                      }
+                    />
+                  </div>
+                ) : (
+                  <BottleArt label={t.imageAlt} className="h-auto w-[min(58%,280px)] md:w-[min(70%,300px)]" />
+                )}
+              </div>
+            )}
 
             <div>
               <h3 className="text-h3">{t.name}</h3>

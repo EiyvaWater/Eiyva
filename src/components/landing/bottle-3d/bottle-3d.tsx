@@ -43,14 +43,52 @@ function pickTier(): Tier {
   }
 }
 
-export function Bottle3D({ fallback, label }: { fallback: ReactNode; label: string }) {
+export function Bottle3D({
+  fallback,
+  label,
+  media,
+  steady = false,
+  lazy = false,
+  floating = false,
+}: {
+  fallback: ReactNode;
+  label: string;
+  /** Запускати 3D лише при цій медіаумові (напр. "(min-width: 1024px)"): на головній дві версії першого
+   *  екрана — для телефона й компʼютера, і 3D має вантажитись тільки у видимій. */
+  media?: string;
+  /** Без нахилу й зменшення від прокрутки — бутель стоїть рівно (компʼютерна версія) */
+  steady?: boolean;
+  /** Вантажити 3D заздалегідь, але не одразу: коли до блоку лишається ~2 екрани прокрутки (блок замовлення внизу) */
+  lazy?: boolean;
+  /** Парить під водою: нахил, без тіні на підлозі */
+  floating?: boolean;
+}) {
   const host = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   const [debug, setDebug] = useState<string | null>(null);
 
+  const [go, setGo] = useState(!lazy);
   useEffect(() => {
+    if (go) return;
     const el = host.current;
     if (!el) return;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) {
+          setGo(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "200% 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [go]);
+
+  useEffect(() => {
+    const el = host.current;
+    if (!el || !go) return;
+    if (media && !window.matchMedia(media).matches) return;
     const tier = pickTier();
     el.dataset.quality = tier;
     // режим перевірки: ?bottle-debug=1 — у куті блоку видно якість, час завантаження і FPS
@@ -80,7 +118,9 @@ export function Bottle3D({ fallback, label }: { fallback: ReactNode; label: stri
           quality: tier,
           labelSrc,
           reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-          allowDrag: window.matchMedia("(pointer: fine)").matches,
+          steady,
+          floating,
+          allowDrag: true, // мишею і пальцем (горизонтальний свайп)
           onReady: () => {
             setReady(true);
             info["3D готове"] = `${Math.round(performance.now() - t0)} мс`;
@@ -107,7 +147,7 @@ export function Bottle3D({ fallback, label }: { fallback: ReactNode; label: stri
       cancelled = true;
       api?.dispose();
     };
-  }, []);
+  }, [media, steady, go, floating]);
 
   return (
     <div ref={host} role="img" aria-label={label} className="absolute inset-0">

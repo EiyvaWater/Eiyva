@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { getDictionary } from "@/i18n/dictionary";
 import { localizePath, routes } from "@/lib/routes";
 import { seoMetadata } from "@/lib/seo";
 import { format } from "@/i18n/config";
-import { formatMoney } from "@/lib/format";
 import { getProductBySku, getSameDayRule } from "@/lib/catalog";
 import { deliveryTexts } from "@/lib/delivery-text";
-import { RevealOnScroll } from "@/components/home/dive";
+import { MotionLayer } from "@/components/motion/motion-layer";
 import { ProductSpotlight } from "@/components/home/product-spotlight";
-import { CtaPanel, FaqSection, LandingHero, StepsSection, WhySection } from "@/components/landing/landing";
-import { LandingDive } from "@/components/landing/landing-dive";
+import { CompositionSection, HowSection } from "@/components/blue/blue-home";
+import { HeroDive } from "@/components/blue/hero-dive";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale, t } = await getDictionary();
@@ -20,16 +20,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * Головна у стилі макета маркетолога (гілка design/marketing-style):
- * перший екран → чому Eiyva → як замовити → замовлення → питання → заклик.
- * Попередня головна («занурення» з айсбергом) лишилася в гілці main.
+ * Головна (гілка design/motion-v2-build), дизайн «BLUEPRINT / From the depth» (src/styles/blue.css):
+ * перший екран HeroDive (фільм за прокруткою: бутель над морем → сплеск → під воду; день/ніч за темою)
+ * → «глибина»: замовлення → як це працює → склад → футер-«дно». Один H1; весь текст — серверний HTML.
  */
-/**
- * ПРОБА: «занурення» під першим екраном (вода, глибина, підводні блоки зі старої головної).
- * false — повернути головну як була до проби (блок «Чому Eiyva» замість занурення).
- */
-const HOME_DIVE = false;
-
 export default async function HomePage() {
   const { locale, t } = await getDictionary();
   const [featured, sameDay] = await Promise.all([getProductBySku("EIYVA-19"), getSameDayRule()]);
@@ -39,43 +33,60 @@ export default async function HomePage() {
 
   return (
     <>
-      <LandingHero
-        t={L}
-        price={featured ? formatMoney(featured.priceKop, locale) : ""}
-        bottleLabel={t.product.imageAlt}
+      <HeroDive
+        m={t.motionHome}
+        spec={L.specs[0]}
+        deliveryLabel={t.nav.delivery}
+        soonest={delivery.soonest}
         orderHref="#order"
-        catalogHref={to(routes.catalog)}
-        tight={HOME_DIVE}
+        ctaLabel={L.ctaOrder}
       />
+      {/* далі — «глибина»: та сама вода, що й у кінці фільму, темніє до «дна» (футера) */}
+      <div className="bx-deep bx-chrome-vars">
+        {featured ? (
+          <div className="bx-order">
+            <ProductSpotlight
+              t={{
+                ...t.product,
+                deliveryLines: t.product.deliveryLines.map((line) => format(line, delivery)),
+              }}
+              locale={locale}
+              product={featured}
+              checkoutHref={to(routes.checkout)}
+              viewCartLabel={t.cart.viewCart}
+              inCartLabel={t.catalog.inCart}
+              exchangeLabels={t.catalog}
+              kicker={L.orderKicker}
+              art={
+                <figure className="bx-glass bx-order-art">
+                  {/* справжній бутель — кінцевий кадр фільму (день / ніч за темою) */}
+                  <Image
+                    sizes="(min-width: 768px) 45vw, 90vw"
+                    src="/media/hero/v3/day/film-mobile/0361.webp"
+                    alt={t.product.imageAlt}
+                    className="bx-order-art--day"
+                    width={720}
+                    height={1280}
+                  />
+                  <Image
+                    sizes="(min-width: 768px) 45vw, 90vw"
+                    src="/media/hero/v3/night/film-mobile/0361.webp"
+                    alt=""
+                    aria-hidden="true"
+                    className="bx-order-art--night"
+                    width={720}
+                    height={1280}
+                  />
+                </figure>
+              }
+            />
+          </div>
+        ) : null}
+        <HowSection m={t.motionHome} l={L} orderHref="#order" />
+        <CompositionSection m={t.motionHome} q={t.quality} docsHref={to(routes.about)} />
+      </div>
 
-      {HOME_DIVE ? (
-        <LandingDive t={t} documentsHref={`${to(routes.about)}#documents`} />
-      ) : (
-        <>
-          <WhySection t={L} />
-          <StepsSection t={L} orderHref="#order" />
-        </>
-      )}
-
-
-      {featured ? (
-        <ProductSpotlight
-          t={{ ...t.product, deliveryLines: t.product.deliveryLines.map((line) => format(line, delivery)) }}
-          locale={locale}
-          product={featured}
-          checkoutHref={to(routes.checkout)}
-          viewCartLabel={t.cart.viewCart}
-          inCartLabel={t.catalog.inCart}
-          exchangeLabels={t.catalog}
-          // у варіанті з зануренням — без підпису: тоді над блоком замовлення є «підйом» із глибини
-          kicker={HOME_DIVE ? undefined : L.orderKicker}
-        />
-      ) : null}
-
-
-      <FaqSection t={L} soonest={delivery.soonest} />
-      <CtaPanel t={L} href={to(routes.catalog)} />
-      <RevealOnScroll />
+      <MotionLayer />
     </>
   );
 }

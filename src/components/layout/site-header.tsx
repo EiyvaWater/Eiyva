@@ -2,7 +2,6 @@ import Link from "next/link";
 import { getDictionary } from "@/i18n/dictionary";
 import { localizePath, routes } from "@/lib/routes";
 import { site } from "@/lib/site";
-import { ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { LanguageSwitcher } from "./language-switcher";
 import { Logo } from "./logo";
@@ -32,30 +31,23 @@ export async function SiteHeader() {
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line/60 bg-page/80 pt-[env(safe-area-inset-top)] backdrop-blur-md">
-      <div className="container-page flex h-14 items-center gap-2 lg:h-[72px]">
-        <Logo href={to(routes.home)} name={t.brand.name} label={t.brand.homeLabel} />
+    // Дизайн «BLUEPRINT»: шапка — плаваюча панель із 4 скляних «бульбашок» (логотип · меню · сервісні кнопки ·
+    // замовлення), без суцільної смуги на всю ширину. Стилі — src/styles/blue.css (.bxh-*).
+    <header className="bxh bx-chrome-vars">
+      <div className="container-page bxh-row">
+        <div className="bxh-bubble bxh-logo">
+          <Logo href={to(routes.home)} name={t.brand.name} label={t.brand.homeLabel} />
+        </div>
 
-        <nav aria-label={t.nav.primaryLabel} className="ml-8 hidden items-center gap-1 lg:flex">
-          {primary.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="inline-flex h-10 items-center rounded-full px-3.5 text-[0.9375rem] font-medium whitespace-nowrap text-fg-muted transition-colors hover:bg-fg/5 hover:text-fg"
-            >
+        <nav aria-label={t.nav.primaryLabel} className="bxh-bubble bxh-nav">
+          {primary.slice(0, 4).map((item) => (
+            <Link key={item.href} href={item.href} className="bx-nav-link">
               {item.label}
             </Link>
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-1 lg:gap-2">
-          <a
-            href={site.phone.href}
-            className="hidden h-10 items-center rounded-full px-3 text-[0.9375rem] font-medium whitespace-nowrap tabular 2xl:inline-flex"
-          >
-            {site.phone.display}
-          </a>
-          {/* Обгортки з hidden: класи display самого компонента не конфліктують із брейкпоінтами */}
+        <div className="bxh-bubble bxh-util">
           <div className="hidden lg:block">
             <LanguageSwitcher current={locale} labels={t.languages} groupLabel={t.header.language} />
           </div>
@@ -63,7 +55,7 @@ export async function SiteHeader() {
           <Link
             href={to(routes.account)}
             aria-label={t.nav.account}
-            className="inline-flex size-11 items-center justify-center rounded-full transition-colors hover:bg-fg/5"
+            className="hidden size-11 items-center justify-center rounded-full transition-colors hover:bg-fg/10 sm:inline-flex"
           >
             <Icon name="user" />
           </Link>
@@ -83,9 +75,7 @@ export async function SiteHeader() {
               productBase: to(routes.catalog),
             }}
           />
-          <div className="ml-1 hidden lg:block">
-            <ButtonLink href={orderHref}>{t.header.order}</ButtonLink>
-          </div>
+
           <MobileMenu
             locale={locale}
             primary={primary}
@@ -104,6 +94,10 @@ export async function SiteHeader() {
             }}
           />
         </div>
+
+        <a href={orderHref} data-magnet="" className="bxh-cta bx-btn bx-btn--glow">
+          {t.header.order}
+        </a>
       </div>
     </header>
   );

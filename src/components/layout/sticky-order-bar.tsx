@@ -9,6 +9,7 @@ import { format, type Locale } from "@/i18n/config";
 import { formatMoney } from "@/lib/format";
 import { Icon } from "@/components/ui/icon";
 import { useCart } from "@/components/cart/cart-provider";
+import { OrderLink } from "./order-link";
 
 /**
  * Липка панель «Замовити воду» + телефон (лише на телефонах).
@@ -146,9 +147,9 @@ function StickyOrderBarInner({
               label={labels.call}
               className="size-12 bg-surface text-link ring-1 ring-inset ring-line"
             />
-            <ButtonLink href={orderHref} fullWidth>
+            <OrderLink href={orderHref} fullWidth>
               {labels.order}
-            </ButtonLink>
+            </OrderLink>
           </div>
         )}
       </div>
