@@ -26,10 +26,12 @@ function pickTier(): Tier {
   }
 }
 
-/* ---------- Накладка «крізь поверхню»: знятий у Higgsfield прохід камери (піна, пузирі) ---------- */
-const PLUNGE_COUNT = 75;
-const plungeDir = (night: boolean, mobile: boolean) =>
-  `/media/ocean/plunge-${night ? "night" : "day"}-${mobile ? "mobile" : "desktop"}`;
+/* ---------- Накладка «крізь поверхню»: VFX-елемент Higgsfield на чорному (лінія води й рідкі пузирі), screen ---------- */
+const PLUNGE_COUNT = 121;
+/** Лінія води на кадрі елемента — на 19 % висоти від верху */
+const LINE_Y = 0.19;
+/** VFX-елемент: лінія води (стоїть на LINE_Y) і рідкі пузирі над нею — один для всіх екранів (cover обрізає боки) */
+const PLUNGE_DIR = "/media/ocean/line";
 
 /** Кадри вантажаться у фоні (перший → кожен 6-й → решта); draw малює найближчий готовий у полотно його розміру. */
 function plungeFrames(canvas: HTMLCanvasElement, dir: string) {
@@ -56,16 +58,30 @@ function plungeFrames(canvas: HTMLCanvasElement, dir: string) {
   };
   void Promise.all(Array.from({ length: 4 }, worker));
   return {
+    /** Плавно: два сусідні кадри змішуються за дробовою частиною — без «сходинок» при прокрутці */
     draw(t: number) {
-      const at = Math.round(Math.min(1, Math.max(0, t)) * (PLUNGE_COUNT - 1));
-      let img: HTMLImageElement | null = null;
-      for (let d = 0; d < PLUNGE_COUNT && !img; d++) img = frames[at - d] ?? frames[at + d] ?? null;
-      if (!img || !ctx) return;
-      if (canvas.width !== img.naturalWidth) {
-        canvas.width = img.naturalWidth;
-        canvas.height = img.naturalHeight;
+      const f = Math.min(1, Math.max(0, t)) * (PLUNGE_COUNT - 1);
+      const near = (at: number) => {
+        for (let d = 0; d < PLUNGE_COUNT; d++) {
+          const img = frames[at - d] ?? frames[at + d];
+          if (img) return img;
+        }
+        return null;
+      };
+      const a = near(Math.floor(f));
+      const b = frames[Math.ceil(f)];
+      if (!a || !ctx) return;
+      if (canvas.width !== a.naturalWidth) {
+        canvas.width = a.naturalWidth;
+        canvas.height = a.naturalHeight;
       }
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      ctx.globalAlpha = 1;
+      ctx.drawImage(a, 0, 0, canvas.width, canvas.height);
+      if (b && b !== a) {
+        ctx.globalAlpha = f - Math.floor(f);
+        ctx.drawImage(b, 0, 0, canvas.width, canvas.height);
+        ctx.globalAlpha = 1;
+      }
     },
     cancel() {
       cancelled = true;
@@ -138,25 +154,22 @@ export function OceanDive({ children, className }: { children: ReactNode; classN
     const io = new IntersectionObserver(([e]) => api?.setActive(e.isIntersecting), { rootMargin: "100px 0px" });
     // накладка переходу: кадри під тему й ширину екрана
     const pl = plunge.current;
-    const mobile = window.matchMedia("(max-width: 767px)").matches;
-    const isNight = () => document.documentElement.dataset.theme === "dark";
-    let plungeNight = isNight();
-    let frames = pl ? plungeFrames(pl, plungeDir(plungeNight, mobile)) : null;
-    const onCamera = (y: number) => {
+    const frames = pl ? plungeFrames(pl, PLUNGE_DIR) : null;
+    const onCamera = (y: number, waterlineY: number) => {
       if (!pl) return;
-      // камера від +0,9 до −3,2: виринає піна, пролітає хмара пузирів, вода прояснюється
-      const t = (0.9 - y) / 4.1;
-      const a = t <= 0 || t >= 1 ? 0 : Math.sin(Math.PI * Math.min(1, t * 1.12));
+      // від +0,4 до −2,2: камера торкається поверхні, лінія води з бліком іде разом зі справжньою
+      // поверхнею сцени, до неї піднімаються рідкі пузирі; далі все м'яко згасає
+      const t = (0.4 - y) / 2.6;
+      const a = t <= 0 || t >= 1 ? 0 : Math.min(1, t * 6, (1 - t) * 3);
       pl.style.opacity = a.toFixed(3);
-      if (a > 0.01) frames?.draw(0.18 + t * 0.82);
+      if (a > 0.01) {
+        frames?.draw(0.12 + t * 0.72);
+        pl.style.transform = `translate3d(0, ${((waterlineY - LINE_Y) * 100).toFixed(2)}%, 0)`;
+      }
     };
+
     const mo = new MutationObserver(() => {
       api?.setTheme(readPalette());
-      if (pl && isNight() !== plungeNight) {
-        plungeNight = isNight();
-        frames?.cancel();
-        frames = plungeFrames(pl, plungeDir(plungeNight, mobile));
-      }
     });
 
     import("./ocean-scene")

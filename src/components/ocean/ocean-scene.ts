@@ -74,13 +74,13 @@ export type OceanOptions = {
   palette: OceanPalette;
   reducedMotion: boolean;
   onReady: () => void;
-  /** висота камери щокадру (y < 0 — під водою): для накладки «крізь поверхню» в DOM */
-  onCamera?: (y: number) => void;
+  /** висота камери щокадру (y < 0 — під водою) і де на екрані лінія поверхні води (частка висоти від верху) */
+  onCamera?: (y: number, waterlineY: number) => void;
 };
 
 /** Плити й текстури Higgsfield (public/media/ocean): небо, товща води, лід. День/ніч — за темою. */
 const MEDIA = {
-  sky: { day: "/media/ocean/sky-day.webp", night: "/media/ocean/sky-night.webp" },
+  sky: { day: "/media/ocean/sky-day.webp" },
   under: { day: "/media/ocean/under-day.webp", night: "/media/ocean/under-night.webp" },
   iceAbove: "/media/ocean/ice-above.webp",
   iceUnder: "/media/ocean/ice-under.webp",
@@ -333,9 +333,30 @@ const SKY_FRAG = /* glsl */ `
   uniform sampler2D uUnderMap;
   uniform float uHasUnder;
   uniform float uDepth;
+  uniform float uTime;
   varying vec3 vDir;
   // плита на «циліндрі» перед камерою; за межами кадру — дзеркальний повтор (без шва)
   float mirrorU(float u) { return 1.0 - abs(mod(u, 2.0) - 1.0); }
+  float starHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+  // нічні зорі: рідкі, дрібні, чіткі (процедурно — різкі на будь-якому екрані), ледь мерехтять
+  vec3 stars(vec3 d) {
+    vec3 acc = vec3(0.0);
+    for (int L = 0; L < 2; L++) {
+      float sc = L == 0 ? 260.0 : 520.0;
+      vec3 sp = d * sc;
+      vec3 cell = floor(sp);
+      float h = starHash(cell + float(L) * 17.0);
+      float thr = L == 0 ? 0.9985 : 0.9972;
+      if (h > thr) {
+        vec3 c = cell + 0.5 + (vec3(starHash(cell + 1.3), starHash(cell + 2.7), starHash(cell + 4.1)) - 0.5) * 0.6;
+        float r = length(sp - c);
+        float b = pow((h - thr) / (1.0 - thr), 1.6) * (L == 0 ? 1.6 : 0.8);
+        float tw = 0.85 + 0.15 * sin(uTime * (1.0 + 2.0 * starHash(cell + 9.0)) + h * 50.0);
+        acc += vec3(0.86, 0.92, 1.0) * b * tw * exp(-r * r * 9.0);
+      }
+    }
+    return acc;
+  }
   void main() {
     float az = atan(vDir.x, -vDir.z);
     // камера під водою: усе, що не за поверхнею (погляд униз/вбік), — колір товщі води
@@ -343,9 +364,14 @@ const SKY_FRAG = /* glsl */ `
     vec3 col = mix(uHorizon, uTop, pow(t, 0.7));
     col += vec3(1.0, 0.98, 0.92) * pow(max(dot(normalize(vDir), uSunDir), 0.0), 64.0) * uGlow;
     // м'яке сяйво над горизонтом
-    col += uHorizon * 0.25 * exp(-abs(vDir.y) * 18.0);
+    col += uHorizon * 0.25 * exp(-abs(vDir.y) * 18.0) * (1.0 - 0.75 * uNight);
     // ніч: небо темне, лише вузька холодна смуга над самим горизонтом — відділяє небо від води
-    col += vec3(0.16, 0.27, 0.45) * 0.45 * exp(-max(vDir.y, 0.0) * 38.0) * step(0.0, vDir.y) * uNight;
+    col += vec3(0.16, 0.27, 0.45) * 0.1 * exp(-max(vDir.y, 0.0) * 60.0) * step(0.0, vDir.y) * uNight;
+    // ніч: майже чорне небо й рідкі дрібні зорі (без плити)
+    if (uNight > 0.5) {
+      col = mix(col, vec3(0.0), smoothstep(0.02, 0.35, vDir.y));
+      col += stars(normalize(vDir)) * smoothstep(0.03, 0.18, vDir.y);
+    }
     // небо Higgsfield: горизонт плити = нижній край; біля самого горизонту — градієнт (зливається з туманом)
     if (uHasSky > 0.5 && vDir.y > -0.02) {
       vec2 suv = vec2(mirrorU(0.5 + az / 2.6), clamp(vDir.y / 0.5, 0.0, 1.0));
@@ -508,6 +534,7 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
       uUnderMap: { value: null as Texture | null },
       uHasUnder: { value: 0 },
       uDepth: { value: 0 },
+      uTime: { value: 0 },
     },
   });
   const sky = new Mesh(new SphereGeometry(200, 32, 16), skyMat);
@@ -530,7 +557,7 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
 
   // плити й текстури Higgsfield: вантажаться у фоні, сцена працює й без них (градієнти)
   const texLoader = new TextureLoader();
-  const plates: Partial<Record<"skyDay" | "skyNight" | "underDay" | "underNight", Texture>> = {};
+  const plates: Partial<Record<"skyDay" | "underDay" | "underNight", Texture>> = {};
   const loadTex = (src: string, onLoad: (t: Texture) => void, repeat = false) =>
     texLoader.load(src, (t) => {
       if (disposed) return t.dispose();
@@ -543,7 +570,7 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
     });
   let nightNow = false;
   function applyPlates() {
-    const sk = nightNow ? plates.skyNight : plates.skyDay;
+    const sk = nightNow ? undefined : plates.skyDay; // ніч — процедурне чорне небо із зорями
     const un = nightNow ? plates.underNight : plates.underDay;
     skyMat.uniforms.uSkyMap.value = sk ?? null;
     skyMat.uniforms.uHasSky.value = sk ? 1 : 0;
@@ -552,7 +579,6 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
     waterUniforms.uPlate.value = un ? 1 : 0;
   }
   loadTex(MEDIA.sky.day, (t) => (plates.skyDay = t));
-  loadTex(MEDIA.sky.night, (t) => (plates.skyNight = t));
   loadTex(MEDIA.under.day, (t) => (plates.underDay = t));
   loadTex(MEDIA.under.night, (t) => (plates.underNight = t));
   let iceTexLeft = 2;
@@ -933,6 +959,7 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
 
   const tmpColor = new Color();
   const look = new Vector3();
+  const hzV = new Vector3();
   let t0 = performance.now();
   let time = 0;
 
@@ -989,6 +1016,7 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
     waterUniforms.uFogColor.value.copy(fog.color);
     waterUniforms.uFogDensity.value = fog.density;
     waterUniforms.uTime.value = time;
+    skyMat.uniforms.uTime.value = time;
     iceUniforms.uTime.value = time;
     iceUniforms.uFogC.value.copy(fog.color);
     iceUniforms.uFogD.value = fog.density;
@@ -1003,7 +1031,11 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
     dustUniforms.uTime.value = time;
     dustUniforms.uOpacity.value = under ? 0.45 : 0;
 
-    opts.onCamera?.(camera.position.y);
+    if (opts.onCamera) {
+      // лінія поверхні там, де її бачить око, — ватерлінія айсберга (центр моделі на площині води)
+      hzV.set(iceGroup.position.x, 0, iceGroup.position.z).project(camera);
+      opts.onCamera(camera.position.y, (1 - hzV.y) / 2);
+    }
     render();
   }
 
