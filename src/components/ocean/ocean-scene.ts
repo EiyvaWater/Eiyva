@@ -37,6 +37,7 @@ import {
   SRGBColorSpace,
   Texture,
   TextureLoader,
+  Vector2,
   Vector3,
   WebGLRenderer,
   type WebGLProgramParametersWithUniforms,
@@ -76,7 +77,60 @@ export type OceanOptions = {
   onReady: () => void;
   /** висота камери щокадру (y < 0 — під водою) і де на екрані лінія поверхні води (частка висоти від верху) */
   onCamera?: (y: number, waterlineY: number) => void;
+  /** Варіант «жива фотографія»: замість 3D-моделі — кадр Higgsfield із картою глибини (паралакс) */
+  icePhoto?: boolean;
 };
+
+/** «Жива фотографія» айсберга: кадр із прозорим тлом, карта глибини, де на кадрі лінія води (частка висоти від верху) */
+const ICE_PHOTO = { map: "/media/ocean/ice-photo.webp", depth: "/media/ocean/ice-photo-depth.webp", waterline: 0.415 };
+
+const PHOTO_VERT = /* glsl */ `
+  varying vec2 vUv;
+  varying vec3 vWorld;
+  void main() {
+    vUv = uv;
+    vec4 w = modelMatrix * vec4(position, 1.0);
+    vWorld = w.xyz;
+    gl_Position = projectionMatrix * viewMatrix * w;
+  }
+`;
+const PHOTO_FRAG = /* glsl */ `
+  uniform sampler2D uMap;
+  uniform sampler2D uDepth;
+  uniform vec2 uOff;
+  uniform vec3 uUnderTint;
+  uniform vec3 uFogC;
+  uniform float uFogD;
+  uniform float uNight;
+  uniform float uTime;
+  uniform float uReveal;
+  varying vec2 vUv;
+  varying vec3 vWorld;
+  void main() {
+    // паралакс за картою глибини (кілька кроків — ближчі частини зсуваються сильніше, далекі менше)
+    vec2 uv = vUv;
+    for (int i = 0; i < 4; i++) {
+      float d = texture2D(uDepth, uv).r;
+      uv = vUv - uOff * (d - 0.45);
+    }
+    vec4 c = texture2D(uMap, uv);
+    if (c.a < 0.03) discard;
+    vec3 col = c.rgb;
+    float under = smoothstep(0.05, -0.35, vWorld.y);
+    // під водою: бірюзово-синій тон товщі, легка каустика зверху, глибше — тоне в колір води
+    vec3 tinted = col * uUnderTint * 1.35;
+    vec2 cq = vec2(vWorld.x * 1.3 + vWorld.z, vWorld.y * 1.6);
+    float cs = sin(cq.x * 2.1 + sin(cq.y * 1.7 + uTime * 0.9)) * sin(cq.y * 2.4 + sin(cq.x * 1.3 - uTime * 0.7));
+    tinted += vec3(0.5, 0.8, 1.0) * pow(max(cs, 0.0), 5.0) * (1.0 - smoothstep(-0.2, -3.0, vWorld.y)) * 0.18;
+    col = mix(col, tinted, under);
+    // ніч: холодне тьмяне світло
+    col = mix(col, col * vec3(0.42, 0.52, 0.75), uNight * (1.0 - under * 0.4));
+    float fd = length(cameraPosition - vWorld) * uFogD;
+    col = mix(col, uFogC, (1.0 - exp(-fd * fd)) * mix(0.8, 0.35, under));
+    gl_FragColor = vec4(col, c.a * uReveal);
+    #include <colorspace_fragment>
+  }
+`;
 
 /** Плити й текстури Higgsfield (public/media/ocean): небо, товща води, лід. День/ніч — за темою. */
 const MEDIA = {
@@ -475,7 +529,7 @@ type SceneInstance = ReturnType<typeof createScene>;
 let instance: SceneInstance | null = null;
 
 export function mountOceanScene(host: HTMLElement, opts: OceanOptions) {
-  if (instance && instance.quality === opts.quality) instance.attach(host, opts);
+  if (instance && instance.quality === opts.quality && instance.icePhoto === !!opts.icePhoto) instance.attach(host, opts);
   else {
     instance?.destroy();
     instance = createScene(host, opts);
@@ -738,6 +792,51 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
   iceGroup.rotation.y = 0.5;
   scene.add(iceGroup);
   let iceReady = false;
+
+  // ---------- варіант «жива фотографія» ----------
+  const photoMode = !!opts.icePhoto;
+  const photoU = {
+    uMap: { value: null as Texture | null },
+    uDepth: { value: null as Texture | null },
+    uOff: { value: new Vector2() },
+    uUnderTint: { value: C.iceUnder },
+    uFogC: { value: new Color() },
+    uFogD: { value: 0 },
+    uNight: nightU,
+    uTime: { value: 0 },
+    uReveal: { value: 0 },
+  };
+  const PHOTO_H = 10.5; // висота кадру у світових одиницях (айсберг на кадрі ≈ розмір 3D-моделі)
+  const photo = new Mesh(
+    new PlaneGeometry(1, 1),
+    new ShaderMaterial({ vertexShader: PHOTO_VERT, fragmentShader: PHOTO_FRAG, uniforms: photoU, transparent: true, depthWrite: true }),
+  );
+  photo.renderOrder = 1; // до води: поверхня ляже зверху на підводну частину
+  photo.visible = false;
+  scene.add(photo);
+  if (photoMode) {
+    let left = 2;
+    const done = () => {
+      if (--left > 0) return;
+      const img = photoU.uMap.value?.image as { width: number; height: number } | undefined;
+      const aspect = img ? img.width / img.height : 0.75;
+      photo.scale.set(PHOTO_H * aspect, PHOTO_H, 1);
+      photo.visible = true;
+      iceReady = true;
+    };
+    texLoader.load(ICE_PHOTO.map, (t) => {
+      if (disposed) return t.dispose();
+      t.colorSpace = SRGBColorSpace;
+      t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      photoU.uMap.value = t;
+      done();
+    });
+    texLoader.load(ICE_PHOTO.depth, (t) => {
+      if (disposed) return t.dispose();
+      photoU.uDepth.value = t;
+      done();
+    });
+  }
   let iceSet = false;
   let disposed = false;
   function setIceGeometry(geo: BufferGeometry) {
@@ -761,7 +860,7 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
     iceberg.geometry = geo;
     // шейдер льоду й normal map готуються у фоні (паралельна компіляція), а не в кадрі прокрутки —
     // інакше перша поява айсберга давала «підвисання» при швидкому скролі одразу після завантаження
-    iceberg.visible = true;
+    iceberg.visible = !photoMode;
     const compiling = renderer.compileAsync(scene, camera);
     iceberg.visible = false;
     if (iceMat.normalMap) renderer.initTexture(iceMat.normalMap);
@@ -769,8 +868,8 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
       .catch(() => undefined)
       .then(() => {
         if (disposed) return;
-        iceberg.visible = true;
-        iceReady = true;
+        iceberg.visible = !photoMode;
+        if (!photoMode) iceReady = true;
         render();
       });
   }
@@ -986,6 +1085,20 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
     iceGroup.position.y = Math.sin(time * 0.45) * 0.06 - (1 - rise) * 2.4;
     iceGroup.rotation.y = 0.5 + Math.sin(time * 0.12) * 0.06;
     iceGroup.rotation.z = Math.sin(time * 0.3) * 0.012;
+    if (photoMode && photo.visible) {
+      const sc = narrow ? NARROW_SCALE : 1;
+      photo.scale.set((photo.scale.x / photo.scale.y) * PHOTO_H * sc, PHOTO_H * sc, 1);
+      // кадр стоїть там, де модель: лінія води на кадрі — на площині води; завжди «лицем» до камери по горизонталі
+      photo.position.set(iceGroup.position.x + 0.6, iceGroup.position.y + (ICE_PHOTO.waterline - 0.5) * PHOTO_H * sc, -0.5);
+      photo.rotation.set(0, Math.atan2(camera.position.x - photo.position.x, camera.position.z - photo.position.z), Math.sin(time * 0.3) * 0.01);
+      // паралакс: курсор + кут, під яким камера дивиться (згори / з-під води)
+      const pitch = MathUtils.clamp((camera.position.y - photo.position.y) / 14, -1, 1);
+      photoU.uOff.value.set(pointer.x * 0.035, -pitch * 0.05 - pointer.y * 0.015);
+      photoU.uTime.value = time;
+      photoU.uReveal.value = rise;
+      photoU.uFogC.value.copy(fog.color);
+      photoU.uFogD.value = fog.density;
+    }
 
     const under = camera.position.y < 0;
     const underK = Math.round(MathUtils.smoothstep(-camera.position.y, 0, 1.5) * 100) / 100;
@@ -1095,6 +1208,7 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
 
   return {
     quality: opts.quality,
+    icePhoto: !!opts.icePhoto,
     api,
     attach(newHost: HTMLElement, newOpts: OceanOptions) {
       host = newHost;
