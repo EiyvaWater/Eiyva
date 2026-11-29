@@ -955,6 +955,157 @@
   }
 }
 
+/* ---------- 6b. Жива 3D-сцена першого екрана (data-mode="live"): полотно, перехід, сітка, HUD ---------- */
+@layer components {
+  @layer blue {
+    .hd-live,
+    .hd-plunge,
+    .hd-grid,
+    .hd-hud {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .hd-live {
+      opacity: 0;
+      transition: opacity 0.8s var(--bx-ease);
+    }
+    .hd[data-mode="live"][data-ready] .hd-live {
+      opacity: 1;
+    }
+    .hd[data-mode="live"][data-ready] .hd-posters {
+      visibility: hidden;
+    }
+    /* знятий прохід крізь поверхню: світле (піна, пузирі) додається до 3D */
+    .hd-plunge {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      mix-blend-mode: screen;
+    }
+    .hd:not([data-mode="live"]) .hd-plunge,
+    .hd:not([data-mode="live"]) .hd-grid,
+    .hd:not([data-mode="live"]) .hd-hud {
+      display: none;
+    }
+    /* сітка точок, як «креслення» поверх сцени */
+    .hd-grid {
+      background-image: radial-gradient(circle, rgb(230 250 255 / 0.32) 1px, transparent 1.5px);
+      background-size: 120px 120px;
+      background-position: center;
+      -webkit-mask-image: radial-gradient(120% 90% at 50% 50%, #000 40%, transparent 100%);
+      mask-image: radial-gradient(120% 90% at 50% 50%, #000 40%, transparent 100%);
+      opacity: 0.5;
+    }
+    /* HUD: точка на бутлі, лінія-виноска, моно-підпис */
+    .hd-hud {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      color: #f2fdff;
+      text-shadow: 0 1px 12px rgb(0 30 50 / 0.45);
+    }
+    .hd-hud-pt {
+      position: absolute;
+      top: 0;
+      left: 0;
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+    .hd-hud-pt i {
+      position: absolute;
+      top: -5px;
+      left: -5px;
+      width: 10px;
+      height: 10px;
+      border: 1px solid currentColor;
+      border-radius: 50%;
+    }
+    .hd-hud-pt i::after {
+      content: "";
+      position: absolute;
+      inset: 3px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .hd-hud-ln {
+      position: absolute;
+      top: 0;
+      left: 6px;
+      width: clamp(60px, 8vw, 120px);
+      height: 1px;
+      background: linear-gradient(90deg, currentColor, rgb(242 253 255 / 0.5));
+      transform: rotate(-28deg);
+      transform-origin: left center;
+    }
+    .hd-hud-txt {
+      position: absolute;
+      bottom: calc(clamp(60px, 8vw, 120px) * 0.47 + 4px);
+      left: calc(clamp(60px, 8vw, 120px) * 0.88 + 6px);
+      display: grid;
+      gap: 2px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid rgb(242 253 255 / 0.6);
+      font-size: 11px;
+      line-height: 1.3;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .hd-hud-code {
+      opacity: 0.6;
+    }
+    .hd-hud-val {
+      font-size: 15px;
+      letter-spacing: 0.02em;
+    }
+    .hd-hud-pt[data-side="l"] .hd-hud-ln {
+      left: auto;
+      right: 6px;
+      transform: rotate(28deg);
+      transform-origin: right center;
+    }
+    .hd-hud-pt[data-side="l"] .hd-hud-txt {
+      left: auto;
+      right: calc(clamp(60px, 8vw, 120px) * 0.88 + 6px);
+      text-align: right;
+    }
+    .hd-hud-pt[data-flat] .hd-hud-ln {
+      width: clamp(80px, 10vw, 150px);
+      transform: rotate(6deg);
+    }
+    .hd-hud-pt[data-flat] .hd-hud-txt {
+      bottom: auto;
+      top: calc(clamp(80px, 10vw, 150px) * 0.1 - 2px);
+      left: calc(clamp(80px, 10vw, 150px) + 12px);
+      padding-bottom: 0;
+      padding-left: 0;
+      border-bottom: 0;
+    }
+    /* у живій сцені факти несе HUD: скляні картки ховаємо, «таблетку» показуємо й на компʼютері */
+    .hd[data-mode="live"] .hd-card {
+      display: none;
+    }
+    .hd[data-mode="live"] .hd-pill {
+      display: inline-flex;
+    }
+    @media (width < 48rem) {
+      /* вузький екран: лише підпис біля кришки (решта не вміщається збоку від бутля) */
+      .hd-hud-pt:nth-child(n + 2) {
+        display: none;
+      }
+      .hd-grid {
+        background-size: 72px 72px;
+      }
+      .hd-hud-txt {
+        font-size: 10px;
+      }
+      .hd-hud-val {
+        font-size: 13px;
+      }
+    }
+  }
+}
+
 /* ---------- 7. Шапка «4 бульбашки» (SiteHeader) ---------- */
 @layer components {
   @layer blue {

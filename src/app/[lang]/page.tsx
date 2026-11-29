@@ -36,6 +36,7 @@ export default async function HomePage() {
       <HeroDive
         m={t.motionHome}
         spec={L.specs[0]}
+        specs={L.specs}
         deliveryLabel={t.nav.delivery}
         soonest={delivery.soonest}
         orderHref="#order"
