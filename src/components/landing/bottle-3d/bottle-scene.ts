@@ -434,8 +434,6 @@ export type BottleSceneOptions = {
   onFps?: (fps: number) => void;
   /** Лише для перевірки: фіксований кут повороту (рад) у статичному режимі */
   staticYaw?: number;
-  /** «Під водою»: бутель парить з нахилом, без тіні й відблиску на підлозі (новий дизайн головної) */
-  floating?: boolean;
 };
 
 export function mountBottleScene(host: HTMLElement, opts: BottleSceneOptions) {
@@ -1032,11 +1030,7 @@ export function mountBottleScene(host: HTMLElement, opts: BottleSceneOptions) {
     s.yaw = yawTarget;
     const tilt = opts.steady ? 0 : 1; // рівний бутель: без нахилу за курсором
     const tx = -pointer.y * TUNING.parallax * tilt + Math.sin(s.scroll * Math.PI) * 0.1;
-    const tz =
-      -pointer.x * TUNING.parallax * 0.6 * tilt +
-      Math.sin(s.scroll * Math.PI) * 0.22 -
-      en * 0.35 +
-      (opts.floating ? -0.36 + Math.sin(s.t * 0.4) * 0.04 : 0);
+    const tz = -pointer.x * TUNING.parallax * 0.6 * tilt + Math.sin(s.scroll * Math.PI) * 0.22 - en * 0.35;
     s.tiltX += (tx - s.tiltX) * Math.min(1, dt * 3);
     s.tiltZ += (tz - s.tiltZ) * Math.min(1, dt * 3);
 
@@ -1046,8 +1040,8 @@ export function mountBottleScene(host: HTMLElement, opts: BottleSceneOptions) {
     root.position.y = float + s.scroll * 0.9 - en * 1.1;
     root.position.z = -s.scroll * 2.5 - en * 1.6;
     root.scale.setScalar((1 - s.scroll * 0.18) * (1 - en * 0.22));
-    shadow.material.opacity = opts.floating ? 0 : (1 - s.scroll * 0.8) * (1 - en);
-    caustic.material.opacity = opts.floating ? 0 : (1 - s.scroll) * (1 - en);
+    shadow.material.opacity = (1 - s.scroll * 0.8) * (1 - en);
+    caustic.material.opacity = (1 - s.scroll) * (1 - en);
 
     // плескіт води: пружина, яку «штовхають» нахил і обертання
     if (dt > 0) {

@@ -40,8 +40,7 @@ export async function SiteFooter() {
   ];
 
   return (
-    // Дизайн «BLUEPRINT»: підвал — «дно», глибокий синій в обох темах (src/styles/blue.css)
-    <footer className="bx-footer bx-chrome-vars overflow-hidden pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-0">
+    <footer className="bg-surface-2 pb-[calc(96px+env(safe-area-inset-bottom))] text-fg-muted md:pb-0">
       <div className="container-page grid grid-cols-2 gap-x-6 gap-y-10 py-14 md:grid-cols-[1.3fr_repeat(3,1fr)] lg:py-20">
         <div className="col-span-2 md:col-span-1">
           <Logo href={to(routes.home)} name={t.brand.name} label={t.brand.homeLabel} className="text-fg" />
@@ -96,10 +95,7 @@ export async function SiteFooter() {
           </nav>
         ))}
       </div>
-      <p aria-hidden="true" className="bx-footer-word container-page -mb-[0.12em] text-center">
-        {t.brand.name}
-      </p>
-      <div className="container-page relative border-t border-line py-6 text-sm">
+      <div className="container-page border-t border-line py-6 text-sm">
         © {site.copyrightYear} {t.brand.name}
       </div>
     </footer>

@@ -14,7 +14,6 @@ import { WebVitals } from "@/components/layout/web-vitals";
 import { CartProvider } from "@/components/cart/cart-provider";
 import { getCartSnapshot, getPricingSettings } from "@/lib/catalog";
 import "../globals.css";
-import "@/styles/blue.css";
 
 const inter = Inter({
   subsets: ["latin", "cyrillic"],
@@ -59,7 +58,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
 
   return (
     // suppressHydrationWarning: атрибут data-theme ставить скрипт до гідратації React.
-    <html lang={locale} data-skin="blue" className={inter.variable} suppressHydrationWarning>
+    <html lang={locale} className={inter.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>

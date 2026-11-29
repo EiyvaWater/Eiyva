@@ -268,3 +268,4 @@
   /* океан уже розчинився у фон (.ocean::after) — тут лише відступ перед блоком замовлення */
   background: var(--page);
 }
+.oc-bottle-box { position: relative; width: 100%; max-width: 420px; aspect-ratio: 1 / 1.05; }

@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
 
 /**
  * Смужка над шапкою. Є оголошення (Контент → Оголошення в адмінці) — показуємо його;
- * немає — фірмовий слоган тонкою бірюзовою смужкою (на головній з фільмом слоган не показуємо — картинка «без меж»).
+ * немає — фірмовий слоган тонкою бірюзовою смужкою.
  */
 export async function AnnouncementBar({
   locale,
@@ -21,7 +21,7 @@ export async function AnnouncementBar({
   const a = await getAnnouncement(locale);
   if (!a)
     return tagline ? (
-      <div className="bx-tagline hidden bg-primary pt-[env(safe-area-inset-top)] text-center text-on-primary sm:block">
+      <div className="hidden bg-primary pt-[env(safe-area-inset-top)] text-center text-on-primary sm:block">
         <p className="container-page py-2.5 text-[0.6875rem] font-semibold tracking-[0.08em] uppercase sm:text-xs">
           {tagline}
         </p>

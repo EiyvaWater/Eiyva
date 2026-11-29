@@ -22,7 +22,6 @@ export function ProductSpotlight({
   exchangeLabels,
   kicker,
   bottle3d = false,
-  art,
 }: {
   t: Messages["product"];
   locale: Locale;
@@ -36,8 +35,6 @@ export function ProductSpotlight({
   kicker?: string;
   /** Замість малюнка — живий 3D-бутель (вантажиться заздалегідь, поки людина гортає сторінку) */
   bottle3d?: boolean;
-  /** Своє зображення замість малюнка (головна: справжній бутель — кінцевий кадр фільму) */
-  art?: React.ReactNode;
 }) {
   const price = formatMoney(product.priceKop, locale);
 
@@ -67,30 +64,28 @@ export function ProductSpotlight({
             style={{ "--i": 1 } as React.CSSProperties}
             className="mt-10 grid gap-8 md:grid-cols-2 md:items-center lg:gap-16"
           >
-            {art ?? (
-              <div className="flex items-center justify-center rounded-block bg-gradient-to-b from-surface to-surface-2 px-6 py-8 lg:py-16">
-                {bottle3d ? (
-                  <div className="oc-bottle-box">
-                    <Bottle3D
-                      lazy
-                      label={t.imageAlt}
-                      fallback={
-                        <Image
-                          src="/images/bottle/eiyva-bottle-hero.v2.webp"
-                          alt=""
-                          width={1034}
-                          height={1080}
-                          sizes="(min-width: 768px) 420px, 90vw"
-                          className="absolute top-0 left-1/2 h-full w-auto max-w-none -translate-x-1/2"
-                        />
-                      }
-                    />
-                  </div>
-                ) : (
-                  <BottleArt label={t.imageAlt} className="h-auto w-[min(58%,280px)] md:w-[min(70%,300px)]" />
-                )}
-              </div>
-            )}
+            <div className="flex items-center justify-center rounded-block bg-gradient-to-b from-surface to-surface-2 px-6 py-8 lg:py-16">
+              {bottle3d ? (
+                <div className="oc-bottle-box">
+                  <Bottle3D
+                    lazy
+                    label={t.imageAlt}
+                    fallback={
+                      <Image
+                        src="/images/bottle/eiyva-bottle-hero.v2.webp"
+                        alt=""
+                        width={1034}
+                        height={1080}
+                        sizes="(min-width: 768px) 420px, 90vw"
+                        className="absolute top-0 left-1/2 h-full w-auto max-w-none -translate-x-1/2"
+                      />
+                    }
+                  />
+                </div>
+              ) : (
+                <BottleArt label={t.imageAlt} className="h-auto w-[min(58%,280px)] md:w-[min(70%,300px)]" />
+              )}
+            </div>
 
             <div>
               <h3 className="text-h3">{t.name}</h3>

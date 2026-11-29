@@ -49,7 +49,6 @@ export function Bottle3D({
   media,
   steady = false,
   lazy = false,
-  floating = false,
 }: {
   fallback: ReactNode;
   label: string;
@@ -60,8 +59,6 @@ export function Bottle3D({
   steady?: boolean;
   /** Вантажити 3D заздалегідь, але не одразу: коли до блоку лишається ~2 екрани прокрутки (блок замовлення внизу) */
   lazy?: boolean;
-  /** Парить під водою: нахил, без тіні на підлозі */
-  floating?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
@@ -119,7 +116,6 @@ export function Bottle3D({
           labelSrc,
           reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
           steady,
-          floating,
           allowDrag: true, // мишею і пальцем (горизонтальний свайп)
           onReady: () => {
             setReady(true);
@@ -147,7 +143,7 @@ export function Bottle3D({
       cancelled = true;
       api?.dispose();
     };
-  }, [media, steady, go, floating]);
+  }, [media, steady, go]);
 
   return (
     <div ref={host} role="img" aria-label={label} className="absolute inset-0">
