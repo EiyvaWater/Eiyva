@@ -166,3 +166,5 @@
 ### 2026-11-30 — «жива фотографія» айсберга — основна
 - За замовчуванням на головній — айсберг-кадр Higgsfield із картою глибини (`icePhoto` у ocean.tsx); 3D-модель — `?ice=mesh`.
 - Паралакс сильніший + повільне «дихання» без руху миші (обʼєм видно одразу).
+
+- Home iceberg photo: replaced with the new Higgsfield iceberg (grey background keyed out, edge decontaminated); depth map from silhouette distance + shading; waterline 0.395.
