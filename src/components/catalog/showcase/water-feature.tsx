@@ -1,0 +1,96 @@
+import Image from "next/image";
+import Link from "next/link";
+import type { Locale } from "@/i18n/config";
+import { format } from "@/i18n/config";
+import type { Messages } from "@/i18n/messages/uk";
+import type { Product } from "@/lib/catalog";
+import { formatMoney } from "@/lib/format";
+import { AddToCart } from "@/components/cart/add-to-cart";
+import { ExchangeChoice } from "@/components/cart/exchange-choice";
+import { Icon } from "@/components/ui/icon";
+import { Bottle3D } from "@/components/landing/bottle-3d/bottle-3d";
+import "./product-showcase.css";
+
+/**
+ * Головний товар каталогу — вода 19 л. Без картки й рамки, як і вітрина нижче: живий 3D-бутель
+ * (поки вантажиться або якщо 3D вимкнене — студійне фото того ж бутля) і поруч ціна, обмін і кнопка.
+ */
+export function WaterFeature({
+  product,
+  href,
+  locale,
+  t,
+}: {
+  product: Product;
+  href: string;
+  locale: Locale;
+  t: Messages["catalog"];
+}) {
+  const name = product.name[locale];
+  return (
+    <section id={product.category} aria-labelledby="wf-title" className="wf scroll-mt-24">
+      <div className="wf-stage">
+        <span className="wf-glow" aria-hidden="true" />
+        <div className="wf-bottle">
+          <Bottle3D
+            lazy
+            label={name}
+            fallback={
+              <Image
+                src="/images/bottle/eiyva-bottle-hero.v2.webp"
+                alt=""
+                width={1034}
+                height={1080}
+                priority
+                sizes="(min-width: 1024px) 460px, 80vw"
+                className="absolute top-0 left-1/2 h-full w-auto max-w-none -translate-x-1/2"
+              />
+            }
+          />
+        </div>
+        <span className="wf-shadow" aria-hidden="true" />
+      </div>
+
+      <div className="wf-info">
+        <p className="wf-kicker">
+          <Icon name="drop" className="size-3.5" strokeWidth={2} />
+          {t.featuredBadge}
+        </p>
+        <h2 id="wf-title" className="wf-name">
+          <Link href={href}>{name}</Link>
+        </h2>
+        <p className="wf-desc">{product.description[locale]}</p>
+        <ul className="wf-points">
+          {t.featuredPoints.map((point) => (
+            <li key={point}>
+              <Icon name="check" className="size-4 shrink-0" strokeWidth={2} />
+              {point}
+            </li>
+          ))}
+        </ul>
+        <p className="wf-price" data-placeholder="">
+          <strong>{formatMoney(product.priceKop, locale)}</strong>
+          <span>{format(t.perUnit, { unit: product.unit[locale] })}</span>
+        </p>
+        {product.depositKop > 0 ? (
+          <ExchangeChoice sku={product.sku} depositKop={product.depositKop} locale={locale} labels={t} className="mt-4" />
+        ) : null}
+        <div className="wf-buy">
+          <AddToCart
+            sku={product.sku}
+            name={name}
+            labels={{
+              add: t.add,
+              addAria: t.addAria,
+              quantity: t.quantity,
+              decrease: t.decrease,
+              increase: t.increase,
+            }}
+            block
+            size="lg"
+          />
+        </div>
+      </div>
+    </section>
+  );
+}

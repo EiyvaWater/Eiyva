@@ -10,6 +10,10 @@ import { seoMetadata } from "@/lib/seo";
 import { Icon } from "@/components/ui/icon";
 import { ExchangeCard, FeaturedProductCard, ProductCard } from "@/components/catalog/product-card";
 import { CatalogScrollMemory } from "@/components/catalog/catalog-scroll";
+import { ProductShowcase, type ShowcaseItem } from "@/components/catalog/showcase/product-showcase";
+import { SHOWCASE } from "@/components/catalog/showcase/showcase-media";
+import { WaterFeature } from "@/components/catalog/showcase/water-feature";
+import { VARIANT_GROUPS } from "@/lib/catalog/variants";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale, t } = await getDictionary();
@@ -32,6 +36,35 @@ export default async function CatalogPage() {
   const productHref = (slug: string) => localizePath(locale, `${routes.catalog}/${slug}`);
   const variantNames = Object.fromEntries(products.map((p) => [p.sku, p.name[locale]]));
 
+  // вітрина: усі товари зі студійним фото (варіанти кольору — одним товаром із перемикачем)
+  const categoryName = Object.fromEntries(categories.map((c) => [c.slug, c.name[locale]]));
+  // вода 19 л — окремо, головним товаром над вітриною; у вітрині — помпи й кулери
+  const water = products.find((p) => p.category === "voda-19" && !isSecondaryVariant(p.sku));
+  const showcase: ShowcaseItem[] = products
+    .filter((p) => SHOWCASE[p.sku] && !isSecondaryVariant(p.sku) && p.category !== "voda-19")
+    .map((p) => {
+      const media = SHOWCASE[p.sku];
+      const group = VARIANT_GROUPS.find((g) => g.options[0].sku === p.sku);
+      return {
+        sku: p.sku,
+        href: productHref(p.slug),
+        name: group ? group.name[locale] : p.name[locale],
+        category: categoryName[p.category] ?? "",
+        short: p.short[locale],
+        price: formatMoney(p.priceKop, locale),
+        unit: format(t.catalog.perUnit, { unit: p.unit[locale] }),
+        note:
+          p.depositKop > 0
+            ? format(t.catalog.depositNote, { amount: formatMoney(p.depositKop, locale) })
+            : undefined,
+        specs: p.specs.slice(0, 4).map((x) => ({ label: x.label[locale], value: x.value[locale] })),
+        ...media,
+        variants: group?.options
+          .filter((o) => SHOWCASE[o.sku])
+          .map((o) => ({ sku: o.sku, label: o.label[locale], swatch: o.swatch, ...SHOWCASE[o.sku] })),
+      };
+    });
+
   return (
     <div className="container-page pt-8 pb-20 lg:pt-14 lg:pb-28">
       <CatalogScrollMemory />
@@ -41,6 +74,26 @@ export default async function CatalogPage() {
         <Icon name="truck" className="size-5 text-link" />
         {format(t.catalog.deliveryNote, { amount: formatMoney(pricingSettings.freeDeliveryFromKop, locale) })}
       </p>
+
+      {water && <WaterFeature product={water} href={productHref(water.slug)} locale={locale} t={catalogT} />}
+
+      {showcase.length > 2 && (
+        <ProductShowcase
+          items={showcase}
+          labels={{
+            ...t.catalog.showcase,
+            details: t.catalog.details,
+            color: t.catalog.color,
+            add: {
+              add: t.catalog.add,
+              addAria: t.catalog.addAria,
+              quantity: t.catalog.quantity,
+              decrease: t.catalog.decrease,
+              increase: t.catalog.increase,
+            },
+          }}
+        />
+      )}
 
       {/* Швидкий перехід до категорії */}
       <nav aria-label={t.catalog.title} className="-mx-4 mt-8 overflow-x-auto px-4 [scrollbar-width:none]">
@@ -62,6 +115,14 @@ export default async function CatalogPage() {
         // варіанти кольору — однією карткою з перемикачем
         const items = products.filter((p) => p.category === category.slug && !isSecondaryVariant(p.sku));
         if (items.length === 0) return null;
+        // вода вже показана нагорі головним товаром — тут лише пояснення обміну
+        if (water && category.slug === "voda-19" && items.length === 1) {
+          return (
+            <section key={category.slug} aria-label={category.name[locale]} className="mt-14 max-w-xl">
+              <ExchangeCard t={t.catalog} />
+            </section>
+          );
+        }
         return (
           <section
             key={category.slug}

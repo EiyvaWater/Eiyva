@@ -1,0 +1,890 @@
+/* Вітрина каталогу (ProductShowcase). Біла студія: товари на білому, тонкі лінії, багато повітря. */
+.sc {
+  --sc-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --sc-text: var(--color-fg, #151413);
+  --sc-muted: var(--color-fg-muted, #66625c);
+  --sc-line: color-mix(in srgb, var(--sc-text) 14%, transparent);
+  /* ліва межа контенту — та сама, що в container-page (1200px + поля), хоча сама секція на всю ширину */
+  --sc-pad: 20px;
+  --sc-gut: max(var(--sc-pad), calc((100vw - 1200px) / 2 + var(--sc-pad)));
+  /* на всю ширину вікна, без картки й рамки: сцена «розчиняється» в сторінці */
+  position: relative;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-top: 56px;
+  color: var(--sc-text);
+  overflow-x: clip;
+  isolation: isolate;
+}
+@media (width >= 48rem) {
+  .sc {
+    --sc-pad: 32px;
+  }
+}
+@media (width >= 64rem) {
+  .sc {
+    --sc-pad: 48px;
+    margin-top: 72px;
+  }
+}
+
+.sc-grid {
+  display: flex;
+  flex-direction: column;
+}
+@media (width >= 64rem) {
+  .sc-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) calc(380px + var(--sc-gut) - var(--sc-pad));
+    min-height: min(800px, calc(100svh - 96px));
+  }
+}
+
+.sc-left {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sc-head {
+  padding: 26px 20px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  position: relative;
+  z-index: 5;
+}
+.sc-head {
+  padding-left: var(--sc-gut);
+  padding-right: var(--sc-pad);
+}
+@media (width >= 64rem) {
+  .sc-head {
+    padding-top: 8px;
+  }
+}
+.sc-title {
+  margin: 0;
+  font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.75rem);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+}
+.sc-sub {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--sc-muted);
+  max-width: 46ch;
+}
+
+/* сцена */
+.sc-stage {
+  position: relative;
+  height: clamp(360px, 58svh, 540px);
+  /* краї сцени тануть — ряд товарів ніби продовжується за межами екрана */
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 9%, #000 91%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 9%, #000 91%, transparent 100%);
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  outline: none;
+  overflow: hidden;
+}
+@media (width >= 64rem) {
+  .sc-stage {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 460px;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 12%, #000 100%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 12%, #000 100%);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .sc-stage,
+  .sc-stage * {
+    cursor: none;
+  }
+}
+.sc-stage.is-dragging {
+  cursor: grabbing;
+}
+.sc-stage:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--sc-text);
+}
+
+.sc-body {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  transform-origin: 50% 100%;
+  will-change: transform, opacity;
+  opacity: 0;
+}
+.sc-hit {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 24px;
+}
+.sc-hit img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+  pointer-events: none;
+  display: block;
+}
+.sc-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 120%;
+  height: 9%;
+  min-height: 12px;
+  max-height: 40px;
+  transform: translate(-50%, 50%);
+  background: radial-gradient(
+    closest-side,
+    rgb(20 16 12 / 0.28),
+    rgb(20 16 12 / 0.12) 45%,
+    rgb(20 16 12 / 0.03) 75%,
+    transparent
+  );
+  filter: blur(2px);
+  pointer-events: none;
+}
+
+/* курсор «Тягни» */
+.sc-cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  z-index: 1700;
+  pointer-events: none;
+}
+.sc-cursor-in {
+  position: absolute;
+  left: -40px;
+  top: -40px;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  padding-left: 0.24em;
+  text-transform: uppercase;
+  border: 1px solid color-mix(in srgb, var(--sc-text) 28%, transparent);
+  background: color-mix(in srgb, #fff 45%, transparent);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  transform: scale(0.3);
+  transition:
+    transform 0.6s var(--sc-ease),
+    opacity 0.35s,
+    background 0.35s,
+    color 0.35s,
+    letter-spacing 0.7s var(--sc-ease);
+}
+.sc-cursor.is-on .sc-cursor-in {
+  opacity: 1;
+  transform: scale(1);
+}
+.sc-stage.is-dragging .sc-cursor-in {
+  transform: scale(0.74);
+  background: var(--sc-text);
+  color: #fff;
+  letter-spacing: 0.42em;
+}
+@media not ((hover: hover) and (pointer: fine)) {
+  .sc-cursor {
+    display: none;
+  }
+}
+
+/* тонка лінія прогресу — лише телефон */
+.sc-walk {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  width: min(140px, 38%);
+  height: 2px;
+  transform: translateX(-50%);
+  background: color-mix(in srgb, var(--sc-text) 14%, transparent);
+  z-index: 1600;
+  overflow: hidden;
+}
+.sc-walk > span {
+  position: absolute;
+  inset: 0;
+  background: var(--sc-text);
+  transform-origin: left;
+  transition: transform 1.1s var(--sc-ease);
+}
+@media (width >= 64rem) {
+  .sc-walk {
+    display: none;
+  }
+}
+
+/* лічильник «03 / 10» — лише телефон */
+.sc-pcount {
+  position: absolute;
+  top: 14%;
+  right: var(--sc-pad);
+  z-index: 1600;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--sc-muted);
+  font-variant-numeric: tabular-nums;
+}
+.sc-pcount b {
+  display: inline-block;
+  font-weight: 600;
+  color: var(--sc-text);
+  animation: sc-in 0.6s var(--sc-ease);
+}
+@media (width >= 48rem) {
+  .sc-pcount {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sc-pcount b {
+    animation: none;
+  }
+}
+
+/* кнопки під сценою */
+.sc-controls {
+  display: none;
+  align-items: center;
+  gap: 16px;
+  padding: 6px 28px 28px var(--sc-gut);
+  position: relative;
+  z-index: 5;
+}
+@media (width >= 64rem) {
+  .sc-controls {
+    display: flex;
+  }
+}
+.sc-icon {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--sc-text);
+  flex: none;
+}
+.sc-icon::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  opacity: 0;
+  transform: scale(0.55);
+  transition:
+    transform 0.7s var(--sc-ease),
+    opacity 0.4s;
+}
+.sc-icon:hover::before {
+  opacity: 0.22;
+  transform: scale(1);
+}
+.sc-icon svg {
+  transition: transform 0.5s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.sc-prev:hover svg {
+  transform: translateX(-4px);
+}
+.sc-next:hover svg {
+  transform: translateX(4px);
+}
+.sc-icon:active svg {
+  transform: scale(0.88);
+}
+.sc-icon:focus-visible {
+  outline: 2px solid var(--sc-text);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.sc-ticks {
+  flex: 1;
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+.sc-tick {
+  position: relative;
+  flex: 0 1 44px;
+  min-width: 10px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--sc-muted);
+  border: 0;
+  background: none;
+  padding: 0;
+  transition: flex-basis 0.8s cubic-bezier(0.2, 1.25, 0.3, 1);
+}
+.sc-tick[aria-current="true"] {
+  flex: 0 0 200px;
+  color: var(--sc-text);
+}
+/* «01  Назва» під активною рискою, як підпис кадру */
+.sc-tick-label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 30px;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.55;
+  transition: opacity 0.4s;
+}
+.sc-tick[aria-current="true"] .sc-tick-label {
+  opacity: 1;
+  animation: sc-name 1.1s var(--sc-ease) 0.1s backwards;
+}
+@keyframes sc-name {
+  from {
+    opacity: 0;
+    letter-spacing: 0.34em;
+  }
+}
+.sc-tick-bar {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 2px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--sc-text) 14%, transparent);
+  transition: transform 0.5s var(--sc-ease);
+}
+.sc-tick:hover .sc-tick-bar {
+  transform: scaleY(1.5);
+}
+.sc-tick-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--sc-text);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition:
+    transform 1s var(--sc-ease),
+    opacity 0.4s;
+}
+.sc-tick.is-past .sc-tick-bar::after {
+  transform: scaleX(1);
+  opacity: 0.35;
+}
+.sc-tick[aria-current="true"] .sc-tick-bar::after {
+  transform: scaleX(1);
+}
+.sc-tick.is-run .sc-tick-bar::after {
+  animation: sc-fill 5s linear forwards;
+}
+@keyframes sc-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.sc-count {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--sc-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* світлова хвиля по сцені при зміні товару */
+.sc-sweep {
+  position: absolute;
+  inset: 0;
+  z-index: 1550;
+  pointer-events: none;
+  overflow: hidden;
+  mix-blend-mode: soft-light;
+}
+.sc-sweep::before {
+  content: "";
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  width: 42%;
+  background: linear-gradient(
+    100deg,
+    transparent,
+    rgb(255 255 255 / 0.3) 42%,
+    rgb(255 255 255 / 0.65) 50%,
+    rgb(255 255 255 / 0.3) 58%,
+    transparent
+  );
+  transform: translateX(-130%) skewX(-12deg);
+  opacity: 0;
+}
+.sc-sweep.is-on::before {
+  animation: sc-sweep 1.5s cubic-bezier(0.65, 0, 0.35, 1);
+}
+@keyframes sc-sweep {
+  0% {
+    transform: translateX(-130%) skewX(-12deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(330%) skewX(-12deg);
+    opacity: 0;
+  }
+}
+
+/* панель товару */
+.sc-panel {
+  position: relative;
+  border-top: 1px solid var(--sc-line);
+}
+@media (width >= 64rem) {
+  .sc-panel {
+    border-top: 0;
+    border-left: 1px solid var(--sc-line);
+  }
+}
+.sc-panel-in {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px var(--sc-pad) 24px;
+  animation: sc-in 0.8s var(--sc-ease);
+}
+@media (width >= 64rem) {
+  .sc-panel-in {
+    height: 100%;
+    padding: 8px calc(var(--sc-gut) - var(--sc-pad) + 8px) 32px 36px;
+  }
+}
+@keyframes sc-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.sc-cat {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--sc-muted);
+}
+.sc-name {
+  margin: 0;
+  font-size: 1.375rem;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.sc-name a {
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  transition: background-size 0.7s var(--sc-ease);
+}
+.sc-name a:hover {
+  background-size: 100% 1px;
+}
+.sc-short {
+  margin: 0;
+  color: var(--sc-muted);
+  line-height: 1.5;
+}
+
+.sc-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sc-swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--sc-line);
+  background: none;
+  color: var(--sc-text);
+  font-size: 0.875rem;
+  transition:
+    border-color 0.3s,
+    transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.sc-swatch span {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.2);
+}
+.sc-swatch[aria-checked="true"] {
+  border-color: var(--sc-text);
+  box-shadow: inset 0 0 0 1px var(--sc-text);
+}
+.sc-swatch:active {
+  transform: scale(0.94);
+}
+
+.sc-specs {
+  margin: 2px 0 0;
+  display: flex;
+  flex-direction: column;
+}
+.sc-specs > div {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--sc-line);
+  font-size: 0.875rem;
+}
+.sc-specs > div:last-child {
+  border-bottom: 1px solid var(--sc-line);
+}
+.sc-specs dt {
+  color: var(--sc-muted);
+}
+.sc-specs dd {
+  margin: 0;
+}
+
+.sc-buy {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+.sc-price {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.sc-price strong {
+  font-size: 1.75rem;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.sc-price span {
+  color: var(--sc-muted);
+}
+.sc-note {
+  margin: -2px 0 2px;
+  font-size: 0.8125rem;
+  color: var(--sc-muted);
+}
+.sc-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  align-self: flex-start;
+  padding: 10px 0;
+  font-weight: 600;
+}
+.sc-more svg {
+  transition: transform 0.5s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.sc-more:hover svg {
+  transform: translateX(4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-sweep,
+  .sc-tick-label,
+  .sc-panel-in,
+  .sc-tick.is-run .sc-tick-bar::after {
+    animation: none;
+  }
+  .sc-icon::before,
+  .sc-icon svg,
+  .sc-tick,
+  .sc-tick-bar,
+  .sc-tick-bar::after,
+  .sc-cursor-in,
+  .sc-walk > span,
+  .sc-swatch {
+    transition: none;
+  }
+  .sc-sweep {
+    display: none;
+  }
+}
+
+/* ---------- телефон: «стрічка», яку гортає скрол сторінки ----------
+   Секція висока (по ~36svh на товар), усередині — липкий екран: товар у центрі, під ним коротка
+   інформація й кнопка. Скрол вниз — наступний товар піднімається знизу, попередній тане вгорі. */
+@media (width < 48rem) {
+  .sc {
+    height: calc(100svh + (var(--sc-n, 8) - 1) * 36svh);
+    margin-top: 40px;
+  }
+  .sc-grid {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    padding-top: 76px; /* під плаваючою шапкою */
+  }
+  .sc-left {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .sc-head {
+    padding-top: 4px;
+    gap: 4px;
+  }
+  .sc-sub {
+    font-size: 0.8125rem;
+  }
+  .sc-stage {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 10%, #000 88%, transparent 100%);
+    mask-image: linear-gradient(180deg, transparent 0, #000 10%, #000 88%, transparent 100%);
+  }
+  .sc-left {
+    display: flex;
+    flex-direction: column;
+  }
+  .sc-walk {
+    bottom: 2px;
+  }
+  .sc-panel {
+    flex: none;
+    border-top: 0;
+  }
+  .sc-panel-in {
+    gap: 6px;
+    /* знизу — місце для плаваючої панелі замовлення сайту, щоб кнопка «Додати» не ховалась під нею */
+    padding: 6px var(--sc-pad) calc(88px + env(safe-area-inset-bottom));
+    animation-duration: 0.6s;
+  }
+  .sc-name {
+    font-size: 1.125rem;
+  }
+  .sc-short {
+    font-size: 0.875rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .sc-specs,
+  .sc-note {
+    display: none;
+  }
+  .sc-swatches {
+    gap: 6px;
+  }
+  .sc-swatch {
+    min-height: 34px;
+    font-size: 0.8125rem;
+  }
+  .sc-buy {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 14px;
+    row-gap: 2px;
+    padding-top: 4px;
+  }
+  .sc-price {
+    flex-direction: column;
+    gap: 2px;
+  }
+  .sc-price strong {
+    font-size: 1.375rem;
+  }
+  .sc-price span {
+    font-size: 0.75rem;
+  }
+  .sc-more {
+    grid-column: 1 / -1;
+    padding: 4px 0;
+    font-size: 0.875rem;
+  }
+}
+
+/* ---------- Вода 19 л — головний товар над вітриною ---------- */
+.wf {
+  --sc-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  display: grid;
+  gap: 8px;
+  margin-top: 28px;
+  align-items: center;
+}
+@media (width >= 48rem) {
+  .wf {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 40px;
+    margin-top: 40px;
+  }
+}
+@media (width >= 64rem) {
+  .wf {
+    gap: 72px;
+  }
+}
+.wf-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 12px 0 28px;
+}
+.wf-bottle {
+  position: relative;
+  width: min(78vw, 460px);
+  aspect-ratio: 1 / 1.05;
+  z-index: 1;
+  animation: wf-float 7s ease-in-out infinite;
+}
+@keyframes wf-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+/* м'яке світло за бутлем і контактна тінь — без жодних рамок */
+.wf-glow {
+  position: absolute;
+  inset: 4% 8% 10%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-link, #1a8fd6) 16%, transparent), transparent);
+  filter: blur(8px);
+  pointer-events: none;
+}
+.wf-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  width: min(46vw, 260px);
+  height: 26px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(20 16 12 / 0.22), rgb(20 16 12 / 0.08) 55%, transparent);
+  filter: blur(2px);
+  animation: wf-shadow 7s ease-in-out infinite;
+}
+@keyframes wf-shadow {
+  50% {
+    transform: translateX(-50%) scaleX(0.9);
+    opacity: 0.75;
+  }
+}
+.wf-info {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  max-width: 520px;
+}
+.wf-kicker,
+.wf-name {
+  align-self: flex-start;
+}
+.wf-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-fg-muted);
+}
+.wf-name {
+  margin: 10px 0 0;
+  font-size: clamp(2rem, 1.4rem + 2.4vw, 3.5rem);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+}
+.wf-name a {
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 2px no-repeat;
+  transition: background-size 0.7s var(--sc-ease);
+}
+.wf-name a:hover {
+  background-size: 100% 2px;
+}
+.wf-desc {
+  margin: 14px 0 0;
+  max-width: 46ch;
+  color: var(--color-fg-muted);
+  line-height: 1.55;
+}
+.wf-points {
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  font-size: 0.9375rem;
+}
+.wf-points li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.wf-points svg {
+  color: var(--color-accent, currentColor);
+}
+.wf-price {
+  margin: 24px 0 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.wf-price strong {
+  font-size: clamp(2rem, 1.6rem + 1.2vw, 2.75rem);
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.wf-price span {
+  color: var(--color-fg-muted);
+}
+.wf-buy {
+  margin-top: 18px;
+  width: 100%;
+  max-width: 340px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wf-bottle,
+  .wf-shadow {
+    animation: none;
+  }
+}
