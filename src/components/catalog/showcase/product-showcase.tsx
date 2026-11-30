@@ -98,15 +98,16 @@ export function ProductShowcase({ items, labels }: { items: ShowcaseItem[]; labe
     const phone = s.phone;
     const top = phone ? 18 : 30;
     const floor = phone ? 26 : 40;
-    const modelH = Math.max(160, ((H - top - floor) / FS) * (phone ? 0.86 : 0.9));
+    const modelH = Math.max(160, ((H - top - floor) / FS) * (phone ? 0.86 : 0.96));
     for (let a = 0; a < n; a++) {
       const el = bodies.current[a];
       if (!el) continue;
       const it = items[a];
       // на телефоні товар показується сам — різниця в «зрості» менша, щоб і помпа була великою
-      let h = modelH * (phone ? 0.42 + 0.58 * it.scale : it.scale);
+      // зріст вирівняний: усі товари великі, як фігури на подіумі; різниця в розмірі лише натяком
+      let h = modelH * (phone ? 0.42 + 0.58 * it.scale : 0.62 + 0.38 * it.scale);
       let w = h * it.ar;
-      const maxW = W * (phone ? 0.82 : 0.34);
+      const maxW = W * (phone ? 0.82 : 0.27);
       if (w > maxW) {
         h *= maxW / w;
         w = maxW;
@@ -119,8 +120,8 @@ export function ProductShowcase({ items, labels }: { items: ShowcaseItem[]; labe
         if (phi > Math.PI) phi -= 2 * Math.PI;
         if (phi <= -Math.PI) phi += 2 * Math.PI;
         // ширше кільце, ніж у референсі: товари різної ширини (кулери) не налазять один на одного
-        const R = 0.68 * W;
-        const P = 1.9 * W;
+        const R = 0.74 * W;
+        const P = 1.8 * W;
         const depth = R * (1 - Math.cos(phi));
         const persp = P / (P + depth);
         const sl = Math.abs(phi) / step;
