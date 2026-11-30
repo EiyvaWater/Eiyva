@@ -82,7 +82,7 @@ export type OceanOptions = {
 };
 
 /** «Жива фотографія» айсберга: кадр із прозорим тлом, карта глибини, де на кадрі лінія води (частка висоти від верху) */
-const ICE_PHOTO = { map: "/media/ocean/ice-photo.webp", depth: "/media/ocean/ice-photo-depth.webp", waterline: 0.395 };
+const ICE_PHOTO = { map: "/media/ocean/ice-photo.webp", depth: "/media/ocean/ice-photo-depth.webp", waterline: 0.317 };
 
 const PHOTO_VERT = /* glsl */ `
   varying vec2 vUv;

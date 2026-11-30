@@ -168,3 +168,5 @@
 - Паралакс сильніший + повільне «дихання» без руху миші (обʼєм видно одразу).
 
 - Home iceberg photo: replaced with the new Higgsfield iceberg (grey background keyed out, edge decontaminated); depth map from silhouette distance + shading; waterline 0.395.
+
+- Home iceberg photo: new Higgsfield iceberg with the EIYVA bottle crowning the summit (variant A). Label text/logo replaced with the real label artwork (cylindrical warp), green background keyed, depth with bottle lift; waterline 0.317. Previous photo kept in _to_delete/ice-photo-5eb50447/.
