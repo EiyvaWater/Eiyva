@@ -155,16 +155,30 @@ export function OceanDive({ children, className }: { children: ReactNode; classN
     // накладка переходу: кадри під тему й ширину екрана
     const pl = plunge.current;
     const frames = pl ? plungeFrames(pl, PLUNGE_DIR) : null;
+    const last = { op: "", ft: -1, tr: "" };
     const onCamera = (y: number, waterlineY: number) => {
       if (!pl) return;
       // від +0,4 до −2,2: камера торкається поверхні, лінія води з бліком іде разом зі справжньою
       // поверхнею сцени, до неї піднімаються рідкі пузирі; далі все м'яко згасає
       const t = (0.4 - y) / 2.6;
       const a = t <= 0 || t >= 1 ? 0 : Math.min(1, t * 6, (1 - t) * 3);
-      pl.style.opacity = a.toFixed(3);
+      // оновлюємо лише те, що змінилось: інакше стилі й два повнокадрові drawImage — щокадру
+      const op = a.toFixed(2);
+      if (op !== last.op) {
+        last.op = op;
+        pl.style.opacity = op;
+      }
       if (a > 0.01) {
-        frames?.draw(0.12 + t * 0.72);
-        pl.style.transform = `translate3d(0, ${((waterlineY - LINE_Y) * 100).toFixed(2)}%, 0)`;
+        const ft = Math.round((0.12 + t * 0.72) * 600) / 600;
+        if (ft !== last.ft) {
+          last.ft = ft;
+          frames?.draw(ft);
+        }
+        const tr = `translate3d(0, ${((waterlineY - LINE_Y) * 100).toFixed(1)}%, 0)`;
+        if (tr !== last.tr) {
+          last.tr = tr;
+          pl.style.transform = tr;
+        }
       }
     };
 

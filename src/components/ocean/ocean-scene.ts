@@ -544,7 +544,11 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
   const renderer = new WebGLRenderer({ antialias: high, alpha: false, powerPreference: "high-performance" });
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = NeutralToneMapping;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, high ? 1.75 : 1));
+  // роздільність: стеля 1.5 (на ретіні різниці майже не видно, а пікселів утричі менше, ніж при 2.0);
+  // далі адаптивно — якщо кадри не встигають, знижуємо, коли знову легко — повертаємо
+  const maxDpr = Math.min(window.devicePixelRatio || 1, high ? 1.5 : 1);
+  let resScale = 1;
+  renderer.setPixelRatio(maxDpr);
   const canvas = renderer.domElement;
   canvas.style.cssText =
     "position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .35s ease";
@@ -806,6 +810,7 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
     uTime: { value: 0 },
     uReveal: { value: 0 },
   };
+  const PHOTO_LIFT = 0.035; // айсберг трохи вище з води (частка висоти кадру)
   const PHOTO_H = 10.5; // висота кадру у світових одиницях (айсберг на кадрі ≈ розмір 3D-моделі)
   const photo = new Mesh(
     new PlaneGeometry(1, 1),
@@ -1092,14 +1097,12 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
       const sc = narrow ? NARROW_SCALE : 1;
       photo.scale.set((photo.scale.x / photo.scale.y) * PHOTO_H * sc, PHOTO_H * sc, 1);
       // кадр стоїть там, де модель: лінія води на кадрі — на площині води; завжди «лицем» до камери по горизонталі
-      photo.position.set(iceGroup.position.x + 0.6, iceGroup.position.y + (ICE_PHOTO.waterline - 0.5) * PHOTO_H * sc, -0.5);
+      photo.position.set(iceGroup.position.x + 0.6, iceGroup.position.y + (ICE_PHOTO.waterline - 0.5 + PHOTO_LIFT) * PHOTO_H * sc, -0.5);
       photo.rotation.set(0, Math.atan2(camera.position.x - photo.position.x, camera.position.z - photo.position.z), 0);
-      // паралакс: курсор + кут, під яким камера дивиться (згори / з-під води)
-      const pitch = MathUtils.clamp((camera.position.y - photo.position.y) / 14, -1, 1);
       // + повільне «дихання» (видно обʼєм і без руху миші)
       photoU.uOff.value.set(
-        ptr.x * 0.045 + Math.sin(time * 0.35) * 0.014,
-        -pitch * 0.06 - ptr.y * 0.02 + Math.sin(time * 0.27 + 1.3) * 0.006,
+        ptr.x * 0.03 + Math.sin(time * 0.35) * 0.01,
+        0, // без нахилу на себе / від себе — лише легкий поворот вліво-вправо
       );
       photoU.uTime.value = time;
       photoU.uReveal.value = rise;
@@ -1172,9 +1175,36 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
 
   let raf = 0;
   let running = false;
+  // адаптивна якість: середній час кадру за вікно з 40 кадрів порівнюємо з найкращим (≈ частота екрана)
+  let winSum = 0;
+  let winN = 0;
+  let bestAvg = Infinity;
+  let calm = 0;
+  function adapt(ms: number) {
+    if (ms > 250) return; // вкладка поверталась із фону — не рахуємо
+    winSum += ms;
+    if (++winN < 40) return;
+    const avg = winSum / winN;
+    winSum = 0;
+    winN = 0;
+    bestAvg = Math.min(bestAvg, avg);
+    let next = resScale;
+    if (avg > bestAvg * 1.35 && resScale > 0.55) {
+      next = Math.max(0.55, resScale - 0.15);
+      calm = 0;
+    } else if (avg < bestAvg * 1.1 && resScale < 1 && ++calm >= 4) {
+      next = Math.min(1, resScale + 0.1);
+      calm = 0;
+    }
+    if (next !== resScale) {
+      resScale = next;
+      renderer.setPixelRatio(maxDpr * resScale); // сам перевиставляє розмір полотна
+    }
+  }
   function loop() {
     raf = requestAnimationFrame(loop);
     const now = performance.now();
+    adapt(now - t0);
     const dt = Math.min((now - t0) / 1000, 0.05);
     t0 = now;
     frame(dt);

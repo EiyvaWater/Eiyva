@@ -172,3 +172,5 @@
 - Home iceberg photo: new Higgsfield iceberg with the EIYVA bottle crowning the summit (variant A). Label text/logo replaced with the real label artwork (cylindrical warp), green background keyed, depth with bottle lift; waterline 0.317. Previous photo kept in _to_delete/ice-photo-5eb50447/.
 
 - Iceberg photo fixes: green label parts were being keyed out (now only background connected to the frame edge is removed, despill limited to the silhouette edge); sharper 2048px texture (q92 + light unsharp); depth map rebuilt smooth with a flat area under the bottle so the label moves rigidly; parallax 2 samples instead of 4; smoothed pointer for camera/parallax; removed the photo's roll wobble.
+
+- Scroll performance: canvas pixel ratio capped at 1.5 + adaptive resolution (drops when frames fall behind, restores when calm); waterline overlay redraws/restyles only when values change. Iceberg photo: no vertical (toward/away) parallax, only a light left-right one; lifted a little out of the water (PHOTO_LIFT 0.035).
