@@ -1093,7 +1093,11 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
       photo.rotation.set(0, Math.atan2(camera.position.x - photo.position.x, camera.position.z - photo.position.z), Math.sin(time * 0.3) * 0.01);
       // паралакс: курсор + кут, під яким камера дивиться (згори / з-під води)
       const pitch = MathUtils.clamp((camera.position.y - photo.position.y) / 14, -1, 1);
-      photoU.uOff.value.set(pointer.x * 0.035, -pitch * 0.05 - pointer.y * 0.015);
+      // + повільне «дихання» (видно обʼєм і без руху миші)
+      photoU.uOff.value.set(
+        pointer.x * 0.045 + Math.sin(time * 0.35) * 0.014,
+        -pitch * 0.06 - pointer.y * 0.02 + Math.sin(time * 0.27 + 1.3) * 0.006,
+      );
       photoU.uTime.value = time;
       photoU.uReveal.value = rise;
       photoU.uFogC.value.copy(fog.color);

@@ -180,8 +180,8 @@ export function OceanDive({ children, className }: { children: ReactNode; classN
           palette: readPalette(),
           reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
           onReady: () => setReady(true),
-          // ?ice=photo — варіант «жива фотографія» (кадр Higgsfield із картою глибини) для порівняння
-          icePhoto: new URLSearchParams(window.location.search).get("ice") === "photo",
+          // основний — «жива фотографія» (кадр Higgsfield із картою глибини); ?ice=mesh — 3D-модель айсберга
+          icePhoto: new URLSearchParams(window.location.search).get("ice") !== "mesh",
           onCamera: tier === "high" || tier === "low" ? onCamera : undefined,
         });
         api.setProgress(progress());
