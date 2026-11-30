@@ -1103,7 +1103,8 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
       const sc = narrow ? NARROW_SCALE : 1;
       photo.scale.set((photo.scale.x / photo.scale.y) * PHOTO_H * sc, PHOTO_H * sc, 1);
       // кадр стоїть там, де модель: лінія води на кадрі — на площині води; завжди «лицем» до камери по горизонталі
-      photo.position.set(iceGroup.position.x + 0.6, iceGroup.position.y + (ICE_PHOTO.waterline - 0.5 + PHOTO_LIFT) * PHOTO_H * sc, -0.5);
+      photo.position.set(narrow ? 0.12 : iceGroup.position.x + 0.6, // телефон: рівно по центру (там, куди дивиться камера)
+         iceGroup.position.y + (ICE_PHOTO.waterline - 0.5 + PHOTO_LIFT) * PHOTO_H * sc, -0.5);
       photo.rotation.set(0, Math.atan2(camera.position.x - photo.position.x, camera.position.z - photo.position.z), 0);
       // + повільне «дихання» (видно обʼєм і без руху миші)
       photoU.uOff.value.set(
