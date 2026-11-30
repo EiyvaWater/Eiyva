@@ -23,6 +23,7 @@ import {
   HemisphereLight,
   MathUtils,
   Mesh,
+  Object3D,
   MeshPhysicalMaterial,
   type MeshStandardMaterial,
   NeutralToneMapping,
@@ -546,7 +547,9 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
   renderer.toneMapping = NeutralToneMapping;
   // роздільність: стеля 1.5 (на ретіні різниці майже не видно, а пікселів утричі менше, ніж при 2.0);
   // далі адаптивно — якщо кадри не встигають, знижуємо, коли знову легко — повертаємо
-  const maxDpr = Math.min(window.devicePixelRatio || 1, high ? 1.5 : 1);
+  // телефони (low) мають екрани 2–3×: при стелі 1 картинка була вдвічі-втричі розмитою.
+  // Тепер до 2× і там; якщо телефон не тягне — адаптивна якість нижче сама знизить
+  const maxDpr = Math.min(window.devicePixelRatio || 1, high ? 1.5 : 2);
   let resScale = 1;
   renderer.setPixelRatio(maxDpr);
   const canvas = renderer.domElement;
@@ -623,6 +626,7 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
       t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
       if (repeat) t.wrapS = t.wrapT = RepeatWrapping;
       onLoad(t);
+      renderer.initTexture(t); // завантажити в GPU одразу, а не в мить, коли вперше знадобиться (ривок при скролі)
       applyPlates();
       render();
     });
@@ -834,11 +838,13 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
       t.colorSpace = SRGBColorSpace;
       t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
       photoU.uMap.value = t;
+      renderer.initTexture(t);
       done();
     });
     texLoader.load(ICE_PHOTO.depth, (t) => {
       if (disposed) return t.dispose();
       photoU.uDepth.value = t;
+      renderer.initTexture(t);
       done();
     });
   }
@@ -1180,21 +1186,37 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
   let winN = 0;
   let bestAvg = Infinity;
   let calm = 0;
+  let bad = 0;
+  let warm = 0; // перші кадри (завантаження текстур, компіляція шейдерів) не рахуємо
   function adapt(ms: number) {
-    if (ms > 250) return; // вкладка поверталась із фону — не рахуємо
+    if (ms > 250) {
+      warm = 0; // вкладка поверталась із фону
+      return;
+    }
+    if (warm < 90) {
+      warm++;
+      return;
+    }
     winSum += ms;
-    if (++winN < 40) return;
+    if (++winN < 45) return;
     const avg = winSum / winN;
     winSum = 0;
     winN = 0;
     bestAvg = Math.min(bestAvg, avg);
     let next = resScale;
-    if (avg > bestAvg * 1.35 && resScale > 0.55) {
-      next = Math.max(0.55, resScale - 0.15);
+    // «погано» — помітно нижче за частоту екрана і нижче ~45 к/с; лише два вікна поспіль
+    if (avg > Math.max(bestAvg * 1.5, 22)) {
       calm = 0;
-    } else if (avg < bestAvg * 1.1 && resScale < 1 && ++calm >= 4) {
-      next = Math.min(1, resScale + 0.1);
-      calm = 0;
+      if (++bad >= 2 && resScale > 0.55) {
+        next = Math.max(0.55, resScale - 0.15);
+        bad = 0;
+      }
+    } else {
+      bad = 0;
+      if (avg < Math.max(bestAvg * 1.25, 18) && resScale < 1 && ++calm >= 3) {
+        next = Math.min(1, resScale + 0.15);
+        calm = 0;
+      }
     }
     if (next !== resScale) {
       resScale = next;
@@ -1214,6 +1236,19 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
   ro.observe(host);
   setTheme(opts.palette);
   resize();
+  // усі шейдери компілюємо наперед — і для того, що зараз приховано (підводні промені, пил тощо),
+  // інакше перший спуск під воду «підвисає» на компіляції
+  {
+    const hidden: Object3D[] = [];
+    scene.traverse((o) => {
+      if (!o.visible) {
+        hidden.push(o);
+        o.visible = true;
+      }
+    });
+    renderer.compile(scene, camera);
+    hidden.forEach((o) => (o.visible = false));
+  }
   frame(0);
 
   const api = {

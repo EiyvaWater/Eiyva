@@ -34,13 +34,17 @@ const LINE_Y = 0.19;
 const PLUNGE_DIR = "/media/ocean/line";
 
 /** Кадри вантажаться у фоні (перший → кожен 6-й → решта); draw малює найближчий готовий у полотно його розміру. */
-function plungeFrames(canvas: HTMLCanvasElement, dir: string) {
+function plungeFrames(canvas: HTMLCanvasElement, dir: string, light: boolean) {
   const ctx = canvas.getContext("2d");
-  const frames: (HTMLImageElement | null)[] = new Array(PLUNGE_COUNT).fill(null);
+  // кадри тримаємо як ImageBitmap (вже розкодовані — без ривка при першому малюванні);
+  // на телефоні — кожен другий і вдвічі менші: ~60 МБ пам'яті замість ~450
+  const frames: (ImageBitmap | null)[] = new Array(PLUNGE_COUNT).fill(null);
+  const stepN = light ? 2 : 1;
+  const width = light ? 640 : 1280;
   let cancelled = false;
   const order: number[] = [];
   for (let i = 0; i < PLUNGE_COUNT; i += 6) order.push(i);
-  for (let i = 0; i < PLUNGE_COUNT; i++) if (i % 6) order.push(i);
+  for (let i = 0; i < PLUNGE_COUNT; i += stepN) if (i % 6) order.push(i);
   let k = 0;
   const worker = async () => {
     while (k < order.length && !cancelled) {
@@ -50,7 +54,9 @@ function plungeFrames(canvas: HTMLCanvasElement, dir: string) {
       img.src = `${dir}/${String(i + 1).padStart(4, "0")}.webp`;
       try {
         await img.decode();
-        if (!cancelled) frames[i] = img;
+        const bmp = await createImageBitmap(img, { resizeWidth: width, resizeQuality: "high" });
+        if (cancelled) bmp.close();
+        else frames[i] = bmp;
       } catch {
         /* кадр не завантажився — візьмемо сусідній */
       }
@@ -71,9 +77,9 @@ function plungeFrames(canvas: HTMLCanvasElement, dir: string) {
       const a = near(Math.floor(f));
       const b = frames[Math.ceil(f)];
       if (!a || !ctx) return;
-      if (canvas.width !== a.naturalWidth) {
-        canvas.width = a.naturalWidth;
-        canvas.height = a.naturalHeight;
+      if (canvas.width !== a.width) {
+        canvas.width = a.width;
+        canvas.height = a.height;
       }
       ctx.globalAlpha = 1;
       ctx.drawImage(a, 0, 0, canvas.width, canvas.height);
@@ -85,6 +91,7 @@ function plungeFrames(canvas: HTMLCanvasElement, dir: string) {
     },
     cancel() {
       cancelled = true;
+      frames.forEach((f) => f?.close());
     },
   };
 }
@@ -154,7 +161,7 @@ export function OceanDive({ children, className }: { children: ReactNode; classN
     const io = new IntersectionObserver(([e]) => api?.setActive(e.isIntersecting), { rootMargin: "100px 0px" });
     // накладка переходу: кадри під тему й ширину екрана
     const pl = plunge.current;
-    const frames = pl ? plungeFrames(pl, PLUNGE_DIR) : null;
+    const frames = pl ? plungeFrames(pl, PLUNGE_DIR, tier === "low") : null;
     const last = { op: "", ft: -1, tr: "" };
     const onCamera = (y: number, waterlineY: number) => {
       if (!pl) return;
