@@ -188,3 +188,5 @@
 - Home: removed the closing CTA panel ("Зробіть воду простою частиною свого дня") at the bottom; the page ends with FAQ → footer.
 
 - Showcase cursor «Тягни»: moved out of the masked stage (moving it no longer repaints the whole scene), no backdrop-filter, smooth rAF follow.
+
+- Iceberg floating realism: waterline follows the same waves as the water mesh, wet darker band and broken foam where water meets ice, underwater part seen through moving water (wavy refraction), reflection of the above-water part on the water surface (rippled, fading), softer two-frequency bobbing.

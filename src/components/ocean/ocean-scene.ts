@@ -107,6 +107,20 @@ const PHOTO_FRAG = /* glsl */ `
   uniform float uReveal;
   varying vec2 vUv;
   varying vec3 vWorld;
+  // ті самі хвилі, що й у воді (WATER_VERT): лінія води на айсберзі гойдається разом із поверхнею
+  float surf(vec2 p, float t) {
+    return 0.08 * sin(dot(p, normalize(vec2(1.0, 0.3))) * 0.55 + t * 0.9)
+         + 0.05 * sin(dot(p, normalize(vec2(-0.4, 1.0))) * 0.9 + t * 1.3)
+         + 0.025 * sin(dot(p, normalize(vec2(0.7, -0.8))) * 1.7 + t * 1.9)
+         + 0.012 * sin(dot(p, normalize(vec2(-1.0, -0.2))) * 3.1 + t * 2.6);
+  }
+  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float vnoise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+  }
   void main() {
     // паралакс за картою глибини (кілька кроків — ближчі частини зсуваються сильніше, далекі менше)
     // глибина гладка (без дрібних деталей), тож одного-двох кроків досить і кадр не «пливе»
@@ -114,10 +128,24 @@ const PHOTO_FRAG = /* glsl */ `
     vec2 uv = vUv - uOff * (d0 - 0.45);
     float d1 = texture2D(uDepth, uv).r;
     uv = vUv - uOff * (mix(d0, d1, 0.5) - 0.45);
+    // під поверхнею лід видно крізь рухливу воду: легке хвилясте заломлення, глибше — сильніше
+    float h = surf(vWorld.xz, uTime);
+    float dy = vWorld.y - h;
+    float subm = smoothstep(0.02, -0.6, dy);
+    uv += vec2(
+      sin(vWorld.y * 5.0 + uTime * 1.4 + vWorld.x * 1.7),
+      cos(vWorld.y * 4.0 - uTime * 1.1 + vWorld.x * 2.3)
+    ) * 0.0032 * subm;
     vec4 c = texture2D(uMap, uv);
     if (c.a < 0.03) discard;
     vec3 col = c.rgb;
-    float under = smoothstep(0.05, -0.35, vWorld.y);
+    // мокра смуга над водою (лід темніший і блискучий) і рвана піна там, де вода торкається льоду
+    float wet = step(0.0, dy) * (1.0 - smoothstep(0.0, 0.28, dy));
+    col *= 1.0 - 0.14 * wet;
+    float n = vnoise(vec2(vWorld.x * 9.0 + uTime * 0.6, vWorld.y * 14.0)) * vnoise(vec2(vWorld.x * 23.0 - uTime * 0.9, uTime * 0.7));
+    float foam = (1.0 - smoothstep(0.0, 0.07, abs(dy - 0.015))) * smoothstep(0.18, 0.55, n);
+    col = mix(col, vec3(0.94, 0.98, 1.0), foam * 0.85);
+    float under = smoothstep(0.05, -0.35, dy);
     // під водою: бірюзово-синій тон товщі, легка каустика зверху, глибше — тоне в колір води
     vec3 tinted = col * uUnderTint * 1.35;
     vec2 cq = vec2(vWorld.x * 1.3 + vWorld.z, vWorld.y * 1.6);
@@ -132,6 +160,35 @@ const PHOTO_FRAG = /* glsl */ `
     #include <colorspace_fragment>
   }
 `;
+
+/** Відображення надводної частини айсберга на воді: дзеркально відносно поверхні, у брижах, тане з відстанню. */
+const REFL_FRAG = /* glsl */ `
+  uniform sampler2D uMap;
+  uniform vec3 uFogC;
+  uniform float uNight;
+  uniform float uTime;
+  uniform float uReveal;
+  uniform float uV0;
+  uniform float uAbove;
+  varying vec2 vUv;
+  void main() {
+    float d = uV0 - vUv.y; // наскільки нижче поверхні (у частках кадру)
+    if (d <= 0.0 || uAbove < 0.01) discard;
+    vec2 src = vec2(
+      vUv.x + sin(vUv.y * 150.0 + uTime * 2.2) * 0.004 * (0.4 + d * 8.0) + sin(vUv.y * 55.0 - uTime * 1.3) * 0.003,
+      uV0 + d + sin(vUv.x * 34.0 + uTime * 1.1) * 0.002
+    );
+    if (src.y > 1.0) discard;
+    vec4 c = texture2D(uMap, src);
+    float a = c.a * 0.34 * (1.0 - smoothstep(0.0, 0.17, d)) * uAbove * uReveal;
+    if (a < 0.01) discard;
+    vec3 col = mix(c.rgb * 0.88, uFogC, 0.32);
+    col = mix(col, col * vec3(0.42, 0.52, 0.75), uNight);
+    gl_FragColor = vec4(col, a);
+    #include <colorspace_fragment>
+  }
+`;
+
 
 /** Плити й текстури Higgsfield (public/media/ocean): небо, товща води, лід. День/ніч — за темою. */
 const MEDIA = {
@@ -814,6 +871,15 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
     uTime: { value: 0 },
     uReveal: { value: 0 },
   };
+  const reflU = {
+    uMap: photoU.uMap,
+    uFogC: photoU.uFogC,
+    uNight: nightU,
+    uTime: photoU.uTime,
+    uReveal: photoU.uReveal,
+    uV0: { value: 0.3 },
+    uAbove: { value: 1 },
+  };
   const PHOTO_LIFT = 0.035; // айсберг трохи вище з води (частка висоти кадру)
   const PHOTO_H = 10.5; // висота кадру у світових одиницях (айсберг на кадрі ≈ розмір 3D-моделі)
   const photo = new Mesh(
@@ -823,6 +889,14 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
   photo.renderOrder = 1; // до води: поверхня ляже зверху на підводну частину
   photo.visible = false;
   scene.add(photo);
+  // відображення — та сама площина, малюється поверх води (після неї) і лише нижче поверхні
+  const refl = new Mesh(
+    photo.geometry,
+    new ShaderMaterial({ vertexShader: PHOTO_VERT, fragmentShader: REFL_FRAG, uniforms: reflU, transparent: true, depthWrite: false, depthTest: false }),
+  );
+  refl.renderOrder = 2.5;
+  refl.visible = false;
+  scene.add(refl);
   if (photoMode) {
     let left = 2;
     const done = () => {
@@ -1096,7 +1170,8 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
     // перша поява (холодне завантаження): айсберг м'яко спливає з води; далі — повільно погойдується
     if (iceReady && reveal < 1) reveal = Math.min(1, reveal + dt / 1.5);
     const rise = 1 - Math.pow(1 - reveal, 3);
-    iceGroup.position.y = Math.sin(time * 0.45) * 0.06 - (1 - rise) * 2.4;
+    // плавання: дві повільні хвилі різної частоти — айсберг то трохи спливає, то осідає
+    iceGroup.position.y = Math.sin(time * 0.45) * 0.07 + Math.sin(time * 0.83 + 1.1) * 0.03 - (1 - rise) * 2.4;
     iceGroup.rotation.y = 0.5 + Math.sin(time * 0.12) * 0.06;
     iceGroup.rotation.z = Math.sin(time * 0.3) * 0.012;
     if (photoMode && photo.visible) {
@@ -1113,6 +1188,13 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
       );
       photoU.uTime.value = time;
       photoU.uReveal.value = rise;
+      refl.visible = true;
+      refl.position.copy(photo.position);
+      refl.rotation.copy(photo.rotation);
+      refl.scale.copy(photo.scale);
+      // v поверхні води на кадрі (y = 0 у світі) і чи камера над водою
+      reflU.uV0.value = 0.5 - photo.position.y / photo.scale.y;
+      reflU.uAbove.value = MathUtils.smoothstep(camera.position.y, -0.1, 0.5);
       photoU.uFogC.value.copy(fog.color);
       photoU.uFogD.value = fog.density;
     }
