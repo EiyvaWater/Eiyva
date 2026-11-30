@@ -108,11 +108,11 @@ const PHOTO_FRAG = /* glsl */ `
   varying vec3 vWorld;
   void main() {
     // паралакс за картою глибини (кілька кроків — ближчі частини зсуваються сильніше, далекі менше)
-    vec2 uv = vUv;
-    for (int i = 0; i < 4; i++) {
-      float d = texture2D(uDepth, uv).r;
-      uv = vUv - uOff * (d - 0.45);
-    }
+    // глибина гладка (без дрібних деталей), тож одного-двох кроків досить і кадр не «пливе»
+    float d0 = texture2D(uDepth, vUv).r;
+    vec2 uv = vUv - uOff * (d0 - 0.45);
+    float d1 = texture2D(uDepth, uv).r;
+    uv = vUv - uOff * (mix(d0, d1, 0.5) - 0.45);
     vec4 c = texture2D(uMap, uv);
     if (c.a < 0.03) discard;
     vec3 col = c.rgb;
@@ -1049,6 +1049,7 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
   let target = 0;
   let progress = 0;
   const pointer = { x: 0, y: 0 };
+  const ptr = { x: 0, y: 0 }; // згладжений курсор: камера й паралакс рухаються плавно, без ривків
   const onPointer = (e: PointerEvent) => {
     if (e.pointerType === "touch") return;
     pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
@@ -1075,7 +1076,9 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
     const camX = narrow ? 0.15 : 1.2;
     // на телефоні під водою камера відходить назад: видно весь масив, а не «стіну» граней впритул
     const camZ = narrow ? MathUtils.lerp(14, 19.5, MathUtils.smoothstep(p, 0.04, 0.3)) : 12.5;
-    camera.position.set(camX + pointer.x * 0.35, camY - pointer.y * 0.15, camZ);
+    ptr.x += (pointer.x - ptr.x) * 0.06;
+    ptr.y += (pointer.y - ptr.y) * 0.06;
+    camera.position.set(camX + ptr.x * 0.35, camY - ptr.y * 0.15, camZ);
     look.set(narrow ? 0.1 : -2.2, camY - (camY > 0 ? 0.55 : 0.9), 0);
     camera.lookAt(look);
 
@@ -1090,13 +1093,13 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
       photo.scale.set((photo.scale.x / photo.scale.y) * PHOTO_H * sc, PHOTO_H * sc, 1);
       // кадр стоїть там, де модель: лінія води на кадрі — на площині води; завжди «лицем» до камери по горизонталі
       photo.position.set(iceGroup.position.x + 0.6, iceGroup.position.y + (ICE_PHOTO.waterline - 0.5) * PHOTO_H * sc, -0.5);
-      photo.rotation.set(0, Math.atan2(camera.position.x - photo.position.x, camera.position.z - photo.position.z), Math.sin(time * 0.3) * 0.01);
+      photo.rotation.set(0, Math.atan2(camera.position.x - photo.position.x, camera.position.z - photo.position.z), 0);
       // паралакс: курсор + кут, під яким камера дивиться (згори / з-під води)
       const pitch = MathUtils.clamp((camera.position.y - photo.position.y) / 14, -1, 1);
       // + повільне «дихання» (видно обʼєм і без руху миші)
       photoU.uOff.value.set(
-        pointer.x * 0.045 + Math.sin(time * 0.35) * 0.014,
-        -pitch * 0.06 - pointer.y * 0.02 + Math.sin(time * 0.27 + 1.3) * 0.006,
+        ptr.x * 0.045 + Math.sin(time * 0.35) * 0.014,
+        -pitch * 0.06 - ptr.y * 0.02 + Math.sin(time * 0.27 + 1.3) * 0.006,
       );
       photoU.uTime.value = time;
       photoU.uReveal.value = rise;
