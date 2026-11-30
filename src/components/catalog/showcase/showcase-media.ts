@@ -15,7 +15,7 @@ export const SHOWCASE: Record<string, { img: string; imgSm: string; ar: number; 
   "CLOVER-M4": f("clover-m4", 0.6414, 0.62, 2),
   "LILU-MAX-ELIT": f("lilu-maksymum-elit", 0.9525, 0.6, 2),
   "CLOVER-K7": f("clover-k7", 0.8318, 0.58, 2),
-  "CLOVER-K7-BLACK": f("clover-k7-chorna", 0.7761, 0.58),
+  "CLOVER-K7-BLACK": f("clover-k7-chorna", 0.8018, 0.58, 2),
   "CLOVER-K20": f("clover-k20", 0.8821, 0.6, 2),
   "CLOVER-K3": f("clover-k3", 0.4652, 0.76, 2),
   "CLOVER-LB-TWB-5T88": f("clover-lb-twb-5t88", 0.7117, 0.8, 2),
