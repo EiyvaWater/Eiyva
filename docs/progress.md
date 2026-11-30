@@ -190,3 +190,5 @@
 - Showcase cursor «Тягни»: moved out of the masked stage (moving it no longer repaints the whole scene), no backdrop-filter, smooth rAF follow.
 
 - Iceberg floating realism: waterline follows the same waves as the water mesh, wet darker band and broken foam where water meets ice, underwater part seen through moving water (wavy refraction), reflection of the above-water part on the water surface (rippled, fading), softer two-frequency bobbing.
+
+- Iceberg sways with the waves: water height sampled left/right of the iceberg each frame → tiny smoothed roll (≤1.3°) around the waterline point and a slight lift on crests.

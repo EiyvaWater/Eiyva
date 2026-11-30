@@ -85,6 +85,23 @@ export type OceanOptions = {
 /** «Жива фотографія» айсберга: кадр із прозорим тлом, карта глибини, де на кадрі лінія води (частка висоти від верху) */
 const ICE_PHOTO = { map: "/media/ocean/ice-photo.webp", depth: "/media/ocean/ice-photo-depth.webp", waterline: 0.317 };
 
+/** Висота хвилі в точці (те саме, що у WATER_VERT) — щоб айсберг гойдався разом із водою. */
+const WAVES: Array<[number, number, number, number, number]> = [
+  // dx, dz (нормалізуються), частота, амплітуда, швидкість
+  [1.0, 0.3, 0.55, 0.08, 0.9],
+  [-0.4, 1.0, 0.9, 0.05, 1.3],
+  [0.7, -0.8, 1.7, 0.025, 1.9],
+  [-1.0, -0.2, 3.1, 0.012, 2.6],
+];
+function waveHeight(x: number, z: number, t: number) {
+  let h = 0;
+  for (const [dx, dz, f, a, sp] of WAVES) {
+    const l = Math.hypot(dx, dz);
+    h += a * Math.sin(((x * dx + z * dz) / l) * f + t * sp);
+  }
+  return h;
+}
+
 const PHOTO_VERT = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vWorld;
@@ -880,6 +897,7 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
     uV0: { value: 0.3 },
     uAbove: { value: 1 },
   };
+  const sway = { roll: 0, lift: 0 }; // згладжене гойдання кадру на хвилях
   const PHOTO_LIFT = 0.035; // айсберг трохи вище з води (частка висоти кадру)
   const PHOTO_H = 10.5; // висота кадру у світових одиницях (айсберг на кадрі ≈ розмір 3D-моделі)
   const photo = new Mesh(
@@ -1178,9 +1196,20 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
       const sc = narrow ? NARROW_SCALE : 1;
       photo.scale.set((photo.scale.x / photo.scale.y) * PHOTO_H * sc, PHOTO_H * sc, 1);
       // кадр стоїть там, де модель: лінія води на кадрі — на площині води; завжди «лицем» до камери по горизонталі
-      photo.position.set(narrow ? 0.12 : iceGroup.position.x + 0.6, // телефон: рівно по центру (там, куди дивиться камера)
-         iceGroup.position.y + (ICE_PHOTO.waterline - 0.5 + PHOTO_LIFT) * PHOTO_H * sc, -0.5);
-      photo.rotation.set(0, Math.atan2(camera.position.x - photo.position.x, camera.position.z - photo.position.z), 0);
+      const px = narrow ? 0.12 : iceGroup.position.x + 0.6; // телефон: рівно по центру (там, куди дивиться камера)
+      // хвиля під айсбергом: коли гребінь зліва чи справа — він ледь-ледь нахиляється, на гребені — трохи спливає
+      const span = 1.6 * sc;
+      const hl = waveHeight(px - span, -0.5, time);
+      const hr = waveHeight(px + span, -0.5, time);
+      const hc = waveHeight(px, -0.5, time);
+      const k = Math.min(1, dt * 2.5);
+      sway.roll += (MathUtils.clamp((hl - hr) / (2 * span) * 0.55, -0.022, 0.022) - sway.roll) * k;
+      sway.lift += ((hl + hr + hc) / 3 * 0.6 - sway.lift) * k;
+      const wlY = (ICE_PHOTO.waterline - 0.5 + PHOTO_LIFT) * PHOTO_H * sc; // від центру кадру до ватерлінії
+      // нахил — навколо точки на ватерлінії, а не центру кадру: лінія води лишається на воді
+      photo.position.set(px - wlY * Math.sin(sway.roll), iceGroup.position.y + sway.lift + wlY * Math.cos(sway.roll), -0.5);
+      const yaw = Math.atan2(camera.position.x - photo.position.x, camera.position.z - photo.position.z);
+      photo.rotation.set(0, yaw, sway.roll);
       // + повільне «дихання» (видно обʼєм і без руху миші)
       photoU.uOff.value.set(
         ptr.x * 0.03 + Math.sin(time * 0.35) * 0.01,
@@ -1190,7 +1219,7 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
       photoU.uReveal.value = rise;
       refl.visible = true;
       refl.position.copy(photo.position);
-      refl.rotation.copy(photo.rotation);
+      refl.rotation.set(0, photo.rotation.y, 0); // відображення без нахилу — на таких кутах різниці не видно
       refl.scale.copy(photo.scale);
       // v поверхні води на кадрі (y = 0 у світі) і чи камера над водою
       reflU.uV0.value = 0.5 - photo.position.y / photo.scale.y;
