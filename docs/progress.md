@@ -184,3 +184,5 @@
 - Catalog showcase on desktop: full-screen studio (100svh under the floating header, panel full height on the right), large products with levelled heights, wider ring, light typography, solid square CTA with shine.
 
 - Catalog showcase on phone: horizontal swipe strip instead of scroll-driven reel (product follows the finger, neighbours peek blurred at the sides, counter + progress line); price and add button right under the name, specs below.
+
+- Home: removed the closing CTA panel ("Зробіть воду простою частиною свого дня") at the bottom; the page ends with FAQ → footer.

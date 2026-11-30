@@ -9,7 +9,7 @@ import { deliveryTexts } from "@/lib/delivery-text";
 import { RevealOnScroll } from "@/components/home/dive";
 import { MotionLayer } from "@/components/motion/motion-layer";
 import { ProductSpotlight } from "@/components/home/product-spotlight";
-import { CtaPanel, FaqSection, WhySection } from "@/components/landing/landing";
+import { FaqSection, WhySection } from "@/components/landing/landing";
 import { OceanDive } from "@/components/ocean/ocean";
 import { OceanComposition, OceanFacts, OceanHero, OceanSteps } from "@/components/ocean/ocean-sections";
 
@@ -69,7 +69,6 @@ export default async function HomePage() {
 
       <WhySection t={L} />
       <FaqSection t={L} soonest={delivery.soonest} />
-      <CtaPanel t={L} href={to(routes.catalog)} orderHref="#order" bottleLabel="" />
       <RevealOnScroll />
       <MotionLayer />
     </>
