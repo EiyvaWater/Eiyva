@@ -350,13 +350,43 @@ export function ProductShowcase({ items, labels }: { items: ShowcaseItem[]; labe
   };
 
   /* ---------- курсор «Тягни» (лише миша) ---------- */
+  // курсор іде за мишею з легкою інерцією (rAF), координати — відносно .sc-left
+  const cur = useRef({ x: 0, y: 0, tx: 0, ty: 0, raf: 0, on: false });
+  const cursorTick = useRef<() => void>(() => {});
+  useEffect(() => {
+    const tick = () => {
+      const c = cur.current;
+      const el = cursorEl.current;
+      if (!el) return;
+      const k = st.current.reduced ? 1 : 0.22;
+      c.x += (c.tx - c.x) * k;
+      c.y += (c.ty - c.y) * k;
+      el.style.transform = `translate3d(${c.x.toFixed(1)}px, ${c.y.toFixed(1)}px, 0)`;
+      c.raf = Math.abs(c.tx - c.x) + Math.abs(c.ty - c.y) > 0.3 ? requestAnimationFrame(tick) : 0;
+    };
+    cursorTick.current = tick;
+    const c = cur.current;
+    return () => cancelAnimationFrame(c.raf);
+  }, []);
   const moveCursor = (e: React.PointerEvent) => {
-    const c = cursorEl.current;
-    const el = stage.current;
-    if (!c || !el || e.pointerType !== "mouse") return;
-    const r = el.getBoundingClientRect();
-    c.style.transform = `translate3d(${e.clientX - r.left}px, ${e.clientY - r.top}px, 0)`;
-    c.classList.add("is-on");
+    const el = cursorEl.current;
+    const host = el?.parentElement;
+    if (!el || !host || e.pointerType !== "mouse") return;
+    const r = host.getBoundingClientRect();
+    const c = cur.current;
+    c.tx = e.clientX - r.left;
+    c.ty = e.clientY - r.top;
+    if (!c.on) {
+      c.on = true;
+      c.x = c.tx;
+      c.y = c.ty;
+      el.classList.add("is-on");
+    }
+    if (!c.raf) c.raf = requestAnimationFrame(() => cursorTick.current());
+  };
+  const hideCursor = () => {
+    cur.current.on = false;
+    cursorEl.current?.classList.remove("is-on");
   };
 
   const onKey = (e: React.KeyboardEvent) => {
@@ -413,7 +443,7 @@ export function ProductShowcase({ items, labels }: { items: ShowcaseItem[]; labe
             onPointerMove={onMove}
             onPointerUp={onUp}
             onPointerCancel={onUp}
-            onPointerLeave={() => cursorEl.current?.classList.remove("is-on")}
+            onPointerLeave={hideCursor}
             onKeyDown={onKey}
             onWheel={onWheel}
             onClickCapture={(e) => {
@@ -461,9 +491,6 @@ export function ProductShowcase({ items, labels }: { items: ShowcaseItem[]; labe
               );
             })}
             <span key={sweep} className={cn("sc-sweep", sweep > 0 && "is-on")} aria-hidden="true" />
-            <span ref={cursorEl} className="sc-cursor" aria-hidden="true">
-              <span className="sc-cursor-in">{labels.drag}</span>
-            </span>
             <span className="sc-pcount" aria-hidden="true">
               <b key={index}>{String(index + 1).padStart(2, "0")}</b> / {String(n).padStart(2, "0")}
             </span>
@@ -471,6 +498,12 @@ export function ProductShowcase({ items, labels }: { items: ShowcaseItem[]; labe
               <span style={{ transform: `scaleX(${((index + 1) / n).toFixed(3)})` }} />
             </span>
           </div>
+
+          {/* курсор — поза сценою: сцена має маску й розмиті шари, і рух курсора всередині змушував
+              перемальовувати її всю (смикались пікселі). Тут він рухається окремим шаром лише через transform */}
+          <span ref={cursorEl} className="sc-cursor" aria-hidden="true">
+            <span className="sc-cursor-in">{labels.drag}</span>
+          </span>
 
           <div className="sc-controls">
             <button

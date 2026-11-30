@@ -168,6 +168,7 @@
   height: 0;
   z-index: 1700;
   pointer-events: none;
+  will-change: transform;
 }
 .sc-cursor-in {
   position: absolute;
@@ -183,8 +184,8 @@
   padding-left: 0.24em;
   text-transform: uppercase;
   border: 1px solid color-mix(in srgb, var(--sc-text) 28%, transparent);
-  background: color-mix(in srgb, #fff 45%, transparent);
-  backdrop-filter: blur(6px);
+  /* без backdrop-filter: розмиття під курсором перераховувалось щокадру й «смикало» картинку */
+  background: color-mix(in srgb, var(--color-page, #fff) 72%, transparent);
   opacity: 0;
   transform: scale(0.3);
   transition:
@@ -198,7 +199,7 @@
   opacity: 1;
   transform: scale(1);
 }
-.sc-stage.is-dragging .sc-cursor-in {
+.sc-left:has(.sc-stage.is-dragging) .sc-cursor-in {
   transform: scale(0.74);
   background: var(--sc-text);
   color: #fff;
