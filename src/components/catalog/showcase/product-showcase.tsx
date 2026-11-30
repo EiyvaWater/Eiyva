@@ -69,7 +69,6 @@ export function ProductShowcase({ items, labels }: { items: ShowcaseItem[]; labe
   const [runKey, setRunKey] = useState(0);
   const [sweep, setSweep] = useState(0);
 
-  const root = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const bodies = useRef<(HTMLDivElement | null)[]>([]);
   const cursorEl = useRef<HTMLSpanElement>(null);
@@ -105,9 +104,9 @@ export function ProductShowcase({ items, labels }: { items: ShowcaseItem[]; labe
       const it = items[a];
       // на телефоні товар показується сам — різниця в «зрості» менша, щоб і помпа була великою
       // зріст вирівняний: усі товари великі, як фігури на подіумі; різниця в розмірі лише натяком
-      let h = modelH * (phone ? 0.42 + 0.58 * it.scale : 0.62 + 0.38 * it.scale);
+      let h = modelH * (phone ? 0.56 + 0.44 * it.scale : 0.62 + 0.38 * it.scale);
       let w = h * it.ar;
-      const maxW = W * (phone ? 0.82 : 0.27);
+      const maxW = W * (phone ? 0.7 : 0.27);
       if (w > maxW) {
         h *= maxW / w;
         w = maxW;
@@ -134,24 +133,17 @@ export function ProductShowcase({ items, labels }: { items: ShowcaseItem[]; labe
         opacity = Math.min(1, Math.max(0, (Math.cos(phi) + 0.55) / 0.3));
         z = Math.round(scale * 1000);
       } else {
-        // телефон — «стрічка», яку гортає сам скрол сторінки: активний товар у центрі;
-        // наступний чекає знизу (менший, розмитий), попередній здіймається вгору й тане
-        const k = a - s.cur;
+        // телефон — горизонтальна стрічка під палець: активний товар по центру, сусіди визирають
+        // з країв (менші, трохи вище й розмиті); під час свайпу товар іде слідом за пальцем
+        let k = (((a - s.cur) % n) + n) % n;
+        if (k > n / 2) k -= n;
         const ak = Math.abs(k);
-        x = 0.5 * W;
-        if (k >= 0) {
-          bottom = floor - 0.42 * H * Math.min(k, 1.6);
-          scale = 1 - 0.22 * Math.min(k, 1.6);
-          opacity = Math.max(0, 1 - 0.9 * k);
-          blur = Math.min(8 * k, 8);
-        } else {
-          bottom = floor + 0.3 * H * Math.min(ak, 1.6);
-          scale = 1 + 0.12 * Math.min(ak, 1.6);
-          opacity = Math.max(0, 1 - 1.4 * ak);
-          blur = Math.min(10 * ak, 10);
-        }
-        scale *= 1 + (FS - 1) * Math.max(0, 1 - ak);
-        z = 1000 - Math.round(10 * ak) + (k < 0 ? 50 : 0);
+        x = W * (0.5 + 0.6 * k);
+        bottom = floor + 14 * Math.min(ak, 2);
+        scale = (1 - 0.2 * Math.min(ak, 2)) * (1 + (FS - 1) * Math.max(0, 1 - ak));
+        opacity = ak <= 1 ? 1 - 0.3 * ak : Math.max(0, 0.7 * (2 - ak));
+        blur = Math.min(3 * ak, 5);
+        z = 1000 - Math.round(10 * ak);
       }
       const half = (w * scale) / 2;
       if (x + half < -4 || x - half > W + 4) opacity = 0;
@@ -235,64 +227,15 @@ export function ProductShowcase({ items, labels }: { items: ShowcaseItem[]; labe
   );
   const next = useCallback(() => moveTo(Math.round(st.current.target) + 1), [moveTo]);
   const prev = useCallback(() => moveTo(Math.round(st.current.target) - 1), [moveTo]);
-  /** телефон: позицію задає скрол сторінки — переходимо прокруткою до потрібного товару */
-  const scrollToItem = useCallback(
-    (i: number) => {
-      const el = root.current;
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      const span = r.height - window.innerHeight;
-      const top = window.scrollY + r.top + (n > 1 ? (i / (n - 1)) * span : 0);
-      window.scrollTo({ top, behavior: st.current.reduced ? "auto" : "smooth" });
-    },
-    [n],
-  );
   const go = useCallback(
     (i: number) => {
-      if (st.current.phone) return scrollToItem(i);
       const cur = ((Math.round(st.current.target) % n) + n) % n;
       let d = (((i - cur) % n) + n) % n;
       if (d > n / 2) d -= n;
       moveTo(Math.round(st.current.target) + d);
     },
-    [moveTo, n, scrollToItem],
+    [moveTo, n],
   );
-
-  /* ---------- телефон: скрол сторінки → позиція стрічки ---------- */
-  useEffect(() => {
-    let raf = 0;
-    const apply = () => {
-      raf = 0;
-      const s = st.current;
-      const el = root.current;
-      if (!s.phone || !el) return;
-      const r = el.getBoundingClientRect();
-      const span = r.height - window.innerHeight;
-      if (span <= 0) return;
-      const p = Math.min(1, Math.max(0, -r.top / span));
-      const T = p * (n - 1);
-      if (Math.abs(T - s.target) < 1e-4) return;
-      const prevI = Math.round(s.target);
-      s.target = T;
-      const i = Math.round(T);
-      if (i !== prevI) {
-        setIndex(i);
-        if (!s.reduced) setSweep((k) => k + 1);
-      }
-      kick();
-    };
-    const onScroll = () => {
-      if (!raf) raf = requestAnimationFrame(apply);
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    onScroll();
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-      cancelAnimationFrame(raf);
-    };
-  }, [kick, n]);
 
   /* ---------- монтування ---------- */
   useEffect(() => {
@@ -348,7 +291,6 @@ export function ProductShowcase({ items, labels }: { items: ShowcaseItem[]; labe
   } | null>(null);
   const suppressClick = useRef(0);
   const onDown = (e: React.PointerEvent) => {
-    if (st.current.phone) return;
     if (e.pointerType === "mouse" && e.button !== 0) return;
     drag.current = {
       x: e.clientX,
@@ -450,7 +392,7 @@ export function ProductShowcase({ items, labels }: { items: ShowcaseItem[]; labe
   const v = item.variants?.find((o) => o.sku === vSku);
 
   return (
-    <section ref={root} className="sc" aria-labelledby="sc-title" style={{ "--sc-n": n } as React.CSSProperties}>
+    <section className="sc" aria-labelledby="sc-title">
       <div className="sc-grid">
         <div className="sc-left">
           <div className="sc-head">
