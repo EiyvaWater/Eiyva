@@ -6,6 +6,7 @@ import type { VariantGroup } from "@/lib/catalog/variants";
 import { cn } from "@/lib/cn";
 import { AddToCart, ProductBuyBox } from "@/components/cart/add-to-cart";
 import { ProductArt } from "./product-art";
+import { COVERS, ProductCover } from "./product-covers";
 import { ProductMedia } from "./product-media";
 
 /**
@@ -30,13 +31,17 @@ export function VariantArt({
   group,
   label,
   className,
+  cover = false,
 }: {
   group: VariantGroup;
   label: string;
   className?: string;
+  /** Обкладинка обраного варіанта на всю площу (картка каталогу), якщо вона є */
+  cover?: boolean;
 }) {
   const { sku } = useVariant();
   const option = group.options.find((o) => o.sku === sku) ?? group.options[0];
+  if (cover && COVERS[option.sku]) return <ProductCover sku={option.sku} label={label} className={className} />;
   return <ProductArt kind={option.art} label={label} className={className} />;
 }
 

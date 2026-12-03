@@ -1,0 +1,42 @@
+/**
+ * Обкладинки товарів для карток каталогу: студійні кадри 4:3 (травертин, світлові відблиски води).
+ * Якщо обкладинки немає — картка показує ілюстрацію, як раніше. Нова версія фото — новий суфікс (.v2…).
+ */
+const cover = (name: string, v = 1) => ({
+  src: `/images/covers/${name}-1200.v${v}.webp`,
+  srcSm: `/images/covers/${name}-640.v${v}.webp`,
+});
+
+export const COVERS: Record<string, { src: string; srcSm: string }> = {
+  "CLOVER-M4": cover("clover-m4"),
+  "LILU-MAX-ELIT": cover("lilu-maksymum-elit"),
+  "CLOVER-K7": cover("clover-k7"),
+  "CLOVER-K7-BLACK": cover("clover-k7-chorna"),
+  "CLOVER-K20": cover("clover-k20"),
+  "CLOVER-K3": cover("clover-k3"),
+  "CLOVER-LB-TWB-5T88": cover("clover-lb-twb-5t88"),
+  "CLOVER-LB-TWB-05-5T88": cover("clover-lb-twb-0-5-5t88"),
+  "CLOVER-LB-LWB-05-5X88": cover("clover-lb-lwb-5x88"),
+  "CLOVER-LB-LWB-15-5X88": cover("clover-lb-lwb-5x88"),
+  // 5X77 зовні такий самий підлоговий кулер — та сама обкладинка
+  "CLOVER-LB-LWB-15-5X77": cover("clover-lb-lwb-5x88"),
+  "HANDLE-BLUE-RAIN": cover("handle-blue-rain"),
+};
+
+/** Обкладинка на всю площу медіа-блоку картки (4:3, обрізається по краях за потреби). */
+export function ProductCover({ sku, label, className = "" }: { sku: string; label: string; className?: string }) {
+  const c = COVERS[sku];
+  if (!c) return null;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={c.src}
+      srcSet={`${c.srcSm} 640w, ${c.src} 1200w`}
+      sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+      alt={label}
+      loading="lazy"
+      decoding="async"
+      className={`absolute inset-0 h-full w-full object-cover ${className}`}
+    />
+  );
+}

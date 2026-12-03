@@ -9,6 +9,7 @@ import { ExchangeChoice } from "@/components/cart/exchange-choice";
 import { Icon } from "@/components/ui/icon";
 import { variantGroupOf } from "@/lib/catalog/variants";
 import { ProductArt } from "./product-art";
+import { COVERS, ProductCover } from "./product-covers";
 import { VariantAddToCart, VariantArt, VariantProvider, VariantSwatches } from "./variant-picker";
 
 type CardProps = {
@@ -41,13 +42,23 @@ export function ProductCard({ product, href, locale, t, variantNames }: CardProp
   const name = product.name[locale];
   return (
     <article className="group relative flex flex-col rounded-block bg-surface p-4 shadow-soft transition-shadow hover:shadow-lift sm:p-5">
-      <div className="flex h-44 w-full min-w-0 items-center justify-center overflow-hidden rounded-card bg-gradient-to-b from-page to-surface-2 p-4 sm:aspect-[4/3] sm:h-auto">
-        <ProductArt
-          kind={product.art}
-          label={name}
-          className="h-full w-auto max-w-full transition-transform duration-300 group-hover:scale-[1.04]"
-        />
-      </div>
+      {COVERS[product.sku] ? (
+        <div className="relative aspect-[4/3] w-full min-w-0 overflow-hidden rounded-card bg-surface-2">
+          <ProductCover
+            sku={product.sku}
+            label={name}
+            className="transition-transform duration-500 group-hover:scale-[1.04]"
+          />
+        </div>
+      ) : (
+        <div className="flex h-44 w-full min-w-0 items-center justify-center overflow-hidden rounded-card bg-gradient-to-b from-page to-surface-2 p-4 sm:aspect-[4/3] sm:h-auto">
+          <ProductArt
+            kind={product.art}
+            label={name}
+            className="h-full w-auto max-w-full transition-transform duration-300 group-hover:scale-[1.04]"
+          />
+        </div>
+      )}
       <h3 className="mt-4 text-lg leading-snug font-semibold">
         <Link
           href={href}
@@ -78,13 +89,24 @@ function VariantProductCard({ product, href, locale, t, variantNames }: Required
   return (
     <VariantProvider initialSku={product.sku}>
       <article className="group relative flex flex-col rounded-block bg-surface p-4 shadow-soft transition-shadow hover:shadow-lift sm:p-5">
-        <div className="flex h-44 w-full min-w-0 items-center justify-center overflow-hidden rounded-card bg-gradient-to-b from-page to-surface-2 p-4 sm:aspect-[4/3] sm:h-auto">
-          <VariantArt
-            group={group}
-            label={name}
-            className="h-full w-auto max-w-full transition-transform duration-300 group-hover:scale-[1.04]"
-          />
-        </div>
+        {group.options.some((o) => COVERS[o.sku]) ? (
+          <div className="relative aspect-[4/3] w-full min-w-0 overflow-hidden rounded-card bg-surface-2">
+            <VariantArt
+              group={group}
+              label={name}
+              cover
+              className="transition-transform duration-500 group-hover:scale-[1.04]"
+            />
+          </div>
+        ) : (
+          <div className="flex h-44 w-full min-w-0 items-center justify-center overflow-hidden rounded-card bg-gradient-to-b from-page to-surface-2 p-4 sm:aspect-[4/3] sm:h-auto">
+            <VariantArt
+              group={group}
+              label={name}
+              className="h-full w-auto max-w-full transition-transform duration-300 group-hover:scale-[1.04]"
+            />
+          </div>
+        )}
         <h3 className="mt-4 text-lg leading-snug font-semibold">
           <Link
             href={href}
