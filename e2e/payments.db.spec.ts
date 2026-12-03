@@ -77,7 +77,7 @@ test.beforeAll(async () => {
       entrance: "",
       floor: "",
       date: DATE,
-      slot: "08-11",
+      slot: "09-11",
       payment: "online",
       comment: "",
       consent: true,

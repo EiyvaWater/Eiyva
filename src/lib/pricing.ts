@@ -5,14 +5,37 @@
  * Правила (значення — у налаштуваннях, зараз ЗАГЛУШКИ, див. catalog/data.ts):
  *  - сума товарів = ціна × кількість;
  *  - застава: за кожен бутель 19 л (товар із depositKop > 0), для якого клієнт НЕ віддає порожній на обмін;
- *  - доставка: безкоштовна від певної суми товарів, інакше фіксована;
+ *  - доставка: безкоштовна, якщо в замовленні щонайменше N бутлів води 19 л (товарів із заставою), інакше фіксована;
  *  - кількість кожного товару — ціле 1…maxQty; невідомі товари відкидаються (і повертаються окремо).
  * Браузер рахує суму для показу, а сервер перед оформленням рахує її заново зі своїх даних — довіряємо лише йому.
  */
 
 export type PriceItem = { sku: string; priceKop: number; depositKop: number };
 export type CartLine = { sku: string; qty: number };
-export type PricingSettings = { deliveryFeeKop: number; freeDeliveryFromKop: number; maxQty: number };
+export type PricingSettings = {
+  deliveryFeeKop: number;
+  /** Безкоштовна доставка від цієї кількості бутлів води 19 л у замовленні. */
+  freeDeliveryFromBottles: number;
+  maxQty: number;
+};
+
+export const DEFAULT_PRICING: PricingSettings = {
+  deliveryFeeKop: 6000,
+  freeDeliveryFromBottles: 2,
+  maxQty: 99,
+};
+
+/** Значення з бази (JSON) → налаштування; відсутнє чи невалідне поле — типове значення. */
+export function parsePricing(value: unknown): PricingSettings {
+  const v = (value && typeof value === "object" ? value : {}) as Record<string, unknown>;
+  const int = (x: unknown, min: number, fallback: number) =>
+    typeof x === "number" && Number.isInteger(x) && x >= min ? x : fallback;
+  return {
+    deliveryFeeKop: int(v.deliveryFeeKop, 0, DEFAULT_PRICING.deliveryFeeKop),
+    freeDeliveryFromBottles: int(v.freeDeliveryFromBottles, 1, DEFAULT_PRICING.freeDeliveryFromBottles),
+    maxQty: int(v.maxQty, 1, DEFAULT_PRICING.maxQty),
+  };
+}
 
 export type QuoteLine = { sku: string; qty: number; unitKop: number; totalKop: number; depositKop: number };
 export type Quote = {
@@ -27,8 +50,8 @@ export type Quote = {
   depositKop: number;
   deliveryKop: number;
   totalKop: number;
-  /** Скільки ще додати товарів до безкоштовної доставки (0 — вже безкоштовно). */
-  freeDeliveryLeftKop: number;
+  /** Скільки ще бутлів води додати до безкоштовної доставки (0 — вже безкоштовно). */
+  freeDeliveryLeftBottles: number;
 };
 
 /** Об'єднує однакові товари, приводить кількість до цілого 1…maxQty, відкидає порожні рядки. */
@@ -90,7 +113,7 @@ export function priceCart(
   }
 
   const empty = quoteLines.length === 0;
-  const freeDelivery = goodsKop >= settings.freeDeliveryFromKop;
+  const freeDelivery = returnable >= settings.freeDeliveryFromBottles;
   const deliveryKop = empty || freeDelivery ? 0 : settings.deliveryFeeKop;
 
   return {
@@ -103,6 +126,6 @@ export function priceCart(
     depositKop,
     deliveryKop,
     totalKop: goodsKop + depositKop + deliveryKop,
-    freeDeliveryLeftKop: empty || freeDelivery ? 0 : settings.freeDeliveryFromKop - goodsKop,
+    freeDeliveryLeftBottles: empty || freeDelivery ? 0 : settings.freeDeliveryFromBottles - returnable,
   };
 }

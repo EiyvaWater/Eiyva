@@ -28,7 +28,7 @@ export default async function Page() {
   // ціни в текстах — з тих самих налаштувань, що й у кошику (зміниться в одному місці)
   const values = {
     fee: formatMoney(pricingSettings.deliveryFeeKop, locale),
-    free: formatMoney(pricingSettings.freeDeliveryFromKop, locale),
+    free: String(pricingSettings.freeDeliveryFromBottles),
     deposit: formatMoney(bottle?.depositKop ?? 0, locale),
     dates: delivery.dates,
   };

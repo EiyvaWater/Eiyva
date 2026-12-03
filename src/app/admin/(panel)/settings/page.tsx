@@ -31,7 +31,7 @@ async function Settings() {
       <SettingsForm
         initial={{
           deliveryFeeUah: String(pricing.deliveryFeeKop / 100),
-          freeFromUah: String(pricing.freeDeliveryFromKop / 100),
+          freeFromBottles: String(pricing.freeDeliveryFromBottles),
           slotCapacity: String(Number(capacity?.value ?? 20)),
           sameDayEnabled: sameDay.enabled,
           sameDayCutoff: sameDay.cutoff,

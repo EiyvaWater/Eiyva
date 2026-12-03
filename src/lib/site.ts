@@ -11,5 +11,5 @@ export const site = {
 
   // номер з етикетки бутля
   phone: { display: "+380 98 188 58 58", href: "tel:+380981885858", placeholder: false },
-  telegram: { display: "@eiyva_water", href: "https://t.me/eiyva_water", placeholder: true },
+  telegram: { display: "Telegram", href: "https://t.me/+380981885858", placeholder: false }, // Telegram зареєстровано на цей номер
 } as const;

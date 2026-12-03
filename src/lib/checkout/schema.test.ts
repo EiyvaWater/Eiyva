@@ -9,7 +9,7 @@ const valid = {
   street: "Хрещатик",
   house: "1",
   date: "2026-10-15",
-  slot: "08-11",
+  slot: "09-11",
   payment: "cash",
   consent: true,
   lines: [{ sku: "EIYVA-19", qty: 2 }],

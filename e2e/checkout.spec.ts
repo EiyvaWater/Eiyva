@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 
 /**
  * Головний шлях покупця: каталог → кошик → оформлення → «Дякуємо!».
- * Ціни — заглушки з catalog/data.ts (бутель 150 грн, застава 250 грн, доставка 60 грн, безкоштовно від 300 грн).
+ * Ціни — заглушки з catalog/data.ts (бутель 170 грн, застава 300 грн, доставка 60 грн, безкоштовно від 2 бутлів).
  * Коли зміните ціни, оновіть очікувані суми нижче.
  */
 
@@ -49,16 +49,16 @@ test("покупка бутля 19 л з частковим обміном і о
   const exchange = featured.getByRole("group", { name: "Скільки порожніх віддасте?" });
   await exchange.getByRole("button", { name: "Менше" }).click();
   await exchange.getByRole("button", { name: "Менше" }).click();
-  await expect(featured.getByText("За 2 шт. без обміну — застава 500 грн")).toBeVisible();
+  await expect(featured.getByText("За 2 шт. без обміну — застава 600 грн")).toBeVisible();
 
-  // кошик у шторці: 450 товари + 500 застава, доставка безкоштовна (від 300 грн)
+  // кошик у шторці: 510 товари + 600 застава, доставка безкоштовна (від 2 бутлів)
   const sheet = await openCart(page);
   await expect(sheet).toBeVisible();
   await expect(sheet.getByText("Разом")).toBeVisible();
-  await expect(sheet.locator("dl")).toContainText("450 грн");
-  await expect(sheet.locator("dl")).toContainText("500 грн");
+  await expect(sheet.locator("dl")).toContainText("510 грн");
+  await expect(sheet.locator("dl")).toContainText("600 грн");
   await expect(sheet.locator("dl")).toContainText("безкоштовно");
-  await expect(sheet.locator("dl")).toContainText("950 грн");
+  await expect(sheet.locator("dl")).toContainText(/1\s110 грн/);
 
   await sheet.getByRole("link", { name: "Оформити замовлення" }).click();
   await expect(page).toHaveURL(/\/oformlennia$/);
@@ -86,7 +86,7 @@ test("покупка бутля 19 л з частковим обміном і о
   await expect(page.getByRole("heading", { name: "Дякуємо! Замовлення прийнято" })).toBeVisible();
   await expect(page.getByRole("main").getByText(/EY-\d{6}-\d{4}/)).toBeVisible();
   await expect(page.getByRole("main").getByRole("status")).toContainText("11:00–14:00");
-  await expect(page.getByRole("main")).toContainText("950 грн");
+  await expect(page.getByRole("main")).toContainText(/1\s110 грн/);
 
   // сторінка відкривається й після перезавантаження (дані з бази, а не з браузера)
   await page.reload();

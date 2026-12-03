@@ -167,10 +167,10 @@ export function CartView({ locale, labels, hrefs, onNavigate, variant = "compact
           </div>
         </dl>
 
-        {quote.freeDeliveryLeftKop > 0 ? (
+        {quote.freeDeliveryLeftBottles > 0 ? (
           <p className="mt-3 flex items-center gap-2 text-sm text-fg-muted" data-placeholder="">
             <Icon name="truck" className="size-4 shrink-0 text-link" />
-            {format(labels.freeLeft, { amount: money(quote.freeDeliveryLeftKop) })}
+            {format(labels.freeLeft, { count: String(quote.freeDeliveryLeftBottles) })}
           </p>
         ) : null}
 

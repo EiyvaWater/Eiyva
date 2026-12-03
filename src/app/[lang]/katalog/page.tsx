@@ -72,7 +72,7 @@ export default async function CatalogPage() {
       <p className="mt-3 max-w-2xl text-lg text-fg-muted">{t.catalog.intro}</p>
       <p className="mt-4 flex items-center gap-2 text-[0.9375rem] text-fg-muted" data-placeholder="">
         <Icon name="truck" className="size-5 text-link" />
-        {format(t.catalog.deliveryNote, { amount: formatMoney(pricingSettings.freeDeliveryFromKop, locale) })}
+        {format(t.catalog.deliveryNote, { count: String(pricingSettings.freeDeliveryFromBottles) })}
       </p>
 
       {water && <WaterFeature product={water} href={productHref(water.slug)} locale={locale} t={catalogT} />}

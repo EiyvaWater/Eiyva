@@ -67,10 +67,10 @@ export async function updateProduct(
   }
 }
 
-/** Налаштування магазину: доставка, поріг безкоштовної, ліміт замовлень на інтервал (лише адміністратор). */
+/** Налаштування магазину: доставка, поріг безкоштовної (у бутлях), ліміт замовлень на інтервал (лише адміністратор). */
 export async function updateSettings(input: {
   deliveryFeeUah: string;
-  freeFromUah: string;
+  freeFromBottles: string;
   slotCapacity: string;
   sameDayEnabled: boolean;
   sameDayCutoff: string;
@@ -78,17 +78,24 @@ export async function updateSettings(input: {
   try {
     const staff = await requireStaff("settings.update", "action");
     const deliveryFeeKop = toKop(input.deliveryFeeUah);
-    const freeDeliveryFromKop = toKop(input.freeFromUah);
+    const freeDeliveryFromBottles = Number(input.freeFromBottles);
     const capacity = Math.trunc(Number(input.slotCapacity));
-    if (deliveryFeeKop === null || freeDeliveryFromKop === null)
-      return { ok: false, error: "Перевірте суми" };
+    if (deliveryFeeKop === null) return { ok: false, error: "Перевірте суму доставки" };
+    if (
+      !Number.isInteger(freeDeliveryFromBottles) ||
+      freeDeliveryFromBottles < 1 ||
+      freeDeliveryFromBottles > 99
+    )
+      return { ok: false, error: "Кількість бутлів — ціле число від 1 до 99" };
     if (!Number.isFinite(capacity) || capacity < 1 || capacity > 500)
       return { ok: false, error: "Ліміт — від 1 до 500" };
     if (!isTime(input.sameDayCutoff)) return { ok: false, error: "Час — у форматі ГГ:ХХ, напр. 14:00" };
     const sameDay = { enabled: input.sameDayEnabled === true, cutoff: input.sameDayCutoff };
 
-    const before = await db.setting.findMany({ where: { key: { in: ["pricing", "slotCapacity", SAME_DAY_KEY] } } });
-    const pricing = { deliveryFeeKop, freeDeliveryFromKop, maxQty: 99 };
+    const before = await db.setting.findMany({
+      where: { key: { in: ["pricing", "slotCapacity", SAME_DAY_KEY] } },
+    });
+    const pricing = { deliveryFeeKop, freeDeliveryFromBottles, maxQty: 99 };
     await db.$transaction([
       db.setting.upsert({
         where: { key: "pricing" },

@@ -27,7 +27,7 @@ function data(over: Partial<CheckoutData> = {}): CheckoutData {
     entrance: "",
     floor: "",
     date: TEST_DATE,
-    slot: "08-11",
+    slot: "09-11",
     payment: "cash",
     comment: "",
     consent: true,

@@ -201,10 +201,14 @@ async function ProductDetails({ params }: { params: PageProps<"/[lang]/katalog/[
 
             <p className="mt-6 flex items-center gap-2 text-[0.9375rem] text-fg-muted" data-placeholder="">
               <Icon name="truck" className="size-5 text-link" />
-              {format(t.catalog.deliveryNote, {
-                amount: formatMoney(pricingSettings.freeDeliveryFromKop, locale),
-              })}
+              {format(t.catalog.deliveryNote, { count: String(pricingSettings.freeDeliveryFromBottles) })}
             </p>
+            {product.category === "pompy-i-kulery" ? (
+              <p className="mt-2 flex items-center gap-2 text-[0.9375rem] text-fg-muted">
+                <Icon name="shield" className="size-5 text-link" />
+                {t.catalog.warrantyNote}
+              </p>
+            ) : null}
 
             {product.specs.length > 0 ? (
               <section aria-labelledby="specs-title" className="mt-10">

@@ -2,7 +2,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { parseSameDayRule, SAME_DAY_KEY, type SameDayRule } from "@/lib/checkout/slots";
 import type { Locale } from "@/i18n/config";
 import { db } from "@/lib/db";
-import type { PricingSettings } from "../pricing";
+import { parsePricing, type PricingSettings } from "../pricing";
 import type { Category, Product, ProductArtKind } from "./types";
 
 /**
@@ -14,9 +14,6 @@ import type { Category, Product, ProductArtKind } from "./types";
 export type { Category, Product, L10n, ProductArtKind } from "./types";
 
 export const CATALOG_TAG = "catalog";
-
-/** Якщо в базі ще немає налаштувань (не запускали seed) — безпечні значення за замовчуванням. */
-const DEFAULT_PRICING: PricingSettings = { deliveryFeeKop: 6000, freeDeliveryFromKop: 30000, maxQty: 99 };
 
 type ProductRow = Awaited<ReturnType<typeof loadProductRows>>[number];
 
@@ -77,8 +74,7 @@ export async function getPricingSettings(): Promise<PricingSettings> {
   cacheTag(CATALOG_TAG);
   cacheLife("hours");
   const row = await db.setting.findUnique({ where: { key: "pricing" } });
-  const value = (row?.value ?? {}) as Partial<PricingSettings>;
-  return { ...DEFAULT_PRICING, ...value };
+  return parsePricing(row?.value);
 }
 
 /** Правило «доставка день у день» для текстів на сайті (кеш скидається при збереженні налаштувань). */

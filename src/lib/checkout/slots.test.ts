@@ -42,7 +42,7 @@ test("isDeliveryDate відхиляє сьогодні, минуле й дале
 });
 
 test("slotLabel", () => {
-  assert.equal(slotLabel("08-11"), "08:00–11:00");
+  assert.equal(slotLabel("09-11"), "09:00–11:00");
 });
 
 // Київ у жовтні 2026 до 25-го — UTC+3: 09:00Z = 12:00 Київ
@@ -59,9 +59,9 @@ test("день у день: до 14:00 сьогодні є серед дат", (
   assert.equal(dates[0], "2026-10-14");
   assert.equal(dates.length, 8);
   assert.equal(isDeliveryDate("2026-10-14", now, rule), true);
-  // у 12:00 інтервал 11–14 закінчується за 2 год — ще можна; 08–11 уже ні
+  // у 12:00 інтервал 11–14 закінчується за 2 год — ще можна; 09–11 уже ні
   assert.deepEqual(slotsFor("2026-10-14", now, rule), ["11-14", "14-17", "17-20"]);
-  assert.equal(isDeliverySlot("2026-10-14", "08-11", now, rule), false);
+  assert.equal(isDeliverySlot("2026-10-14", "09-11", now, rule), false);
   assert.equal(isDeliverySlot("2026-10-14", "14-17", now, rule), true);
   // інші дні — усі інтервали
   assert.equal(slotsFor("2026-10-15", now, rule).length, 4);
@@ -82,9 +82,12 @@ test("день у день вимкнено або без правила — з 
 });
 
 test("parseSameDayRule відкидає сміття", () => {
-  assert.deepEqual(parseSameDayRule(null), { enabled: true, cutoff: "14:00" });
-  assert.deepEqual(parseSameDayRule({ enabled: false, cutoff: "11:30" }), { enabled: false, cutoff: "11:30" });
-  assert.deepEqual(parseSameDayRule({ enabled: "yes", cutoff: "25:00" }), { enabled: true, cutoff: "14:00" });
+  assert.deepEqual(parseSameDayRule(null), { enabled: true, cutoff: "12:00" });
+  assert.deepEqual(parseSameDayRule({ enabled: false, cutoff: "11:30" }), {
+    enabled: false,
+    cutoff: "11:30",
+  });
+  assert.deepEqual(parseSameDayRule({ enabled: "yes", cutoff: "25:00" }), { enabled: true, cutoff: "12:00" });
 });
 
 test("прострочене: не доставлене, а інтервал уже минув", () => {
@@ -97,9 +100,9 @@ test("прострочене: не доставлене, а інтервал у�
   assert.equal(isOverdue(order("CONFIRMED", "2026-10-13", "17-20"), now), true); // учора
   assert.equal(isOverdue(order("NEW", "2026-10-14", "11-14"), now), true); // сьогодні, інтервал скінчився о 14:00
   assert.equal(isOverdue(order("DELIVERING", "2026-10-14", "14-17"), now), false); // ще триває
-  assert.equal(isOverdue(order("CONFIRMED", "2026-10-15", "08-11"), now), false); // завтра
+  assert.equal(isOverdue(order("CONFIRMED", "2026-10-15", "09-11"), now), false); // завтра
   // виконані, скасовані й «не вдалося доставити» — не прострочені
   for (const status of ["DELIVERED", "CANCELLED", "FAILED"])
-    assert.equal(isOverdue(order(status, "2026-10-13", "08-11"), now), false);
-  assert.deepEqual(passedSlots(now), ["08-11", "11-14"]);
+    assert.equal(isOverdue(order(status, "2026-10-13", "09-11"), now), false);
+  assert.deepEqual(passedSlots(now), ["09-11", "11-14"]);
 });

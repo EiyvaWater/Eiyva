@@ -1,13 +1,11 @@
 import { db } from "@/lib/db";
-import type { PriceItem, PricingSettings } from "../pricing";
+import { parsePricing, type PriceItem, type PricingSettings } from "../pricing";
 import { parseSameDayRule, SAME_DAY_KEY, type SameDayRule } from "../checkout/slots";
 
 /*
  * Свіжі дані з бази без кешу Next.js — для розрахунку суми замовлення на сервері.
  * Окремий файл без імпорту next/cache: його можна використовувати й поза Next.js (тести роботи з базою).
  */
-
-const DEFAULT_PRICING: PricingSettings = { deliveryFeeKop: 6000, freeDeliveryFromKop: 30000, maxQty: 99 };
 
 /**
  * Ціни для розрахунку суми під час оформлення — завжди свіжі з бази (без кешу):
@@ -30,7 +28,7 @@ export async function getPriceMapFresh(): Promise<
 
 export async function getPricingSettingsFresh(): Promise<PricingSettings> {
   const row = await db.setting.findUnique({ where: { key: "pricing" } });
-  return { ...DEFAULT_PRICING, ...((row?.value ?? {}) as Partial<PricingSettings>) };
+  return parsePricing(row?.value);
 }
 
 /** Правило «доставка день у день» — свіже, для перевірки замовлення на сервері й форми оформлення. */

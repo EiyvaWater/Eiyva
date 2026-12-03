@@ -7,7 +7,7 @@ import { TextField } from "@/components/ui/fields";
 
 type Values = {
   deliveryFeeUah: string;
-  freeFromUah: string;
+  freeFromBottles: string;
   slotCapacity: string;
   sameDayEnabled: boolean;
   sameDayCutoff: string;
@@ -34,21 +34,21 @@ export function SettingsForm({ initial }: { initial: Values }) {
     <form onSubmit={onSubmit} className="grid gap-5">
       <TextField
         label="Доставка, грн"
-        hint="Якщо товарів менше, ніж на поріг безкоштовної доставки"
+        hint="Якщо в замовленні менше бутлів води, ніж на безкоштовну доставку"
         inputMode="decimal"
         value={values.deliveryFeeUah}
         onChange={set("deliveryFeeUah")}
       />
       <TextField
-        label="Безкоштовна доставка від, грн"
-        hint="Сума товарів без застави"
-        inputMode="decimal"
-        value={values.freeFromUah}
-        onChange={set("freeFromUah")}
+        label="Безкоштовна доставка від, бутлів"
+        hint="Кількість бутлів води 19 л у замовленні; помпи, кулери й аксесуари не враховуються"
+        inputMode="numeric"
+        value={values.freeFromBottles}
+        onChange={set("freeFromBottles")}
       />
       <TextField
         label="Замовлень на один інтервал"
-        hint="Скільки замовлень приймаємо на кожні 3 години доставки (за кількістю машин). Діє для нових дат; уже відкриті інтервали зберігають свій ліміт"
+        hint="Скільки замовлень приймаємо на кожен інтервал доставки (за кількістю машин). Діє для нових дат; уже відкриті інтервали зберігають свій ліміт"
         inputMode="numeric"
         value={values.slotCapacity}
         onChange={set("slotCapacity")}

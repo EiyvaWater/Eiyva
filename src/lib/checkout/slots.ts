@@ -1,12 +1,12 @@
 /**
  * Дати й інтервали доставки. Чисті функції — однаково працюють у браузері й на сервері.
  * Час завжди київський (Europe/Kyiv), незалежно від часового поясу сервера чи телефона.
- * Правила: доставка на 7 днів уперед з завтрашнього дня, 4 інтервали.
- * «День у день»: якщо замовлення зроблено до часу з налаштувань (типово 14:00), можна обрати й сьогодні —
+ * Правила: доставка на 7 днів уперед з завтрашнього дня, 4 інтервали (щодня з 9:00 до 20:00).
+ * «День у день»: якщо замовлення зроблено до часу з налаштувань (типово 12:00), можна обрати й сьогодні —
  * лише ті інтервали, до кінця яких лишилося щонайменше SAME_DAY_LEAD_MINUTES.
  */
 
-export const DELIVERY_SLOTS = ["08-11", "11-14", "14-17", "17-20"] as const;
+export const DELIVERY_SLOTS = ["09-11", "11-14", "14-17", "17-20"] as const;
 export type DeliverySlot = (typeof DELIVERY_SLOTS)[number];
 
 export const DELIVERY_DAYS_AHEAD = 7;
@@ -32,7 +32,7 @@ export function addDays(date: string, days: number): string {
 /** Налаштування доставки «день у день» (зберігаються в settings під ключем SAME_DAY_KEY). */
 export type SameDayRule = { enabled: boolean; /** "HH:MM" за Києвом */ cutoff: string };
 export const SAME_DAY_KEY = "sameDay";
-export const DEFAULT_SAME_DAY: SameDayRule = { enabled: true, cutoff: "14:00" };
+export const DEFAULT_SAME_DAY: SameDayRule = { enabled: true, cutoff: "12:00" };
 /** Скільки хвилин мінімум має лишатися до кінця інтервалу, щоб його можна було обрати сьогодні. */
 export const SAME_DAY_LEAD_MINUTES = 120;
 
@@ -102,7 +102,7 @@ export function isDeliverySlot(date: string, slot: string, now: Date, rule: Same
   return isDeliveryDate(date, now, rule) && (slotsFor(date, now, rule) as string[]).includes(slot);
 }
 
-/** "08-11" → "08:00–11:00" */
+/** "09-11" → "09:00–11:00" */
 export function slotLabel(slot: string): string {
   const [from, to] = slot.split("-");
   return `${from}:00–${to}:00`;
