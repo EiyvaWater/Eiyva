@@ -83,7 +83,11 @@ export type OceanOptions = {
 };
 
 /** «Жива фотографія» айсберга: кадр із прозорим тлом, карта глибини, де на кадрі лінія води (частка висоти від верху) */
-const ICE_PHOTO = { map: "/media/ocean/ice-photo.webp", depth: "/media/ocean/ice-photo-depth.webp", waterline: 0.317 };
+const ICE_PHOTO = {
+  map: "/media/ocean/ice-photo.webp",
+  depth: "/media/ocean/ice-photo-depth.webp",
+  waterline: 0.317,
+};
 
 /** Висота хвилі в точці (те саме, що у WATER_VERT) — щоб айсберг гойдався разом із водою. */
 const WAVES: Array<[number, number, number, number, number]> = [
@@ -205,7 +209,6 @@ const REFL_FRAG = /* glsl */ `
     #include <colorspace_fragment>
   }
 `;
-
 
 /** Плити й текстури Higgsfield (public/media/ocean): небо, товща води, лід. День/ніч — за темою. */
 const MEDIA = {
@@ -604,7 +607,8 @@ type SceneInstance = ReturnType<typeof createScene>;
 let instance: SceneInstance | null = null;
 
 export function mountOceanScene(host: HTMLElement, opts: OceanOptions) {
-  if (instance && instance.quality === opts.quality && instance.icePhoto === !!opts.icePhoto) instance.attach(host, opts);
+  if (instance && instance.quality === opts.quality && instance.icePhoto === !!opts.icePhoto)
+    instance.attach(host, opts);
   else {
     instance?.destroy();
     instance = createScene(host, opts);
@@ -756,7 +760,10 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
         // під водою контур ледь «пливе» — як крізь товщу води з течією
         "#include <begin_vertex>\nfloat uw = smoothstep(0.0, -1.5, transformed.y);\ntransformed.x += uw * 0.045 * sin(uTime * 1.1 + transformed.y * 1.7);\ntransformed.z += uw * 0.035 * sin(uTime * 0.9 + transformed.y * 2.3 + 1.3);",
       )
-      .replace("#include <common>", "#include <common>\nattribute vec3 aIce;\nuniform float uTime;\nvarying vec3 vIceW;\nvarying vec3 vIceO;\nvarying vec3 vIce;")
+      .replace(
+        "#include <common>",
+        "#include <common>\nattribute vec3 aIce;\nuniform float uTime;\nvarying vec3 vIceW;\nvarying vec3 vIceO;\nvarying vec3 vIce;",
+      )
       .replace(
         "#include <project_vertex>",
         "#include <project_vertex>\nvIceW = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvIceO = transformed;\nvIce = aIce;",
@@ -764,7 +771,9 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "#include <common>",
-        "#include <common>\nvarying vec3 vIceW;\nvarying vec3 vIceO;\nvarying vec3 vIce;\n" + ICE_GLSL_LIB + "\nuniform vec3 uSunDirIce;\nuniform vec3 uIceUnder;\nuniform vec3 uIceDeep;\nuniform float uTime;\nuniform vec3 uFogC;\nuniform float uFogD;\nuniform float uNightIce;\nuniform sampler2D uIceA;\nuniform sampler2D uIceB;\nuniform float uIceTex;\nvec3 triIce(sampler2D t, vec3 p, vec3 n) { vec3 w = pow(abs(n), vec3(4.0)); w /= (w.x + w.y + w.z); return texture2D(t, p.zy).rgb * w.x + texture2D(t, p.xz).rgb * w.y + texture2D(t, p.xy).rgb * w.z; }",
+        "#include <common>\nvarying vec3 vIceW;\nvarying vec3 vIceO;\nvarying vec3 vIce;\n" +
+          ICE_GLSL_LIB +
+          "\nuniform vec3 uSunDirIce;\nuniform vec3 uIceUnder;\nuniform vec3 uIceDeep;\nuniform float uTime;\nuniform vec3 uFogC;\nuniform float uFogD;\nuniform float uNightIce;\nuniform sampler2D uIceA;\nuniform sampler2D uIceB;\nuniform float uIceTex;\nvec3 triIce(sampler2D t, vec3 p, vec3 n) { vec3 w = pow(abs(n), vec3(4.0)); w /= (w.x + w.y + w.z); return texture2D(t, p.zy).rgb * w.x + texture2D(t, p.xz).rgb * w.y + texture2D(t, p.xy).rgb * w.z; }",
       )
       .replace(
         "#include <opaque_fragment>",
@@ -902,7 +911,13 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
   const PHOTO_H = 10.5; // висота кадру у світових одиницях (айсберг на кадрі ≈ розмір 3D-моделі)
   const photo = new Mesh(
     new PlaneGeometry(1, 1),
-    new ShaderMaterial({ vertexShader: PHOTO_VERT, fragmentShader: PHOTO_FRAG, uniforms: photoU, transparent: true, depthWrite: true }),
+    new ShaderMaterial({
+      vertexShader: PHOTO_VERT,
+      fragmentShader: PHOTO_FRAG,
+      uniforms: photoU,
+      transparent: true,
+      depthWrite: true,
+    }),
   );
   photo.renderOrder = 1; // до води: поверхня ляже зверху на підводну частину
   photo.visible = false;
@@ -910,7 +925,14 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
   // відображення — та сама площина, малюється поверх води (після неї) і лише нижче поверхні
   const refl = new Mesh(
     photo.geometry,
-    new ShaderMaterial({ vertexShader: PHOTO_VERT, fragmentShader: REFL_FRAG, uniforms: reflU, transparent: true, depthWrite: false, depthTest: false }),
+    new ShaderMaterial({
+      vertexShader: PHOTO_VERT,
+      fragmentShader: REFL_FRAG,
+      uniforms: reflU,
+      transparent: true,
+      depthWrite: false,
+      depthTest: false,
+    }),
   );
   refl.renderOrder = 2.5;
   refl.visible = false;
@@ -1189,7 +1211,8 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
     if (iceReady && reveal < 1) reveal = Math.min(1, reveal + dt / 1.5);
     const rise = 1 - Math.pow(1 - reveal, 3);
     // плавання: дві повільні хвилі різної частоти — айсберг то трохи спливає, то осідає
-    iceGroup.position.y = Math.sin(time * 0.45) * 0.07 + Math.sin(time * 0.83 + 1.1) * 0.03 - (1 - rise) * 2.4;
+    iceGroup.position.y =
+      Math.sin(time * 0.45) * 0.07 + Math.sin(time * 0.83 + 1.1) * 0.03 - (1 - rise) * 2.4;
     iceGroup.rotation.y = 0.5 + Math.sin(time * 0.12) * 0.06;
     iceGroup.rotation.z = Math.sin(time * 0.3) * 0.012;
     if (photoMode && photo.visible) {
@@ -1203,11 +1226,15 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
       const hr = waveHeight(px + span, -0.5, time);
       const hc = waveHeight(px, -0.5, time);
       const k = Math.min(1, dt * 2.5);
-      sway.roll += (MathUtils.clamp((hl - hr) / (2 * span) * 0.55, -0.022, 0.022) - sway.roll) * k;
-      sway.lift += ((hl + hr + hc) / 3 * 0.6 - sway.lift) * k;
+      sway.roll += (MathUtils.clamp(((hl - hr) / (2 * span)) * 0.55, -0.022, 0.022) - sway.roll) * k;
+      sway.lift += (((hl + hr + hc) / 3) * 0.6 - sway.lift) * k;
       const wlY = (ICE_PHOTO.waterline - 0.5 + PHOTO_LIFT) * PHOTO_H * sc; // від центру кадру до ватерлінії
       // нахил — навколо точки на ватерлінії, а не центру кадру: лінія води лишається на воді
-      photo.position.set(px - wlY * Math.sin(sway.roll), iceGroup.position.y + sway.lift + wlY * Math.cos(sway.roll), -0.5);
+      photo.position.set(
+        px - wlY * Math.sin(sway.roll),
+        iceGroup.position.y + sway.lift + wlY * Math.cos(sway.roll),
+        -0.5,
+      );
       const yaw = Math.atan2(camera.position.x - photo.position.x, camera.position.z - photo.position.z);
       photo.rotation.set(0, yaw, sway.roll);
       // + повільне «дихання» (видно обʼєм і без руху миші)

@@ -75,8 +75,8 @@
   --radius-block: 28px;
 
   /* Тіні: м'які, холодні */
-  --shadow-soft: 0 1px 2px rgb(20 74 64 / 0.06), 0 4px 16px rgb(20 74 64 / 0.07);
-  --shadow-lift: 0 15px 40px rgb(20 74 64 / 0.12);
+  --shadow-soft: 0 1px 2px rgb(15 42 58 / 0.06), 0 4px 16px rgb(15 42 58 / 0.07);
+  --shadow-lift: 0 15px 40px rgb(15 42 58 / 0.12);
 
   /* Рух */
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
@@ -101,6 +101,8 @@
   --color-on-primary: var(--on-primary);
   --color-link: var(--link);
   --color-accent: var(--accent);
+  --color-leaf: var(--leaf);
+  --color-leaf-soft: var(--leaf-soft);
 }
 
 :root {
@@ -111,19 +113,23 @@
   --i: 0;
 
   color-scheme: light;
-  --page: #f7fbf8;
+  /* «Айсберг 10/10» (04.12.2026): вода — синя, бренд — зелений лише в деталях, текст — глибоке «чорнило» (не зелений),
+     тож зелень не сперечається з водою. Контраст тексту ≥ 4.5:1 (перевірено). */
+  --page: #f6f9fb;
   --surface: #ffffff;
-  --surface-2: #e6f4ee;
-  --fg: #173d3a;
-  /* другорядний текст — темніший для читабельності на мʼятних фонах (контраст ≥ 4.5:1) */
-  --fg-muted: #44625a;
-  --fg-subtle: #55716a;
-  --line: #dceae3;
-  --primary: #087f78;
-  --primary-hover: #066a64;
+  --surface-2: #eaf2f5;
+  --fg: #0f2a3a;
+  --fg-muted: #4a6272;
+  --fg-subtle: #5f7584;
+  --line: #dbe5eb;
+  --primary: #12784a;
+  --primary-hover: #0f6b42;
   --on-primary: #ffffff;
-  --link: #066a64;
-  --accent: #0b7a73;
+  --link: #11704a;
+  --accent: #1a8f58;
+  /* бренд-зелений для дрібних деталей (галочки, кікери, акцентні слова) і його світлий фон */
+  --leaf: #12784a;
+  --leaf-soft: #e4f3ea;
 
   /* Сцена «небо → вода → глибина → світло» */
   --sky-top: #f1faf6;
@@ -144,19 +150,22 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --page: #101d1b;
-  /* картки світліші за фон сторінки, щоб не зливалися (11.11.2026) */
-  --surface: #19322d;
-  --surface-2: #20403a;
-  --fg: #e4f3ee;
-  --fg-muted: #b4c9c1;
-  --fg-subtle: #8aa69c;
-  --line: #325a4f;
-  --primary: #5fd1c2;
-  --primary-hover: #8be0d4;
-  --on-primary: #062420;
-  --link: #7fdacd;
-  --accent: #5fd1c2;
+  /* нічний океан: глибокий синьо-чорний фон, а зелений бренд — як м'яке «біолюмінесцентне» світіння в деталях */
+  --page: #07111b;
+  /* картки світліші за фон сторінки, щоб не зливалися */
+  --surface: #0f1d2b;
+  --surface-2: #152838;
+  --fg: #e6f0f6;
+  --fg-muted: #a9bccb;
+  --fg-subtle: #8aa0b2;
+  --line: #233a4e;
+  --primary: #5fe0a0;
+  --primary-hover: #8beebc;
+  --on-primary: #04261a;
+  --link: #7fe6b3;
+  --accent: #5fe0a0;
+  --leaf: #7fe6b3;
+  --leaf-soft: rgb(95 224 160 / 0.12);
 
   --sky-top: #0b1c1a;
   --sky-mid: #123c36;

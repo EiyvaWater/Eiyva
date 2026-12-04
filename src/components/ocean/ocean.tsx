@@ -12,7 +12,10 @@ function pickTier(): Tier {
   try {
     const forced = new URLSearchParams(window.location.search).get("ocean");
     if (forced === "high" || forced === "low" || forced === "off") return forced;
-    const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean; effectiveType?: string } };
+    const nav = navigator as Navigator & {
+      deviceMemory?: number;
+      connection?: { saveData?: boolean; effectiveType?: string };
+    };
     if (nav.connection?.saveData) return "off";
     if (nav.connection?.effectiveType === "2g" || nav.connection?.effectiveType === "slow-2g") return "off";
     if (!document.createElement("canvas").getContext("webgl2")) return "off";
@@ -145,7 +148,7 @@ export function OceanDive({ children, className }: { children: ReactNode; classN
     }
 
     let cancelled = false;
-    let api: Awaited<ReturnType<typeof import("./ocean-scene")["mountOceanScene"]>> | null = null;
+    let api: Awaited<ReturnType<(typeof import("./ocean-scene"))["mountOceanScene"]>> | null = null;
     let raf = 0;
     const progress = () => {
       const r = el.getBoundingClientRect();
@@ -158,7 +161,9 @@ export function OceanDive({ children, className }: { children: ReactNode; classN
         api?.setProgress(progress());
       });
     };
-    const io = new IntersectionObserver(([e]) => api?.setActive(e.isIntersecting), { rootMargin: "100px 0px" });
+    const io = new IntersectionObserver(([e]) => api?.setActive(e.isIntersecting), {
+      rootMargin: "100px 0px",
+    });
     // накладка переходу: кадри під тему й ширину екрана
     const pl = plunge.current;
     const frames = pl ? plungeFrames(pl, PLUNGE_DIR, tier === "low") : null;
