@@ -4,14 +4,14 @@ import { localizePath, routes } from "@/lib/routes";
 import { seoMetadata } from "@/lib/seo";
 import { format } from "@/i18n/config";
 import { formatMoney } from "@/lib/format";
-import { getProductBySku, getSameDayRule } from "@/lib/catalog";
+import { getPricingSettings, getProductBySku, getSameDayRule } from "@/lib/catalog";
 import { deliveryTexts } from "@/lib/delivery-text";
 import { RevealOnScroll } from "@/components/home/dive";
 import { MotionLayer } from "@/components/motion/motion-layer";
 import { ProductSpotlight } from "@/components/home/product-spotlight";
 import { FaqSection, WhySection } from "@/components/landing/landing";
 import { OceanDive } from "@/components/ocean/ocean";
-import { OceanComposition, OceanFacts, OceanHero } from "@/components/ocean/ocean-sections";
+import { OceanComposition, OceanHero, OceanTiles } from "@/components/ocean/ocean-sections";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale, t } = await getDictionary();
@@ -30,9 +30,14 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function HomePage() {
   const { locale, t } = await getDictionary();
-  const [featured, sameDay] = await Promise.all([getProductBySku("EIYVA-19"), getSameDayRule()]);
+  const [featured, sameDay, pricing] = await Promise.all([
+    getProductBySku("EIYVA-19"),
+    getSameDayRule(),
+    getPricingSettings(),
+  ]);
   const delivery = deliveryTexts(t.delivery, sameDay);
   const L = t.landing;
+  const A = t.aboutPage;
   const to = (path: string) => localizePath(locale, path);
 
   return (
@@ -50,7 +55,28 @@ export default async function HomePage() {
               : null
           }
         />
-        <OceanFacts t={L} documentsHref={`${to(routes.about)}#documents`} />
+        <OceanTiles
+          id="delivery"
+          kicker={L.deliveryKicker}
+          title={L.deliveryTitle}
+          tiles={[
+            sameDay.enabled
+              ? {
+                  icon: "truck",
+                  value: format(A.facts.sameDay.value, { time: sameDay.cutoff }),
+                  label: A.facts.sameDay.label,
+                }
+              : { icon: "truck", value: A.facts.nextDay.value, label: A.facts.nextDay.label },
+            { icon: "clock", value: A.facts.hours.value, label: A.facts.hours.label },
+            {
+              icon: "tag",
+              value: formatMoney(pricing.deliveryFeeKop, locale),
+              label: format(L.feeLabel, { count: String(pricing.freeDeliveryFromBottles) }),
+            },
+            { icon: "repeat", value: A.facts.days.value, label: A.facts.days.label },
+          ]}
+          link={{ href: to(routes.deliveryPayment), label: L.deliveryLink }}
+        />
         <OceanComposition
           q={t.quality}
           producer={{

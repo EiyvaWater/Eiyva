@@ -69,7 +69,7 @@ export function OceanHero({ t, offer }: { t: L; offer: HeroOffer | null }) {
 
         {/* на воді — одна кнопка дії в зоні великого пальця й коротко, чому нам можна довіряти */}
         <div className="oc-hero-buy">
-          <a href="#order" data-magnet="" className={buttonClass({ size: "lg" })}>
+          <a href="#order" className={buttonClass({ size: "lg" })}>
             {t.ctaOrder}
           </a>
           <ul className="oc-trust">
@@ -198,10 +198,75 @@ export function OceanSteps({ t, orderHref }: { t: L; orderHref: string }) {
           ))}
         </ol>
         <div data-reveal="" className="mt-8">
-          <a href={orderHref} data-magnet="" className={buttonClass({ size: "lg" })}>
+          <a href={orderHref} className={buttonClass({ size: "lg" })}>
             {t.stepsCta}
           </a>
         </div>
+      </div>
+    </section>
+  );
+}
+
+type TileIcon = "truck" | "clock" | "tag" | "repeat" | "drop" | "shield";
+
+/** Плитки: велике значення, підпис дрібними великими літерами, тонкі лінії між квадратами */
+export function OceanTiles({
+  id,
+  kicker,
+  title,
+  lead,
+  tiles,
+  link,
+}: {
+  id: string;
+  kicker: string;
+  title: string;
+  lead?: string;
+  tiles: { icon?: TileIcon; value: string; unit?: string; label: string }[];
+  link?: { href: string; label: string };
+}) {
+  return (
+    <section aria-labelledby={`${id}-title`} className="oc-section oc-tsec">
+      <div className="container-page">
+        <p data-reveal="" className="oc-kicker">
+          {kicker}
+        </p>
+        <h2 id={`${id}-title`} data-reveal="" className="oc-tsec-title">
+          {title}
+        </h2>
+        {lead ? (
+          <p data-reveal="" className="oc-lead">
+            {lead}
+          </p>
+        ) : null}
+        <ul className="oc-tiles">
+          {tiles.map((tile, i) => (
+            <li
+              key={tile.label}
+              data-reveal=""
+              style={{ "--i": i } as React.CSSProperties}
+              className="oc-tile"
+            >
+              {tile.icon ? (
+                <span className="oc-tile-icon" aria-hidden="true">
+                  <Icon name={tile.icon} className="size-5" strokeWidth={1.6} />
+                </span>
+              ) : null}
+              <b className="oc-tile-value tabular">
+                {tile.value}
+                {tile.unit ? <span className="oc-tile-unit"> {tile.unit}</span> : null}
+              </b>
+              <span className="oc-tile-label">{tile.label}</span>
+            </li>
+          ))}
+        </ul>
+        {link ? (
+          <p data-reveal="" className="oc-note">
+            <Link href={link.href} className="oc-link">
+              {link.label} →
+            </Link>
+          </p>
+        ) : null}
       </div>
     </section>
   );
