@@ -7,7 +7,7 @@ import { Kicker } from "@/components/landing/landing";
 
 /**
  * «Також замовляють» — замість загальних слів «Чому Ейва»: те, що реально беруть разом із бутлем
- * (вода в дорогу, упаковки, помпа). Ті самі картки, що й у каталозі, з кнопкою «Додати».
+ * (вода в малій тарі: пляшки й упаковки). Ті самі картки, що й у каталозі, з кнопкою «Додати».
  */
 export function AlsoOrder({
   t,
@@ -44,7 +44,7 @@ export function AlsoOrder({
             {t.alsoLink} →
           </Link>
         </div>
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-6">
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5 lg:gap-5 [&>*:last-child:nth-child(odd)]:col-span-2 lg:[&>*:last-child:nth-child(odd)]:col-span-1">
           {products.map((p) => (
             <ProductCard
               key={p.sku}
