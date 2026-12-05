@@ -119,7 +119,7 @@
   content: "";
   position: absolute;
   inset: auto 0 0;
-  height: 38svh;
+  height: 26svh;
   z-index: -1;
   pointer-events: none;
   background: linear-gradient(
@@ -356,7 +356,7 @@
 }
 /* останній блок під водою лишає місце для «підйому до берега» (.ocean::after), щоб білий текст не потрапив на світле */
 .ocean > .oc-section:last-child {
-  padding-bottom: 36svh;
+  padding-bottom: 20svh;
 }
 .oc-section--last {
   padding-bottom: clamp(56px, 10svh, 120px);
@@ -579,4 +579,19 @@
   font-size: clamp(1.3rem, 0.85rem + 2.1vw, 2.75rem);
   letter-spacing: -0.03em;
   white-space: nowrap;
+}
+
+/* підпис розділу під водою — як на світлих розділах: тонка лінія + капслок */
+.oc-kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.oc-kicker::before {
+  content: "";
+  width: 20px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.6;
 }

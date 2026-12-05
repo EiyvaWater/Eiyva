@@ -20,7 +20,11 @@ type Q = Messages["quality"];
 
 /** Невеликий підпис над заголовком секції */
 export function Kicker({ children }: { children: React.ReactNode }) {
-  return <p className="text-xs font-extrabold tracking-[0.12em] text-primary uppercase">{children}</p>;
+  return (
+    <p className="flex items-center gap-2 text-xs font-extrabold tracking-[0.12em] text-primary uppercase before:h-0.5 before:w-5 before:rounded before:bg-current before:opacity-60">
+      {children}
+    </p>
+  );
 }
 
 /** Хвилі: два шари, що повільно їдуть у різні боки. tone — куди «впадає» хвиля. */
@@ -35,8 +39,18 @@ function Waves({ tone = "water", className = "" }: { tone?: "water" | "page" | "
 
 /** Бульбашки, що повільно піднімаються. Місця й розміри задані наперед — без випадковості на сервері. */
 const BUBBLES = [
-  [6, 10, 13, 0], [14, 6, 17, -6], [23, 14, 15, -11], [31, 5, 19, -3], [44, 9, 14, -8], [52, 16, 18, -13],
-  [63, 7, 16, -2], [71, 12, 13, -9], [80, 5, 20, -5], [88, 10, 15, -12], [94, 7, 17, -7], [38, 4, 21, -15],
+  [6, 10, 13, 0],
+  [14, 6, 17, -6],
+  [23, 14, 15, -11],
+  [31, 5, 19, -3],
+  [44, 9, 14, -8],
+  [52, 16, 18, -13],
+  [63, 7, 16, -2],
+  [71, 12, 13, -9],
+  [80, 5, 20, -5],
+  [88, 10, 15, -12],
+  [94, 7, 17, -7],
+  [38, 4, 21, -15],
 ] as const;
 
 function Bubbles() {
@@ -45,7 +59,13 @@ function Bubbles() {
       {BUBBLES.map(([left, size, dur, delay]) => (
         <span
           key={`${left}-${size}`}
-          style={{ left: `${left}%`, width: size, height: size, animationDuration: `${dur}s`, animationDelay: `${delay}s` }}
+          style={{
+            left: `${left}%`,
+            width: size,
+            height: size,
+            animationDuration: `${dur}s`,
+            animationDelay: `${delay}s`,
+          }}
         />
       ))}
     </div>
@@ -357,7 +377,17 @@ export function FaqSection({ t, soonest }: { t: L; soonest: string }) {
 }
 
 /** Завершення: панель-«вода» з хвилею, бульбашками й намальованим бутлем. */
-export function CtaPanel({ t, href, orderHref, bottleLabel }: { t: L; href: string; orderHref: string; bottleLabel: string }) {
+export function CtaPanel({
+  t,
+  href,
+  orderHref,
+  bottleLabel,
+}: {
+  t: L;
+  href: string;
+  orderHref: string;
+  bottleLabel: string;
+}) {
   return (
     <section className="lw-band pb-16 lg:pb-24">
       <div className="container-page">
@@ -367,7 +397,10 @@ export function CtaPanel({ t, href, orderHref, bottleLabel }: { t: L; href: stri
             <h2 className="text-h2">{t.ctaTitle}</h2>
             <p className="mt-3 text-[1.0625rem] opacity-90">{t.ctaText}</p>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
-              <a href={orderHref} className={buttonClass({ size: "lg", variant: "inverse", className: "text-primary" })}>
+              <a
+                href={orderHref}
+                className={buttonClass({ size: "lg", variant: "inverse", className: "text-primary" })}
+              >
                 {t.ctaOrder}
               </a>
               <Link href={href} className="lw-link justify-center sm:justify-start">

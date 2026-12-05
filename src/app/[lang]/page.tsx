@@ -4,13 +4,14 @@ import { localizePath, routes } from "@/lib/routes";
 import { seoMetadata } from "@/lib/seo";
 import { format } from "@/i18n/config";
 import { formatMoney } from "@/lib/format";
-import { getPricingSettings, getProductBySku, getSameDayRule } from "@/lib/catalog";
+import { getPricingSettings, getProductBySku, getProducts, getSameDayRule } from "@/lib/catalog";
+import { AlsoOrder } from "@/components/home/also-order";
 import { deliveryTexts } from "@/lib/delivery-text";
 import { RevealOnScroll } from "@/components/home/dive";
 import { MotionLayer } from "@/components/motion/motion-layer";
 import { OrderScroll } from "@/components/home/order-scroll";
 import { ProductSpotlight } from "@/components/home/product-spotlight";
-import { FaqSection, WhySection } from "@/components/landing/landing";
+import { FaqSection } from "@/components/landing/landing";
 import { OceanDive } from "@/components/ocean/ocean";
 import { OceanComposition, OceanFactCards, OceanHero } from "@/components/ocean/ocean-sections";
 
@@ -31,11 +32,16 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function HomePage() {
   const { locale, t } = await getDictionary();
-  const [featured, sameDay, pricing] = await Promise.all([
+  const [featured, sameDay, pricing, products] = await Promise.all([
     getProductBySku("EIYVA-19"),
     getSameDayRule(),
     getPricingSettings(),
+    getProducts(),
   ]);
+  // «Також замовляють»: вода в дорогу, упаковки й помпа — те, що беруть разом із бутлем
+  const ALSO = ["EIYVA-0.33x12", "EIYVA-1x6", "EIYVA-5", "CLOVER-K7"];
+  const also = ALSO.map((sku) => products.find((p) => p.sku === sku)).filter((p) => p !== undefined);
+  const variantNames = Object.fromEntries(products.map((p) => [p.sku, p.name[locale]]));
   const delivery = deliveryTexts(t.delivery, sameDay);
   const L = t.landing;
   const A = t.aboutPage;
@@ -106,7 +112,15 @@ export default async function HomePage() {
         />
       ) : null}
 
-      <WhySection t={L} />
+      <AlsoOrder
+        t={L}
+        catalogT={t.catalog}
+        products={also}
+        locale={locale}
+        productHref={(slug) => to(`${routes.catalog}/${slug}`)}
+        catalogHref={to(routes.catalog)}
+        variantNames={variantNames}
+      />
       <FaqSection t={L} soonest={delivery.soonest} />
       <RevealOnScroll />
       <MotionLayer />
