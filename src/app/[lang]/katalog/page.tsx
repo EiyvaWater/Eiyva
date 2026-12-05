@@ -38,7 +38,7 @@ export default async function CatalogPage() {
 
   // вітрина: усі товари зі студійним фото (варіанти кольору — одним товаром із перемикачем)
   const categoryName = Object.fromEntries(categories.map((c) => [c.slug, c.name[locale]]));
-  // вода 19 л — окремо, головним товаром над вітриною; у вітрині — помпи й кулери
+  // вода 19 л — окремо, головним товаром над вітриною; у вітрині — вода в малій тарі, помпи й кулери
   const water = products.find((p) => p.category === "voda-19" && !isSecondaryVariant(p.sku));
   const showcase: ShowcaseItem[] = products
     .filter((p) => SHOWCASE[p.sku] && !isSecondaryVariant(p.sku) && p.category !== "voda-19")
@@ -96,23 +96,21 @@ export default async function CatalogPage() {
       {water && <WaterFeature product={water} href={productHref(water.slug)} locale={locale} t={catalogT} />}
 
       {showcase.length > 2 && (
-        <div className="hidden md:block">
-          <ProductShowcase
-            items={showcase}
-            labels={{
-              ...t.catalog.showcase,
-              details: t.catalog.details,
-              color: t.catalog.color,
-              add: {
-                add: t.catalog.add,
-                addAria: t.catalog.addAria,
-                quantity: t.catalog.quantity,
-                decrease: t.catalog.decrease,
-                increase: t.catalog.increase,
-              },
-            }}
-          />
-        </div>
+        <ProductShowcase
+          items={showcase}
+          labels={{
+            ...t.catalog.showcase,
+            details: t.catalog.details,
+            color: t.catalog.color,
+            add: {
+              add: t.catalog.add,
+              addAria: t.catalog.addAria,
+              quantity: t.catalog.quantity,
+              decrease: t.catalog.decrease,
+              increase: t.catalog.increase,
+            },
+          }}
+        />
       )}
 
       {categories.map((category) => {
