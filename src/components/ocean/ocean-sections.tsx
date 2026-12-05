@@ -207,59 +207,51 @@ export function OceanSteps({ t, orderHref }: { t: L; orderHref: string }) {
   );
 }
 
-type TileIcon = "truck" | "clock" | "tag" | "repeat" | "drop" | "shield";
-
-/** Плитки: велике значення, підпис дрібними великими літерами, тонкі лінії між квадратами */
-export function OceanTiles({
+/** Картки в тому самому вигляді, що й «Вода в цифрах» (велике значення, одиниця, підпис), — для будь-яких коротких фактів */
+export function OceanFactCards({
   id,
-  kicker,
   title,
   lead,
-  tiles,
+  items,
   link,
 }: {
   id: string;
-  kicker: string;
   title: string;
   lead?: string;
-  tiles: { icon?: TileIcon; value: string; unit?: string; label: string }[];
+  items: { value: string; unit?: string; label: string }[];
   link?: { href: string; label: string };
 }) {
   return (
-    <section aria-labelledby={`${id}-title`} className="oc-section oc-tsec">
+    <section aria-labelledby={`${id}-title`} className="oc-section">
       <div className="container-page">
-        <p data-reveal="" className="oc-kicker">
-          {kicker}
-        </p>
-        <h2 id={`${id}-title`} data-reveal="" className="oc-tsec-title">
-          {title}
-        </h2>
-        {lead ? (
-          <p data-reveal="" className="oc-lead">
-            {lead}
-          </p>
-        ) : null}
-        <ul className="oc-tiles">
-          {tiles.map((tile, i) => (
-            <li
-              key={tile.label}
+        <div data-reveal="" className="oc-head">
+          <h2 id={`${id}-title`} data-split="" className="text-h2">
+            {title}
+          </h2>
+          {lead ? <p className="oc-lead">{lead}</p> : null}
+        </div>
+        <dl className="oc-facts">
+          {items.map((item, i) => (
+            <div
+              key={item.label}
               data-reveal=""
               style={{ "--i": i } as React.CSSProperties}
-              className="oc-tile"
+              className="oc-fact"
             >
-              {tile.icon ? (
-                <span className="oc-tile-icon" aria-hidden="true">
-                  <Icon name={tile.icon} className="size-5" strokeWidth={1.6} />
+              <dt>{item.label}</dt>
+              <dd>
+                <span
+                  className={
+                    item.value.length > 5 ? "oc-fact-num oc-fact-num--long tabular" : "oc-fact-num tabular"
+                  }
+                >
+                  {item.value}
                 </span>
-              ) : null}
-              <b className="oc-tile-value tabular">
-                {tile.value}
-                {tile.unit ? <span className="oc-tile-unit"> {tile.unit}</span> : null}
-              </b>
-              <span className="oc-tile-label">{tile.label}</span>
-            </li>
+                {item.unit ? <span className="oc-fact-unit">{item.unit}</span> : null}
+              </dd>
+            </div>
           ))}
-        </ul>
+        </dl>
         {link ? (
           <p data-reveal="" className="oc-note">
             <Link href={link.href} className="oc-link">

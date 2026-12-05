@@ -12,7 +12,7 @@ import { OrderScroll } from "@/components/home/order-scroll";
 import { ProductSpotlight } from "@/components/home/product-spotlight";
 import { FaqSection, WhySection } from "@/components/landing/landing";
 import { OceanDive } from "@/components/ocean/ocean";
-import { OceanComposition, OceanHero, OceanTiles } from "@/components/ocean/ocean-sections";
+import { OceanComposition, OceanFactCards, OceanHero } from "@/components/ocean/ocean-sections";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale, t } = await getDictionary();
@@ -56,25 +56,27 @@ export default async function HomePage() {
               : null
           }
         />
-        <OceanTiles
+        <OceanFactCards
           id="delivery"
-          kicker={L.deliveryKicker}
           title={L.deliveryTitle}
-          tiles={[
+          items={[
             sameDay.enabled
               ? {
-                  icon: "truck",
                   value: format(A.facts.sameDay.value, { time: sameDay.cutoff }),
                   label: A.facts.sameDay.label,
                 }
-              : { icon: "truck", value: A.facts.nextDay.value, label: A.facts.nextDay.label },
-            { icon: "clock", value: A.facts.hours.value, label: A.facts.hours.label },
+              : { value: A.facts.nextDay.value, label: A.facts.nextDay.label },
+            { value: A.facts.hours.value, label: A.facts.hours.label },
             {
-              icon: "tag",
-              value: formatMoney(pricing.deliveryFeeKop, locale),
+              value: String(pricing.deliveryFeeKop / 100),
+              unit: "грн",
               label: format(L.feeLabel, { count: String(pricing.freeDeliveryFromBottles) }),
             },
-            { icon: "repeat", value: A.facts.days.value, label: A.facts.days.label },
+            {
+              value: A.facts.days.value.split(" ")[0],
+              unit: A.facts.days.value.split(" ").slice(1).join(" "),
+              label: A.facts.days.label,
+            },
           ]}
           link={{ href: to(routes.deliveryPayment), label: L.deliveryLink }}
         />
