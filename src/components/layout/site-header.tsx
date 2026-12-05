@@ -58,7 +58,7 @@ export async function SiteHeader() {
           <Link
             href={to(routes.account)}
             aria-label={t.nav.account}
-            className="hidden size-11 items-center justify-center rounded-full transition-colors hover:bg-fg/10 sm:inline-flex"
+            className="inline-flex size-11 items-center justify-center rounded-full transition-colors hover:bg-fg/10"
           >
             <Icon name="user" />
           </Link>
