@@ -75,34 +75,17 @@ export default async function CatalogPage() {
         {format(t.catalog.deliveryNote, { count: String(pricingSettings.freeDeliveryFromBottles) })}
       </p>
 
-      {water && <WaterFeature product={water} href={productHref(water.slug)} locale={locale} t={catalogT} />}
-
-      {showcase.length > 2 && (
-        <ProductShowcase
-          items={showcase}
-          labels={{
-            ...t.catalog.showcase,
-            details: t.catalog.details,
-            color: t.catalog.color,
-            add: {
-              add: t.catalog.add,
-              addAria: t.catalog.addAria,
-              quantity: t.catalog.quantity,
-              decrease: t.catalog.decrease,
-              increase: t.catalog.increase,
-            },
-          }}
-        />
-      )}
-
-      {/* Швидкий перехід до категорії */}
-      <nav aria-label={t.catalog.title} className="-mx-4 mt-8 overflow-x-auto px-4 [scrollbar-width:none]">
+      {/* Швидкий перехід до категорії — закріплений під шапкою, щоб каталог не був «стовпом» */}
+      <nav
+        aria-label={t.catalog.title}
+        className="sticky top-[68px] z-30 -mx-4 mt-6 overflow-x-auto bg-page/85 px-4 py-2 backdrop-blur-md [scrollbar-width:none] lg:top-[88px]"
+      >
         <ul className="flex gap-2">
           {categories.map((c) => (
             <li key={c.slug}>
               <a
                 href={`#${c.slug}`}
-                className="inline-flex h-11 items-center rounded-full bg-surface px-5 font-medium whitespace-nowrap ring-1 ring-line ring-inset transition-colors hover:bg-surface-2"
+                className="inline-flex h-10 items-center rounded-full bg-surface px-4 font-medium whitespace-nowrap ring-1 ring-line ring-inset transition-colors hover:bg-surface-2"
               >
                 {c.name[locale]}
               </a>
@@ -110,6 +93,27 @@ export default async function CatalogPage() {
           ))}
         </ul>
       </nav>
+      {water && <WaterFeature product={water} href={productHref(water.slug)} locale={locale} t={catalogT} />}
+
+      {showcase.length > 2 && (
+        <div className="hidden md:block">
+          <ProductShowcase
+            items={showcase}
+            labels={{
+              ...t.catalog.showcase,
+              details: t.catalog.details,
+              color: t.catalog.color,
+              add: {
+                add: t.catalog.add,
+                addAria: t.catalog.addAria,
+                quantity: t.catalog.quantity,
+                decrease: t.catalog.decrease,
+                increase: t.catalog.increase,
+              },
+            }}
+          />
+        </div>
+      )}
 
       {categories.map((category) => {
         // варіанти кольору — однією карткою з перемикачем
@@ -122,7 +126,7 @@ export default async function CatalogPage() {
             key={category.slug}
             id={category.slug}
             aria-labelledby={`${category.slug}-title`}
-            className="mt-14 scroll-mt-24"
+            className="mt-12 scroll-mt-40"
           >
             <h2 id={`${category.slug}-title`} className="text-h2">
               {category.name[locale]}
@@ -141,7 +145,7 @@ export default async function CatalogPage() {
                 </div>
               </div>
             ) : (
-              <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6 xl:grid-cols-4">
+              <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 lg:gap-6 xl:grid-cols-4">
                 {items.map((product) => (
                   <ProductCard
                     key={product.sku}

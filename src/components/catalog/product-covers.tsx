@@ -8,6 +8,12 @@ const cover = (name: string, v = 1) => ({
 });
 
 export const COVERS: Record<string, { src: string; srcSm: string }> = {
+  // вода в малій тарі: вирізані пляшки на прозорому тлі (під ними — фон картки теми)
+  "EIYVA-0.33": cover("eiyva-033"),
+  "EIYVA-0.33x12": cover("eiyva-033"),
+  "EIYVA-1": cover("eiyva-1l"),
+  "EIYVA-1x6": cover("eiyva-1l"),
+  "EIYVA-5": cover("eiyva-5l"),
   "CLOVER-M4": cover("clover-m4"),
   "LILU-MAX-ELIT": cover("lilu-maksymum-elit"),
   "CLOVER-K7": cover("clover-k7"),
@@ -24,7 +30,15 @@ export const COVERS: Record<string, { src: string; srcSm: string }> = {
 };
 
 /** Обкладинка на всю площу медіа-блоку картки (4:3, обрізається по краях за потреби). */
-export function ProductCover({ sku, label, className = "" }: { sku: string; label: string; className?: string }) {
+export function ProductCover({
+  sku,
+  label,
+  className = "",
+}: {
+  sku: string;
+  label: string;
+  className?: string;
+}) {
   const c = COVERS[sku];
   if (!c) return null;
   return (

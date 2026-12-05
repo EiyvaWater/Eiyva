@@ -41,7 +41,7 @@ export function ProductCard({ product, href, locale, t, variantNames }: CardProp
     );
   const name = product.name[locale];
   return (
-    <article className="group relative flex flex-col rounded-block bg-surface p-4 shadow-soft transition-shadow hover:shadow-lift sm:p-5">
+    <article className="group relative flex flex-col rounded-block bg-surface p-3 shadow-soft transition-shadow hover:shadow-lift sm:p-5">
       {COVERS[product.sku] ? (
         <div className="relative aspect-[4/3] w-full min-w-0 overflow-hidden rounded-card bg-surface-2">
           <ProductCover
@@ -51,7 +51,7 @@ export function ProductCard({ product, href, locale, t, variantNames }: CardProp
           />
         </div>
       ) : (
-        <div className="flex h-44 w-full min-w-0 items-center justify-center overflow-hidden rounded-card bg-gradient-to-b from-page to-surface-2 p-4 sm:aspect-[4/3] sm:h-auto">
+        <div className="flex aspect-[4/3] w-full min-w-0 items-center justify-center overflow-hidden rounded-card bg-gradient-to-b from-page to-surface-2 p-3 sm:p-4">
           <ProductArt
             kind={product.art}
             label={name}
@@ -59,7 +59,7 @@ export function ProductCard({ product, href, locale, t, variantNames }: CardProp
           />
         </div>
       )}
-      <h3 className="mt-4 text-lg leading-snug font-semibold">
+      <h3 className="mt-3 text-[0.9375rem] leading-snug font-semibold sm:mt-4 sm:text-lg">
         <Link
           href={href}
           className="after:absolute after:inset-0 after:rounded-block focus-visible:outline-none"
@@ -67,15 +67,19 @@ export function ProductCard({ product, href, locale, t, variantNames }: CardProp
           {name}
         </Link>
       </h3>
-      <p className="mt-1 line-clamp-2 text-[0.9375rem] text-fg-muted">{product.short[locale]}</p>
-      <p className="mt-auto flex items-baseline gap-1.5 pt-4">
-        <span className="text-[1.375rem] leading-none font-semibold tabular" data-placeholder="">
+      <p className="mt-1 line-clamp-2 hidden text-[0.9375rem] text-fg-muted sm:block">
+        {product.short[locale]}
+      </p>
+      <p className="mt-auto flex flex-wrap items-baseline gap-x-1.5 pt-3 sm:pt-4">
+        <span className="text-lg leading-none font-semibold tabular sm:text-[1.375rem]" data-placeholder="">
           {formatMoney(product.priceKop, locale)}
         </span>
-        <span className="text-sm text-fg-muted">{format(t.perUnit, { unit: product.unit[locale] })}</span>
+        <span className="text-xs text-fg-muted sm:text-sm">
+          {format(t.perUnit, { unit: product.unit[locale] })}
+        </span>
       </p>
       {/* relative z-10 — кнопка над розтягнутим посиланням картки */}
-      <div className="relative z-10 mt-4">
+      <div className="relative z-10 mt-3 sm:mt-4">
         <AddToCart sku={product.sku} name={name} labels={addLabels(t)} block />
       </div>
     </article>
@@ -88,7 +92,7 @@ function VariantProductCard({ product, href, locale, t, variantNames }: Required
   const name = group.name[locale];
   return (
     <VariantProvider initialSku={product.sku}>
-      <article className="group relative flex flex-col rounded-block bg-surface p-4 shadow-soft transition-shadow hover:shadow-lift sm:p-5">
+      <article className="group relative flex flex-col rounded-block bg-surface p-3 shadow-soft transition-shadow hover:shadow-lift sm:p-5">
         {group.options.some((o) => COVERS[o.sku]) ? (
           <div className="relative aspect-[4/3] w-full min-w-0 overflow-hidden rounded-card bg-surface-2">
             <VariantArt
@@ -99,7 +103,7 @@ function VariantProductCard({ product, href, locale, t, variantNames }: Required
             />
           </div>
         ) : (
-          <div className="flex h-44 w-full min-w-0 items-center justify-center overflow-hidden rounded-card bg-gradient-to-b from-page to-surface-2 p-4 sm:aspect-[4/3] sm:h-auto">
+          <div className="flex aspect-[4/3] w-full min-w-0 items-center justify-center overflow-hidden rounded-card bg-gradient-to-b from-page to-surface-2 p-3 sm:p-4">
             <VariantArt
               group={group}
               label={name}
@@ -107,7 +111,7 @@ function VariantProductCard({ product, href, locale, t, variantNames }: Required
             />
           </div>
         )}
-        <h3 className="mt-4 text-lg leading-snug font-semibold">
+        <h3 className="mt-3 text-[0.9375rem] leading-snug font-semibold sm:mt-4 sm:text-lg">
           <Link
             href={href}
             className="after:absolute after:inset-0 after:rounded-block focus-visible:outline-none"
@@ -115,15 +119,19 @@ function VariantProductCard({ product, href, locale, t, variantNames }: Required
             {name}
           </Link>
         </h3>
-        <p className="mt-1 line-clamp-2 text-[0.9375rem] text-fg-muted">{product.short[locale]}</p>
+        <p className="mt-1 line-clamp-2 hidden text-[0.9375rem] text-fg-muted sm:block">
+          {product.short[locale]}
+        </p>
         <VariantSwatches group={group} locale={locale} legend={t.color} className="relative z-10 mt-3" />
-        <p className="mt-auto flex items-baseline gap-1.5 pt-4">
-          <span className="text-[1.375rem] leading-none font-semibold tabular">
+        <p className="mt-auto flex flex-wrap items-baseline gap-x-1.5 pt-3 sm:pt-4">
+          <span className="text-lg leading-none font-semibold tabular sm:text-[1.375rem]">
             {formatMoney(product.priceKop, locale)}
           </span>
-          <span className="text-sm text-fg-muted">{format(t.perUnit, { unit: product.unit[locale] })}</span>
+          <span className="text-xs text-fg-muted sm:text-sm">
+            {format(t.perUnit, { unit: product.unit[locale] })}
+          </span>
         </p>
-        <div className="relative z-10 mt-4">
+        <div className="relative z-10 mt-3 sm:mt-4">
           <VariantAddToCart names={variantNames} labels={addLabels(t)} block />
         </div>
       </article>
