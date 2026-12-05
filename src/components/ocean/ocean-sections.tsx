@@ -1,35 +1,24 @@
 import Link from "next/link";
 import type React from "react";
-import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/messages/uk";
 import type { SameDayRule } from "@/lib/checkout/slots";
 import { buttonClass } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
-import { HeroOrder, SameDayDeadline } from "./hero-order";
+import { SameDayDeadline } from "./same-day-deadline";
 
 /**
  * Секції всередині «океану» (OceanDive): прозорі, поверх 3D-сцени.
- * Метафора айсберга: над водою — усе для рішення купити (що, скільки, коли, замовлення);
+ * Метафора айсберга: над водою — що це, скільки коштує, коли привеземо, і кнопка замовлення;
  * під водою — докази якості (цифри з етикетки, склад, виробник) і три кроки.
  */
 
 type L = Messages["landing"];
 
 export type HeroOffer = {
-  sku: string;
-  name: string;
-  priceKop: number;
-  depositKop: number;
   price: string;
-  freeFromBottles: number;
-  checkoutHref: string;
-  zonesHref: string;
   rule: SameDayRule;
   /** статичний текст дедлайну до гідратації (з налаштувань «день у день») */
   deadlineFallback: string;
-  locale: Locale;
-  decrease: string;
-  increase: string;
 };
 
 export function OceanHero({ t, offer }: { t: L; offer: HeroOffer | null }) {
@@ -71,32 +60,11 @@ export function OceanHero({ t, offer }: { t: L; offer: HeroOffer | null }) {
           ) : null}
         </div>
 
-        {/* на воді — замовлення в зоні великого пальця */}
+        {/* на воді — одна кнопка дії в зоні великого пальця й коротко, чому нам можна довіряти */}
         <div className="oc-hero-buy">
-          {offer ? (
-            <HeroOrder
-              sku={offer.sku}
-              name={offer.name}
-              priceKop={offer.priceKop}
-              depositKop={offer.depositKop}
-              freeFromBottles={offer.freeFromBottles}
-              checkoutHref={offer.checkoutHref}
-              locale={offer.locale}
-              labels={{
-                heroQty: t.heroQty,
-                heroOrder: t.heroOrder,
-                heroFreeYes: t.heroFreeYes,
-                heroFreeHint: t.heroFreeHint,
-                heroDeposit: t.heroDeposit,
-                decrease: offer.decrease,
-                increase: offer.increase,
-              }}
-            />
-          ) : (
-            <a href="#order" className={buttonClass({ size: "lg", fullWidth: true })}>
-              {t.ctaOrder}
-            </a>
-          )}
+          <a href="#order" data-magnet="" className={buttonClass({ size: "lg" })}>
+            {t.ctaOrder}
+          </a>
           <ul className="oc-trust">
             {t.heroTrust.map((item) => (
               <li key={item}>
@@ -105,14 +73,6 @@ export function OceanHero({ t, offer }: { t: L; offer: HeroOffer | null }) {
               </li>
             ))}
           </ul>
-          {offer ? (
-            <p className="oc-zones">
-              {t.heroZones}{" "}
-              <Link href={offer.zonesHref} className="oc-zones-link">
-                {t.heroZonesLink} →
-              </Link>
-            </p>
-          ) : null}
         </div>
       </div>
     </section>

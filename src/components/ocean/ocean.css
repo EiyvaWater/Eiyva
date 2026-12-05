@@ -238,90 +238,33 @@
   backdrop-filter: blur(10px);
 }
 
-/* картка замовлення на воді: біле скло, темний текст — читається на будь-якій хвилі */
+/* на воді: одна кнопка й короткий рядок довіри (без картки — айсберг лишається головним на екрані) */
 .oc-hero-buy {
-  width: 100%;
-  max-width: 30rem;
-  padding: 12px 14px 14px;
-  border-radius: 24px;
-  color: var(--fg);
-  background: color-mix(in srgb, var(--surface) 86%, transparent);
-  border: 1px solid color-mix(in srgb, #fff 60%, transparent);
-  box-shadow: 0 18px 50px -20px rgb(4 30 60 / 0.45);
-  -webkit-backdrop-filter: blur(18px) saturate(1.2);
-  backdrop-filter: blur(18px) saturate(1.2);
-}
-:root[data-theme="dark"] .oc-hero-buy {
-  background: color-mix(in srgb, var(--surface) 80%, transparent);
-  border-color: rgb(127 230 179 / 0.16);
-  box-shadow:
-    0 18px 60px -20px rgb(0 0 0 / 0.7),
-    0 0 40px -18px rgb(95 224 160 / 0.35);
-}
-.oc-order-row {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: stretch;
   gap: 12px;
-}
-.oc-order-label {
-  font-size: 0.9375rem;
-  font-weight: 700;
-}
-.oc-order-cta {
-  margin-top: 10px;
-  display: inline-flex;
   width: 100%;
-  height: 56px;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border-radius: 999px;
-  font-size: 1.0625rem;
-  font-weight: 700;
-  transition:
-    transform 0.15s var(--ease-out-soft),
-    box-shadow 0.15s ease;
-}
-.oc-order-cta:active {
-  transform: scale(0.98);
-}
-.oc-order-cta:disabled {
-  opacity: 0.6;
-}
-.oc-order-hint {
-  margin-top: 8px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--fg-muted);
-}
-.oc-order-hint.is-free {
-  color: var(--leaf);
-}
-.oc-order-deposit {
-  margin-top: 2px;
-  font-size: 0.75rem;
-  line-height: 1.35;
-  color: var(--fg-subtle);
+  max-width: 26rem;
 }
 .oc-trust {
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 12px;
-  font-size: 0.75rem;
+  justify-content: center;
+  gap: 4px 14px;
+  font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--fg-muted);
+  /* темний текст на світлій воді (вночі — світлий на темній): читається краще за білий */
+  color: var(--fg);
+  text-shadow: 0 0 12px color-mix(in srgb, var(--page) 70%, transparent);
+}
+.oc-trust svg {
+  color: var(--leaf);
 }
 .oc-trust li {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   white-space: nowrap;
 }
 /* години роботи вже в дедлайні й шапці — на телефоні не дублюємо */
@@ -329,39 +272,19 @@
   display: none;
 }
 @media (width >= 40rem) {
+  .oc-hero-buy {
+    align-items: flex-start;
+  }
   .oc-trust {
-    font-size: 0.8125rem;
+    justify-content: flex-start;
   }
   .oc-trust li:nth-child(2) {
     display: flex;
   }
 }
-.oc-trust svg {
-  color: var(--leaf);
-}
-.oc-zones {
-  margin-top: 6px;
-  font-size: 0.75rem;
-  line-height: 1.4;
-  color: var(--fg-subtle);
-}
-@media (width >= 40rem) {
-  .oc-zones {
-    font-size: 0.8125rem;
-  }
-}
-.oc-zones-link {
-  font-weight: 700;
-  color: var(--link);
-  white-space: nowrap;
-}
-.oc-zones-link:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 
 @media (width >= 64rem) {
-  /* на компʼютері: текст і замовлення ліворуч, айсберг — праворуч у воді */
+  /* на компʼютері: текст і кнопка ліворуч, айсберг — праворуч у воді */
   .oc-hero-inner {
     justify-content: safe center;
     gap: 24px;
@@ -376,9 +299,6 @@
   }
   .oc-offer-price .tabular {
     font-size: 2.25rem;
-  }
-  .oc-hero-buy {
-    padding: 20px;
   }
 }
 /* невисокі ноутбуки (720–800 px): заголовок трохи менший, щоб усе вмістилося під шапкою */
@@ -401,9 +321,6 @@
   }
   .oc-offer {
     margin-top: 10px;
-  }
-  .oc-zones {
-    display: none;
   }
 }
 

@@ -4,7 +4,7 @@ import { localizePath, routes } from "@/lib/routes";
 import { seoMetadata } from "@/lib/seo";
 import { format } from "@/i18n/config";
 import { formatMoney } from "@/lib/format";
-import { getPricingSettings, getProductBySku, getSameDayRule } from "@/lib/catalog";
+import { getProductBySku, getSameDayRule } from "@/lib/catalog";
 import { deliveryTexts } from "@/lib/delivery-text";
 import { RevealOnScroll } from "@/components/home/dive";
 import { MotionLayer } from "@/components/motion/motion-layer";
@@ -30,11 +30,7 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function HomePage() {
   const { locale, t } = await getDictionary();
-  const [featured, sameDay, pricing] = await Promise.all([
-    getProductBySku("EIYVA-19"),
-    getSameDayRule(),
-    getPricingSettings(),
-  ]);
+  const [featured, sameDay] = await Promise.all([getProductBySku("EIYVA-19"), getSameDayRule()]);
   const delivery = deliveryTexts(t.delivery, sameDay);
   const L = t.landing;
   const to = (path: string) => localizePath(locale, path);
@@ -47,19 +43,9 @@ export default async function HomePage() {
           offer={
             featured
               ? {
-                  sku: featured.sku,
-                  name: featured.name[locale],
-                  priceKop: featured.priceKop,
-                  depositKop: featured.depositKop,
                   price: formatMoney(featured.priceKop, locale),
-                  freeFromBottles: pricing.freeDeliveryFromBottles,
-                  checkoutHref: to(routes.checkout),
-                  zonesHref: to(routes.zones),
                   rule: sameDay,
                   deadlineFallback: delivery.short,
-                  locale,
-                  decrease: t.catalog.decrease,
-                  increase: t.catalog.increase,
                 }
               : null
           }

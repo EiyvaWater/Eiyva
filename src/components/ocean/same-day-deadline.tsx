@@ -1,0 +1,66 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { format } from "@/i18n/config";
+import {
+  DELIVERY_SLOTS,
+  kyivDate,
+  kyivMinutes,
+  sameDayOpen,
+  slotsFor,
+  type SameDayRule,
+} from "@/lib/checkout/slots";
+
+type DeadlineLabels = {
+  deadlineToday: string;
+  deadlineTomorrow: string;
+  leftHours: string;
+  leftMinutes: string;
+};
+
+/** Скільки часу лишилось до відсічки «день у день» — або коли найближча доставка. null — сьогодні вже не встигаємо. */
+function deadlineText(now: Date, rule: SameDayRule, t: DeadlineLabels): string {
+  const firstSlot = `${DELIVERY_SLOTS[0].split("-")[0]}:00`;
+  const today = kyivDate(now);
+  if (!sameDayOpen(now, rule) || slotsFor(today, now, rule).length === 0) {
+    return format(t.deadlineTomorrow, { time: firstSlot });
+  }
+  const [h, m] = rule.cutoff.split(":").map(Number);
+  const left = Math.max(1, h * 60 + m - kyivMinutes(now));
+  const hours = Math.floor(left / 60);
+  const minutes = left % 60;
+  const leftText =
+    hours > 0
+      ? format(t.leftHours, { h: String(hours), m: String(minutes) })
+      : format(t.leftMinutes, { m: String(minutes) });
+  return format(t.deadlineToday, { left: leftText });
+}
+
+/**
+ * Живий дедлайн доставки за київським часом (правило з налаштувань магазину, без вигаданих таймерів).
+ * На сервері й до гідратації — статичний текст (fallback), потім оновлюється щохвилини.
+ */
+export function SameDayDeadline({
+  rule,
+  labels,
+  fallback,
+  className,
+}: {
+  rule: SameDayRule;
+  labels: DeadlineLabels;
+  fallback: string;
+  className?: string;
+}) {
+  const [text, setText] = useState<string | null>(null);
+  useEffect(() => {
+    const tick = () => setText(deadlineText(new Date(), rule, labels));
+    tick();
+    const id = window.setInterval(tick, 30_000);
+    return () => window.clearInterval(id);
+  }, [rule, labels]);
+  return (
+    <span className={className} aria-live="off">
+      {text ?? fallback}
+    </span>
+  );
+}
