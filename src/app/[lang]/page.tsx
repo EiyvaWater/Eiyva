@@ -6,6 +6,7 @@ import { format } from "@/i18n/config";
 import { formatMoney } from "@/lib/format";
 import { getPricingSettings, getProductBySku, getProducts, getSameDayRule } from "@/lib/catalog";
 import { AlsoOrder } from "@/components/home/also-order";
+import { UseCases } from "@/components/home/use-cases";
 import { deliveryTexts } from "@/lib/delivery-text";
 import { RevealOnScroll } from "@/components/home/dive";
 import { MotionLayer } from "@/components/motion/motion-layer";
@@ -112,6 +113,13 @@ export default async function HomePage() {
         />
       ) : null}
 
+      <UseCases
+        t={L}
+        hrefs={{
+          deliveryOffice: to(routes.deliveryOffice),
+          coffee: to(`${routes.blog}/voda-dlia-kavomashyny`),
+        }}
+      />
       <AlsoOrder
         t={L}
         catalogT={t.catalog}
