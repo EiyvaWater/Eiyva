@@ -44,7 +44,7 @@ export function AlsoOrder({
             {t.alsoLink} →
           </Link>
         </div>
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5 lg:gap-5 [&>*:last-child:nth-child(odd)]:col-span-2 lg:[&>*:last-child:nth-child(odd)]:col-span-1">
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-6">
           {products.map((p) => (
             <ProductCard
               key={p.sku}

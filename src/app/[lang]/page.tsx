@@ -38,8 +38,8 @@ export default async function HomePage() {
     getPricingSettings(),
     getProducts(),
   ]);
-  // «Також замовляють»: лише вода в малій тарі — пляшки й упаковки
-  const ALSO = ["EIYVA-0.33", "EIYVA-0.33x12", "EIYVA-1", "EIYVA-1x6", "EIYVA-5"];
+  // «Також замовляють»: чотири найходовіші позиції води в малій тарі
+  const ALSO = ["EIYVA-0.33", "EIYVA-0.33x12", "EIYVA-1", "EIYVA-1x6"];
   const also = ALSO.map((sku) => products.find((p) => p.sku === sku)).filter((p) => p !== undefined);
   const variantNames = Object.fromEntries(products.map((p) => [p.sku, p.name[locale]]));
   const delivery = deliveryTexts(t.delivery, sameDay);
