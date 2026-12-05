@@ -62,9 +62,9 @@ export function ProductSpotlight({
           <div
             data-reveal=""
             style={{ "--i": 1 } as React.CSSProperties}
-            className="mt-10 grid gap-8 md:grid-cols-2 md:items-center lg:gap-16"
+            className="mt-6 grid gap-6 md:mt-10 md:grid-cols-2 md:items-center md:gap-8 lg:gap-16"
           >
-            <div className="flex items-center justify-center rounded-block bg-gradient-to-b from-surface to-surface-2 px-6 py-8 lg:py-16">
+            <div className="flex items-center justify-center rounded-block bg-gradient-to-b from-surface to-surface-2 px-6 py-5 md:py-8 lg:py-16">
               {bottle3d ? (
                 <div className="oc-bottle-box">
                   <Bottle3D

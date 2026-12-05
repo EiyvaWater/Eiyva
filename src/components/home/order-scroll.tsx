@@ -4,26 +4,24 @@ import { useEffect } from "react";
 
 /**
  * «Замовити воду» на головній: замість стрибка до верху блоку замовлення (заголовок під шапкою, кнопки внизу за краєм)
- * плавно прокручуємо так, щоб блок покупки — назва, ціна, кількість і кнопки «Замовити зараз / Додати в кошик» —
- * був видно повністю й стояв рівно: по центру, а якщо не вміщується — кнопки над нижньою панеллю.
+ * плавно прокручуємо так, щоб зверху (під шапкою) був підпис «Замовлення», а знизу — кнопка «Замовити зараз».
  */
 export function OrderScroll() {
   useEffect(() => {
-    const HEADER = 84; // шапка-«бульбашки» зверху
+    const HEADER = 76; // шапка-«бульбашки» зверху
     const target = () => {
       const section = document.getElementById("order");
-      const actions = section?.querySelector<HTMLElement>("[data-order-actions]");
-      const top = section?.querySelector<HTMLElement>("h3") ?? section;
+      const actions = section?.querySelector<HTMLElement>("[data-order-actions] button");
+      // зверху — підпис «Замовлення» і заголовок блоку
+      const top = section?.querySelector<HTMLElement>("p, h2") ?? section;
       if (!section || !actions || !top) return null;
       const vh = window.innerHeight;
-      // на телефоні знизу — панель «Зателефонувати / Замовити воду»
-      const bottomPad = window.matchMedia("(width < 64rem)").matches ? 96 : 32;
-      const y0 = top.getBoundingClientRect().top + window.scrollY;
-      const y1 = actions.getBoundingClientRect().bottom + window.scrollY;
-      const room = vh - HEADER - bottomPad;
-      const block = y1 - y0;
-      // вміщується — по центру вільного місця; ні — кнопки рівно над нижньою панеллю
-      return block <= room ? y0 - HEADER - (room - block) / 2 : y1 - (vh - bottomPad);
+      const yTop = top.getBoundingClientRect().top + window.scrollY - HEADER;
+      // на телефоні знизу може бути панель («Зателефонувати / Замовити» або кошик) — кнопка має стояти над нею
+      const bottomPad = window.matchMedia("(width < 64rem)").matches ? 40 : 16;
+      const yBtn = actions.getBoundingClientRect().bottom + window.scrollY + bottomPad - vh;
+      // підпис «Замовлення» — під шапкою; якщо тоді «Замовити зараз» не влазить знизу — пріоритет кнопці
+      return Math.max(yTop, yBtn);
     };
     const go = (smooth: boolean) => {
       const y = target();
