@@ -73,7 +73,32 @@ export function WaterFeature({
           <span>{format(t.perUnit, { unit: product.unit[locale] })}</span>
         </p>
         {product.depositKop > 0 ? (
-          <ExchangeChoice sku={product.sku} depositKop={product.depositKop} locale={locale} labels={t} className="mt-4" />
+          <>
+            <ExchangeChoice
+              sku={product.sku}
+              depositKop={product.depositKop}
+              locale={locale}
+              labels={t}
+              className="mt-4"
+            />
+            {/* як працює обмін — коротко, поруч із вибором; розгортається за потреби */}
+            <details className="wf-how">
+              <summary>
+                <Icon name="repeat" className="size-4 shrink-0" strokeWidth={2} />
+                {t.exchangeTitle}
+                <span className="wf-how-plus" aria-hidden="true" />
+              </summary>
+              <ol>
+                {t.exchangeSteps.map((step, i) => (
+                  <li key={step}>
+                    <b>{String(i + 1).padStart(2, "0")}</b>
+                    {step}
+                  </li>
+                ))}
+              </ol>
+              <p>{t.exchangeNote}</p>
+            </details>
+          </>
         ) : null}
         <div className="wf-buy">
           <AddToCart

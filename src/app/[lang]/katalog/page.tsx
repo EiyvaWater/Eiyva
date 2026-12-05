@@ -8,7 +8,7 @@ import { formatMoney } from "@/lib/format";
 import { localizePath, routes } from "@/lib/routes";
 import { seoMetadata } from "@/lib/seo";
 import { Icon } from "@/components/ui/icon";
-import { ExchangeCard, FeaturedProductCard, ProductCard } from "@/components/catalog/product-card";
+import { FeaturedProductCard, ProductCard } from "@/components/catalog/product-card";
 import { CatalogScrollMemory } from "@/components/catalog/catalog-scroll";
 import { ProductShowcase, type ShowcaseItem } from "@/components/catalog/showcase/product-showcase";
 import { SHOWCASE } from "@/components/catalog/showcase/showcase-media";
@@ -115,14 +115,8 @@ export default async function CatalogPage() {
         // варіанти кольору — однією карткою з перемикачем
         const items = products.filter((p) => p.category === category.slug && !isSecondaryVariant(p.sku));
         if (items.length === 0) return null;
-        // вода вже показана нагорі головним товаром — тут лише пояснення обміну
-        if (water && category.slug === "voda-19" && items.length === 1) {
-          return (
-            <section key={category.slug} aria-label={category.name[locale]} className="mt-14 max-w-xl">
-              <ExchangeCard t={t.catalog} />
-            </section>
-          );
-        }
+        // вода вже показана нагорі головним товаром (з поясненням обміну поруч із бутлем) — тут не повторюємо
+        if (water && category.slug === "voda-19" && items.length === 1) return null;
         return (
           <section
             key={category.slug}
@@ -137,7 +131,7 @@ export default async function CatalogPage() {
             {category.slug === "voda-19" && items.length === 1 ? (
               // Вода 19 л — широка картка + пояснення обміну бутлів; інші розділи — звичайна сітка
               <div className="mt-6 grid gap-4 lg:grid-cols-3 lg:gap-6">
-                <div className="lg:col-span-2">
+                <div className="lg:col-span-3">
                   <FeaturedProductCard
                     product={items[0]}
                     href={productHref(items[0].slug)}
@@ -145,7 +139,6 @@ export default async function CatalogPage() {
                     t={catalogT}
                   />
                 </div>
-                <ExchangeCard t={t.catalog} />
               </div>
             ) : (
               <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6 xl:grid-cols-4">

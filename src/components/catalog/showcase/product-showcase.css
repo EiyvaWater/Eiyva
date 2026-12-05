@@ -1006,3 +1006,88 @@
     transition: none;
   }
 }
+
+/* «Як працює обмін бутлів» — компактно, розгортається під вибором обміну */
+.wf-how {
+  margin-top: 12px;
+  max-width: 440px;
+  border-top: 1px solid var(--color-line);
+  border-bottom: 1px solid var(--color-line);
+}
+.wf-how summary {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--color-fg);
+}
+.wf-how summary::-webkit-details-marker {
+  display: none;
+}
+.wf-how-plus {
+  position: relative;
+  width: 12px;
+  height: 12px;
+  margin-left: auto;
+}
+.wf-how-plus::before,
+.wf-how-plus::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1.5px;
+  background: currentColor;
+  transition: transform 0.3s ease;
+}
+.wf-how-plus::after {
+  transform: rotate(90deg);
+}
+.wf-how[open] .wf-how-plus::after {
+  transform: rotate(0deg);
+}
+.wf-how ol {
+  display: grid;
+  gap: 10px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.wf-how li {
+  display: flex;
+  gap: 12px;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  color: var(--color-fg-muted);
+}
+.wf-how li b {
+  flex: none;
+  padding-top: 2px;
+  font-family: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  color: var(--color-link);
+}
+.wf-how p {
+  margin: 10px 0 14px;
+  font-size: 0.8125rem;
+  color: var(--color-fg-subtle);
+}
+.wf-buy {
+  margin-top: 18px;
+  width: 100%;
+  max-width: 340px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wf-bottle,
+  .wf-shadow {
+    animation: none;
+  }
+}
+
