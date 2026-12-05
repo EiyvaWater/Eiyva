@@ -324,15 +324,19 @@
   }
 }
 
-/* постер: фото айсберга, лінія води на зображенні — 29 % його висоти; видно одразу, 3D потім непомітно підміняє */
+/* запасний кадр (лише без 3D): той самий айсберг, що й у сцені; лінія води на кадрі — 31,7 % висоти */
 .oc-poster-ice {
+  display: none;
   position: absolute;
   top: 56%;
   left: 50%;
   width: min(70vw, 360px);
   height: auto;
   max-width: none;
-  transform: translate(-50%, -29%);
+  transform: translate(-50%, -31.7%);
+}
+.ocean[data-ocean="off"] .oc-poster-ice {
+  display: block;
 }
 @media (width >= 64rem) {
   .oc-poster-ice {

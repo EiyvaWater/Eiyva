@@ -24,10 +24,17 @@ export type HeroOffer = {
 export function OceanHero({ t, offer }: { t: L; offer: HeroOffer | null }) {
   return (
     <section id="hero" aria-labelledby="hero-title" className="oc-hero">
-      {/* постер, поки вантажиться 3D: фото айсберга на градієнті неба й води (.ocean) */}
+      {/* запасний кадр — той самий айсберг із бутлем, що й у 3D; лише якщо 3D вимкнене (слабкий пристрій, економія трафіку).
+          Поки 3D вантажиться — чисте небо й вода, без «чужої» картинки */}
       <div aria-hidden="true" className="ocean-poster">
         {/* eslint-disable-next-line @next/next/no-img-element -- декоративний растр із прозорістю */}
-        <img src="/images/hero-iceberg-768.v7.webp" alt="" className="oc-poster-ice" fetchPriority="high" />
+        <img
+          src="/media/ocean/ice-photo.webp"
+          alt=""
+          className="oc-poster-ice"
+          loading="lazy"
+          decoding="async"
+        />
       </div>
 
       <div className="container-page oc-hero-inner">
