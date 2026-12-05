@@ -38,7 +38,7 @@ function deadlineText(now: Date, rule: SameDayRule, t: DeadlineLabels): string {
 
 /**
  * Живий дедлайн доставки за київським часом (правило з налаштувань магазину, без вигаданих таймерів).
- * На сервері й до гідратації — статичний текст (fallback), потім оновлюється щохвилини.
+ * До гідратації — невидима заглушка (fallback тримає місце), далі — точний текст за київським часом, щохвилини.
  */
 export function SameDayDeadline({
   rule,
@@ -59,7 +59,9 @@ export function SameDayDeadline({
     return () => window.clearInterval(id);
   }, [rule, labels]);
   return (
-    <span className={className} aria-live="off">
+    // до гідратації час ще не відомий (сторінка може бути з кешу) — текст-заглушка лише тримає місце, але невидимий,
+    // щоб не показати «сьогодні», коли насправді вже «завтра»
+    <span className={text ? className : `${className ?? ""} is-pending`} aria-live="off">
       {text ?? fallback}
     </span>
   );
