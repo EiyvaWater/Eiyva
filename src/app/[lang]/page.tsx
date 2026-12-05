@@ -8,6 +8,7 @@ import { getPricingSettings, getProductBySku, getSameDayRule } from "@/lib/catal
 import { deliveryTexts } from "@/lib/delivery-text";
 import { RevealOnScroll } from "@/components/home/dive";
 import { MotionLayer } from "@/components/motion/motion-layer";
+import { OrderScroll } from "@/components/home/order-scroll";
 import { ProductSpotlight } from "@/components/home/product-spotlight";
 import { FaqSection, WhySection } from "@/components/landing/landing";
 import { OceanDive } from "@/components/ocean/ocean";
@@ -107,6 +108,7 @@ export default async function HomePage() {
       <FaqSection t={L} soonest={delivery.soonest} />
       <RevealOnScroll />
       <MotionLayer />
+      <OrderScroll />
     </>
   );
 }

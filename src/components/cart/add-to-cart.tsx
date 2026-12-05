@@ -126,7 +126,8 @@ export function ProductBuyBox({
           className="mt-5"
         />
       ) : null}
-      <div className="mt-6 grid gap-3 sm:grid-cols-2">
+      {/* data-order-actions — сюди «доїжджає» прокрутка після «Замовити воду» (головна) */}
+      <div data-order-actions="" className="mt-6 grid gap-3 sm:grid-cols-2">
         <Button
           size="lg"
           fullWidth
