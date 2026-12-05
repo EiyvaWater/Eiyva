@@ -164,8 +164,8 @@ const PHOTO_FRAG = /* glsl */ `
     float wet = step(0.0, dy) * (1.0 - smoothstep(0.0, 0.28, dy));
     col *= 1.0 - 0.14 * wet;
     float n = vnoise(vec2(vWorld.x * 9.0 + uTime * 0.6, vWorld.y * 14.0)) * vnoise(vec2(vWorld.x * 23.0 - uTime * 0.9, uTime * 0.7));
-    float foam = (1.0 - smoothstep(0.0, 0.07, abs(dy - 0.015))) * smoothstep(0.18, 0.55, n);
-    col = mix(col, vec3(0.94, 0.98, 1.0), foam * 0.85);
+    float foam = (1.0 - smoothstep(0.0, 0.11, abs(dy - 0.02))) * smoothstep(0.12, 0.5, n);
+    col = mix(col, vec3(0.94, 0.98, 1.0), foam * 0.9);
     float under = smoothstep(0.05, -0.35, dy);
     // під водою: бірюзово-синій тон товщі, легка каустика зверху, глибше — тоне в колір води
     vec3 tinted = col * uUnderTint * 1.35;
@@ -196,12 +196,13 @@ const REFL_FRAG = /* glsl */ `
     float d = uV0 - vUv.y; // наскільки нижче поверхні (у частках кадру)
     if (d <= 0.0 || uAbove < 0.01) discard;
     vec2 src = vec2(
-      vUv.x + sin(vUv.y * 150.0 + uTime * 2.2) * 0.004 * (0.4 + d * 8.0) + sin(vUv.y * 55.0 - uTime * 1.3) * 0.003,
-      uV0 + d + sin(vUv.x * 34.0 + uTime * 1.1) * 0.002
+      vUv.x + sin(vUv.y * 150.0 + uTime * 2.2) * 0.006 * (0.4 + d * 10.0) + sin(vUv.y * 55.0 - uTime * 1.3) * 0.005,
+      uV0 + d + sin(vUv.x * 34.0 + uTime * 1.1) * 0.004 + sin(vUv.x * 90.0 - uTime * 2.0) * 0.0025
     );
     if (src.y > 1.0) discard;
     vec4 c = texture2D(uMap, src);
-    float a = c.a * 0.34 * (1.0 - smoothstep(0.0, 0.17, d)) * uAbove * uReveal;
+    // відображення розбите брижами й приглушене: не дзеркальна копія, а відблиск на воді
+    float a = c.a * 0.26 * (1.0 - smoothstep(0.0, 0.14, d)) * uAbove * uReveal;
     if (a < 0.01) discard;
     vec3 col = mix(c.rgb * 0.88, uFogC, 0.32);
     col = mix(col, col * vec3(0.42, 0.52, 0.75), uNight);
@@ -907,7 +908,9 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
     uAbove: { value: 1 },
   };
   const sway = { roll: 0, lift: 0 }; // згладжене гойдання кадру на хвилях
-  const PHOTO_LIFT = 0.035; // айсберг трохи вище з води (частка висоти кадру)
+  // прямий зріз кадру (ватерлінія на фото) — трохи НИЖЧЕ поверхні: хвилі й піна ховають його, і лід «стоїть» у воді,
+  // а не лежить на ній плоскою крижиною (раніше +0,035 піднімало зріз над водою — звідси пряма лінія перед айсбергом)
+  const PHOTO_LIFT = -0.006;
   const PHOTO_H = 10.5; // висота кадру у світових одиницях (айсберг на кадрі ≈ розмір 3D-моделі)
   const photo = new Mesh(
     new PlaneGeometry(1, 1),
@@ -1208,11 +1211,10 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
     camera.lookAt(look);
 
     // перша поява (холодне завантаження): айсберг м'яко спливає з води; далі — повільно погойдується
-    if (iceReady && reveal < 1) reveal = Math.min(1, reveal + dt / 1.5);
-    const rise = 1 - Math.pow(1 - reveal, 3);
+    // айсберг на місці з першого кадру сцени (без «спливання» з води) — лише коротке м'яке проявлення
+    if (iceReady && reveal < 1) reveal = Math.min(1, reveal + dt / 0.35);
     // плавання: дві повільні хвилі різної частоти — айсберг то трохи спливає, то осідає
-    iceGroup.position.y =
-      Math.sin(time * 0.45) * 0.07 + Math.sin(time * 0.83 + 1.1) * 0.03 - (1 - rise) * 2.4;
+    iceGroup.position.y = Math.sin(time * 0.45) * 0.07 + Math.sin(time * 0.83 + 1.1) * 0.03;
     iceGroup.rotation.y = 0.5 + Math.sin(time * 0.12) * 0.06;
     iceGroup.rotation.z = Math.sin(time * 0.3) * 0.012;
     if (photoMode && photo.visible) {
@@ -1243,7 +1245,7 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
         0, // без нахилу на себе / від себе — лише легкий поворот вліво-вправо
       );
       photoU.uTime.value = time;
-      photoU.uReveal.value = rise;
+      photoU.uReveal.value = reveal;
       refl.visible = true;
       refl.position.copy(photo.position);
       refl.rotation.set(0, photo.rotation.y, 0); // відображення без нахилу — на таких кутах різниці не видно
@@ -1308,10 +1310,13 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
   }
 
   let first = true;
+  const shownAt = performance.now();
   function render() {
     if (disposed) return;
     renderer.render(scene, camera);
-    if (first) {
+    // у режимі фото — показуємо полотно, лише коли є і вода, і айсберг (запобіжник: не довше 2,5 с)
+    const waitIce = photoMode && !iceReady && performance.now() - shownAt < 2500;
+    if (first && !waitIce) {
       first = false;
       canvas.style.opacity = "1";
       opts.onReady();

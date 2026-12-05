@@ -137,6 +137,16 @@ export function OceanDive({ children, className }: { children: ReactNode; classN
     el.dataset.ocean = tier;
     if (tier === "off") return;
     // модель і декодер вантажаться паралельно з кодом сцени, а не після нього
+    // кадр айсберга й карта глибини — першими й з високим пріоритетом: айсберг має з'явитися разом із водою
+    for (const href of ["/media/ocean/ice-photo.webp", "/media/ocean/ice-photo-depth.webp"]) {
+      if (document.head.querySelector(`link[href="${href}"]`)) continue;
+      const l = document.createElement("link");
+      l.rel = "preload";
+      l.as = "image";
+      l.href = href;
+      l.setAttribute("fetchpriority", "high");
+      document.head.appendChild(l);
+    }
     for (const href of ["/models/iceberg.glb", "/draco/draco_wasm_wrapper.js", "/draco/draco_decoder.wasm"]) {
       if (document.head.querySelector(`link[href="${href}"]`)) continue;
       const l = document.createElement("link");
