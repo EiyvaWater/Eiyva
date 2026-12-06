@@ -8,6 +8,9 @@ const img = (slug: string) => `/images/blog/${slug}.v1.webp`;
 export const ARTICLE_IMAGE_SIZE = { width: 1672, height: 941 } as const;
 
 export const ARTICLE_IMAGES: Record<string, string> = {
+  "yaku-vodu-my-pyemo-shchodnia": img("yaku-vodu-my-pyemo-shchodnia"),
+  "tsikavi-fakty-pro-vodu": img("tsikavi-fakty-pro-vodu"),
+  "voda-dlia-kavomashyny": img("voda-dlia-kavomashyny"),
   "yak-vstanovyty-butel-na-kuler": img("yak-vstanovyty-butel-na-kuler"),
   "pompa-chy-kuler": img("pompa-chy-kuler"),
   "yak-zberihaty-butli-z-vodoiu": img("yak-zberihaty-butli-z-vodoiu"),
