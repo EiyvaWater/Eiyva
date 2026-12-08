@@ -29,7 +29,7 @@ export function OceanHero({ t, offer }: { t: L; offer: HeroOffer | null }) {
       <div aria-hidden="true" className="ocean-poster">
         {/* eslint-disable-next-line @next/next/no-img-element -- декоративний растр із прозорістю */}
         <img
-          src="/media/ocean/ice-clear.webp"
+          src="/media/ocean/ice-clear.v2.webp"
           alt=""
           className="oc-poster-ice"
           loading="lazy"
