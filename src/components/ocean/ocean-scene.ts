@@ -86,7 +86,7 @@ export type OceanOptions = {
 const ICE_PHOTO = {
   map: "/media/ocean/ice-clear.v2.webp",
   depth: "/media/ocean/ice-clear-depth.v2.webp",
-  waterline: 0.268,
+  waterline: 0.277,
 };
 
 /** Висота хвилі в точці (те саме, що у WATER_VERT) — щоб айсберг гойдався разом із водою. */
