@@ -332,7 +332,7 @@
   width: min(70vw, 360px);
   height: auto;
   max-width: none;
-  transform: translate(-50%, -31.7%);
+  transform: translate(-50%, -39.5%);
 }
 .ocean[data-ocean="off"] .oc-poster-ice {
   display: block;

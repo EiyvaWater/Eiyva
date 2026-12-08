@@ -156,7 +156,7 @@ export const ru: Messages = {
     heroTitle: "Питьевая вода 19 л",
     heroTitle2: "с доставкой по Киеву",
     heroContext: "Киев · ежедневно 09:00–20:00",
-    heroKicker: "Чистота начинается с глубины",
+    heroKicker: "Эйва — кристальная вода",
     heroTitleMain: "Артезианская вода 19 л",
     heroTitleAccent: "с доставкой по Киеву",
     deadlineToday: "Закажите за {left} — привезём сегодня",

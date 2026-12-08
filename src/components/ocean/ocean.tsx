@@ -138,7 +138,7 @@ export function OceanDive({ children, className }: { children: ReactNode; classN
     if (tier === "off") return;
     // модель і декодер вантажаться паралельно з кодом сцени, а не після нього
     // кадр айсберга й карта глибини — першими й з високим пріоритетом: айсберг має з'явитися разом із водою
-    for (const href of ["/media/ocean/ice-photo.webp", "/media/ocean/ice-photo-depth.webp"]) {
+    for (const href of ["/media/ocean/ice-clear.webp", "/media/ocean/ice-clear-depth.webp"]) {
       if (document.head.querySelector(`link[href="${href}"]`)) continue;
       const l = document.createElement("link");
       l.rel = "preload";

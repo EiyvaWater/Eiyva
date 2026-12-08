@@ -84,9 +84,9 @@ export type OceanOptions = {
 
 /** «Жива фотографія» айсберга: кадр із прозорим тлом, карта глибини, де на кадрі лінія води (частка висоти від верху) */
 const ICE_PHOTO = {
-  map: "/media/ocean/ice-photo.webp",
-  depth: "/media/ocean/ice-photo-depth.webp",
-  waterline: 0.317,
+  map: "/media/ocean/ice-clear.webp",
+  depth: "/media/ocean/ice-clear-depth.webp",
+  waterline: 0.395,
 };
 
 /** Висота хвилі в точці (те саме, що у WATER_VERT) — щоб айсберг гойдався разом із водою. */
