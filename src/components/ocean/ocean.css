@@ -198,10 +198,9 @@
   text-wrap: balance;
   color: var(--fg);
 }
-/* зелені «написи» — лише акцентна частина заголовка */
+/* друга частина заголовка — новим рядком, тим самим кольором (один колір — спокійніше й дорожче) */
 .oc-title-accent {
   display: block;
-  color: var(--leaf);
 }
 .oc-offer {
   margin-top: 14px;

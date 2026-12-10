@@ -161,8 +161,8 @@ export const uk = {
     heroTitle2: "з доставкою по Києву",
     heroContext: "Київ · щодня 09:00–20:00",
     // Перший екран «Айсберг 10/10» (04.12.2026): над водою — рішення купити
-    heroKicker: "Ейва — кришталева вода",
-    heroTitleMain: "Артезіанська вода 19 л",
+    heroKicker: "Чистота починається з глибини",
+    heroTitleMain: "Кришталева вода 19 л",
     heroTitleAccent: "з доставкою по Києву",
     deadlineToday: "Замовте за {left} — привеземо сьогодні",
     deadlineTomorrow: "Привеземо завтра з {time}",
