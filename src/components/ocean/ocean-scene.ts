@@ -1221,7 +1221,7 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
       const sc = narrow ? NARROW_SCALE : 1;
       photo.scale.set((photo.scale.x / photo.scale.y) * PHOTO_H * sc, PHOTO_H * sc, 1);
       // кадр стоїть там, де модель: лінія води на кадрі — на площині води; завжди «лицем» до камери по горизонталі
-      const px = narrow ? 0.12 : iceGroup.position.x + 0.6; // телефон: рівно по центру (там, куди дивиться камера)
+      const px = narrow ? 0.12 : iceGroup.position.x + 2.2; // ноутбук: правіше, щоб заголовок не наїжджав на айсберг; // телефон: рівно по центру (там, куди дивиться камера)
       // хвиля під айсбергом: коли гребінь зліва чи справа — він ледь-ледь нахиляється, на гребені — трохи спливає
       const span = 1.6 * sc;
       const hl = waveHeight(px - span, -0.5, time);
