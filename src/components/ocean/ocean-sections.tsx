@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { preload } from "react-dom";
 import type React from "react";
 import type { Messages } from "@/i18n/messages/uk";
 import type { SameDayRule } from "@/lib/checkout/slots";
@@ -22,17 +23,19 @@ export type HeroOffer = {
 };
 
 export function OceanHero({ t, offer }: { t: L; offer: HeroOffer | null }) {
+  // кадр айсберга й карта глибини — у <head> разом з HTML: качаються паралельно з JS, а не після гідратації
+  preload("/media/ocean/ice-clear.v2.webp", { as: "image", fetchPriority: "high" });
+  preload("/media/ocean/ice-clear-depth.v2.webp", { as: "image", fetchPriority: "high" });
   return (
     <section id="hero" aria-labelledby="hero-title" className="oc-hero">
-      {/* запасний кадр — той самий айсберг із бутлем, що й у 3D; лише якщо 3D вимкнене (слабкий пристрій, економія трафіку).
-          Поки 3D вантажиться — чисте небо й вода, без «чужої» картинки */}
+      {/* кадр айсберга з першим HTML: поки вантажиться 3D — стоїть там само, де буде айсберг сцени; якщо 3D вимкнене — лишається */}
       <div aria-hidden="true" className="ocean-poster">
         {/* eslint-disable-next-line @next/next/no-img-element -- декоративний растр із прозорістю */}
         <img
           src="/media/ocean/ice-clear.v2.webp"
           alt=""
           className="oc-poster-ice"
-          loading="lazy"
+          fetchPriority="high"
           decoding="async"
         />
       </div>

@@ -726,8 +726,11 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
   const iceLoaded = () => {
     if (--iceTexLeft === 0) iceUniforms.uIceTex.value = 1;
   };
-  loadTex(MEDIA.iceAbove, (t) => ((iceUniforms.uIceA.value = t), iceLoaded()), true);
-  loadTex(MEDIA.iceUnder, (t) => ((iceUniforms.uIceB.value = t), iceLoaded()), true);
+  // текстури 3D-моделі (≈1,3 МБ) потрібні лише варіанту ?ice=mesh — у «живому фото» їх не вантажимо
+  if (!opts.icePhoto) {
+    loadTex(MEDIA.iceAbove, (t) => ((iceUniforms.uIceA.value = t), iceLoaded()), true);
+    loadTex(MEDIA.iceUnder, (t) => ((iceUniforms.uIceB.value = t), iceLoaded()), true);
+  }
 
   // айсберг
   const iceMat = new MeshPhysicalMaterial({
@@ -1002,40 +1005,45 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
       });
   }
   const fallback = () => setIceGeometry(makeIcebergGeometry(high));
-  const glbTimer = window.setTimeout(fallback, GLB_TIMEOUT_MS);
+  // модель айсберга (glb + декодер Draco) — теж лише для ?ice=mesh
+  const glbTimer = photoMode ? 0 : window.setTimeout(fallback, GLB_TIMEOUT_MS);
   // модель стиснута Draco; декодер (wasm) — копія з node_modules/three/examples/jsm/libs/draco у public/draco
-  const draco = new DRACOLoader().setDecoderPath("/draco/").setDecoderConfig({ type: "wasm" });
-  new GLTFLoader()
-    .setDRACOLoader(draco)
-    .loadAsync(ICEBERG_GLB)
-    .finally(() => draco.dispose())
-    .then((gltf) => {
-      let geo: BufferGeometry | null = null;
-      let srcMat: MeshStandardMaterial | null = null;
-      gltf.scene.traverse((o) => {
-        if (!geo && (o as Mesh).isMesh) {
-          geo = (o as Mesh).geometry as BufferGeometry;
-          srcMat = (o as Mesh).material as MeshStandardMaterial;
+  if (!photoMode) {
+    const draco = new DRACOLoader().setDecoderPath("/draco/").setDecoderConfig({ type: "wasm" });
+    new GLTFLoader()
+      .setDRACOLoader(draco)
+      .loadAsync(ICEBERG_GLB)
+      .finally(() => draco.dispose())
+      .then((gltf) => {
+        let geo: BufferGeometry | null = null;
+        let srcMat: MeshStandardMaterial | null = null;
+        gltf.scene.traverse((o) => {
+          if (!geo && (o as Mesh).isMesh) {
+            geo = (o as Mesh).geometry as BufferGeometry;
+            srcMat = (o as Mesh).material as MeshStandardMaterial;
+          }
+        });
+        if (!geo) throw new Error("iceberg.glb: no mesh");
+        const g = geo as BufferGeometry;
+        if (!g.getAttribute("normal")) g.computeVertexNormals();
+        // normal map, запечена з щільної моделі (~400k трикутників): гладке затінення + дрібні деталі
+        const nm = (srcMat as MeshStandardMaterial | null)?.normalMap;
+        if (nm) {
+          iceMat.normalMap = nm;
+          iceMat.normalScale
+            .copy((srcMat as unknown as MeshStandardMaterial).normalScale)
+            .multiplyScalar(0.75);
+          iceMat.flatShading = false;
+          iceMat.needsUpdate = true;
         }
+        window.clearTimeout(glbTimer);
+        setIceGeometry(g);
+      })
+      .catch(() => {
+        window.clearTimeout(glbTimer);
+        fallback();
       });
-      if (!geo) throw new Error("iceberg.glb: no mesh");
-      const g = geo as BufferGeometry;
-      if (!g.getAttribute("normal")) g.computeVertexNormals();
-      // normal map, запечена з щільної моделі (~400k трикутників): гладке затінення + дрібні деталі
-      const nm = (srcMat as MeshStandardMaterial | null)?.normalMap;
-      if (nm) {
-        iceMat.normalMap = nm;
-        iceMat.normalScale.copy((srcMat as unknown as MeshStandardMaterial).normalScale).multiplyScalar(0.75);
-        iceMat.flatShading = false;
-        iceMat.needsUpdate = true;
-      }
-      window.clearTimeout(glbTimer);
-      setIceGeometry(g);
-    })
-    .catch(() => {
-      window.clearTimeout(glbTimer);
-      fallback();
-    });
+  }
 
   // вода
   const waterUniforms = {
@@ -1218,10 +1226,10 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
     iceGroup.rotation.y = 0.5 + Math.sin(time * 0.12) * 0.06;
     iceGroup.rotation.z = Math.sin(time * 0.3) * 0.012;
     if (photoMode && photo.visible) {
-      const sc = narrow ? NARROW_SCALE : 1;
+      const sc = narrow ? NARROW_SCALE : 0.86; // ноутбук: трохи менший, щоб уміщався поруч із заголовком
       photo.scale.set((photo.scale.x / photo.scale.y) * PHOTO_H * sc, PHOTO_H * sc, 1);
       // кадр стоїть там, де модель: лінія води на кадрі — на площині води; завжди «лицем» до камери по горизонталі
-      const px = narrow ? 0.12 : iceGroup.position.x + 2.2; // ноутбук: правіше, щоб заголовок не наїжджав на айсберг; // телефон: рівно по центру (там, куди дивиться камера)
+      const px = narrow ? 0.12 : iceGroup.position.x + 1.75; // ноутбук: правіше, щоб заголовок не наїжджав на айсберг; // телефон: рівно по центру (там, куди дивиться камера)
       // хвиля під айсбергом: коли гребінь зліва чи справа — він ледь-ледь нахиляється, на гребені — трохи спливає
       const span = 1.6 * sc;
       const hl = waveHeight(px - span, -0.5, time);

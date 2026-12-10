@@ -118,6 +118,11 @@ function readPalette(): OceanPalette {
   };
 }
 
+/** Код сцени (three.js) починає вантажитись одразу з модулем головної, а не після першого ефекту React */
+let scenePromise: Promise<typeof import("./ocean-scene")> | null = null;
+const loadScene = () => (scenePromise ??= import("./ocean-scene"));
+if (typeof window !== "undefined") void loadScene();
+
 /**
  * Обгортка «океану»: під вмістом — нерухоме (fixed) полотно з 3D-айсбергом і водою, обрізане межами блоку.
  * Прогрес прокрутки блоку (0…1) опускає камеру під воду. Поки 3D вантажиться або вимкнене — видно постер
@@ -147,7 +152,11 @@ export function OceanDive({ children, className }: { children: ReactNode; classN
       l.setAttribute("fetchpriority", "high");
       document.head.appendChild(l);
     }
-    for (const href of ["/models/iceberg.glb", "/draco/draco_wasm_wrapper.js", "/draco/draco_decoder.wasm"]) {
+    // модель і декодер — лише для ?ice=mesh; основний варіант («живе фото») їх не потребує
+    const meshMode = new URLSearchParams(window.location.search).get("ice") === "mesh";
+    for (const href of !meshMode
+      ? []
+      : ["/models/iceberg.glb", "/draco/draco_wasm_wrapper.js", "/draco/draco_decoder.wasm"]) {
       if (document.head.querySelector(`link[href="${href}"]`)) continue;
       const l = document.createElement("link");
       l.rel = "preload";
@@ -208,7 +217,7 @@ export function OceanDive({ children, className }: { children: ReactNode; classN
       api?.setTheme(readPalette());
     });
 
-    import("./ocean-scene")
+    loadScene()
       .then(({ mountOceanScene }) => {
         if (cancelled) return;
         api = mountOceanScene(h, {

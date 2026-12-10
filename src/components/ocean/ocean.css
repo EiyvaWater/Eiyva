@@ -324,24 +324,34 @@
 }
 
 /* запасний кадр (лише без 3D): той самий айсберг, що й у сцені; лінія води на кадрі — 31,7 % висоти */
+/* кадр айсберга: видно з першого кадру HTML (поки вантажиться 3D — у тій самій позиції, далі полотно м'яко
+   підміняє його); підводна частина приглушена, як крізь воду у сцені */
 .oc-poster-ice {
-  display: none;
   position: absolute;
-  top: 56%;
+  top: calc(56% + 20px);
   left: 50%;
-  width: min(70vw, 360px);
+  width: min(74vw, 380px);
   height: auto;
   max-width: none;
   transform: translate(-50%, -27.7%);
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    #000 0,
+    #000 27.4%,
+    rgb(0 0 0 / 0.22) 28.6%,
+    rgb(0 0 0 / 0.1) 100%
+  );
+  mask-image: linear-gradient(180deg, #000 0, #000 27.4%, rgb(0 0 0 / 0.22) 28.6%, rgb(0 0 0 / 0.1) 100%);
 }
 .ocean[data-ocean="off"] .oc-poster-ice {
-  display: block;
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 @media (width >= 64rem) {
   .oc-poster-ice {
-    left: 70%;
-    width: min(40vw, 560px);
-    top: 62%;
+    left: 76.5%;
+    width: min(32vw, 520px);
+    top: 58.5%;
   }
 }
 
