@@ -13,11 +13,11 @@ const f = (name: string, ar: number, scale: number, v = 1) => ({
 export const SHOWCASE: Record<string, { img: string; imgSm: string; ar: number; scale: number }> = {
   "EIYVA-19": f("eiyva-19", 0.5363, 0.8),
   // вода в малій тарі (упаковки — та сама пляшка)
-  "EIYVA-0.33": f("eiyva-033", 0.4131, 0.42, 2),
+  "EIYVA-0.33": f("eiyva-033", 0.4139, 0.42, 3),
   "EIYVA-0.33x12": f("eiyva-033-12", 1.3001, 0.62),
-  "EIYVA-1": f("eiyva-1l", 0.4338, 0.55, 2),
+  "EIYVA-1": f("eiyva-1l", 0.4524, 0.55, 3),
   "EIYVA-1x6": f("eiyva-1l-6", 1.1237, 0.72),
-  "EIYVA-5": f("eiyva-5l", 0.4842, 0.7, 2),
+  "EIYVA-5": f("eiyva-5l", 0.5046, 0.7, 3),
   "CLOVER-M4": f("clover-m4", 0.6414, 0.62, 2),
   "LILU-MAX-ELIT": f("lilu-maksymum-elit", 0.9525, 0.6, 2),
   "CLOVER-K7": f("clover-k7", 0.8318, 0.58, 2),
