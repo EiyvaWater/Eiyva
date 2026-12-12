@@ -1,9 +1,9 @@
 /* Палітра «океану» (і 3D-сцени, і запасного CSS-фону): вдень — чиста блакитна вода, вночі — майже чорне небо */
 :root {
-  --oc-sky-top: #7fc0ee;
-  --oc-sky-horizon: #cfe8fa;
-  --oc-water-top: #1a9ae0;
-  --oc-water-mid: #1281cc;
+  --oc-sky-top: #6fb6ea;
+  --oc-sky-horizon: #e3f1fb;
+  --oc-water-top: #1189d8;
+  --oc-water-mid: #0b72c2;
   --oc-d0: #0d68b4;
   --oc-d1: #0a4e93;
   --oc-d2: #07376e;
@@ -607,4 +607,123 @@
   border-radius: 2px;
   background: currentColor;
   opacity: 0.6;
+}
+
+/* ---------- «Iceberg pro»: світло, глибина, підйом ---------- */
+/* над водою — мʼяке сонце праворуч угорі й легка дымка біля горизонту (зникає під водою) */
+.ocean-canvas::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: calc(1 - var(--oc-under, 0));
+  background:
+    radial-gradient(42% 30% at 82% 14%, rgb(255 250 235 / 0.55), transparent 70%),
+    linear-gradient(180deg, transparent 38%, rgb(255 255 255 / 0.18) 47%, transparent 56%);
+  mix-blend-mode: screen;
+}
+:root[data-theme="dark"] .ocean-canvas::before {
+  background: radial-gradient(36% 26% at 82% 14%, rgb(170 205 255 / 0.12), transparent 70%);
+}
+
+/* індикатор глибини: тонка шкала праворуч, видно лише під водою */
+.oc-depth {
+  position: fixed;
+  top: 50%;
+  right: max(14px, calc((100vw - 80rem) / 2 - 36px));
+  z-index: 5;
+  height: 40svh;
+  transform: translateY(-50%);
+  opacity: var(--oc-under, 0);
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+.oc-depth::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 1px;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.12));
+}
+.oc-depth span {
+  position: absolute;
+  left: 8px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: rgb(255 255 255 / 0.6);
+  transform: translateY(-50%);
+  white-space: nowrap;
+}
+.oc-depth i {
+  position: absolute;
+  left: -3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 10px rgb(150 220 255 / 0.9);
+  top: calc(var(--oc-p, 0) * 100%);
+  transform: translateY(-50%);
+  transition: top 0.15s linear;
+}
+@media (width < 40rem) {
+  .oc-depth {
+    display: none;
+  }
+}
+
+/* підйом із глибини до блоку замовлення: довший і мʼякший перехід, з бульбашками */
+.ocean::after {
+  height: 42svh;
+  background:
+    radial-gradient(circle at 18% 40%, rgb(255 255 255 / 0.35) 0 2px, transparent 3px),
+    radial-gradient(circle at 34% 62%, rgb(255 255 255 / 0.28) 0 3px, transparent 4px),
+    radial-gradient(circle at 63% 30%, rgb(255 255 255 / 0.3) 0 2px, transparent 3px),
+    radial-gradient(circle at 81% 55%, rgb(255 255 255 / 0.25) 0 3px, transparent 4px),
+    radial-gradient(circle at 48% 78%, rgb(255 255 255 / 0.22) 0 2px, transparent 3px),
+    linear-gradient(
+      180deg,
+      transparent 0,
+      color-mix(in srgb, var(--oc-shallow) 60%, transparent) 30%,
+      color-mix(in srgb, var(--oc-shore) 80%, var(--page)) 70%,
+      var(--page) 100%
+    );
+}
+
+/* бутель у блоці замовлення: фото під тему, легке «дихання» */
+.ps-bottle {
+  animation: ps-float 6s ease-in-out infinite;
+}
+.ps-bottle-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 22px 26px rgb(11 60 110 / 0.18));
+}
+.ps-bottle-img--dark {
+  display: none;
+}
+:root[data-theme="dark"] .ps-bottle-img--light {
+  display: none;
+}
+:root[data-theme="dark"] .ps-bottle-img--dark {
+  display: block;
+}
+@keyframes ps-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ps-bottle {
+    animation: none;
+  }
 }

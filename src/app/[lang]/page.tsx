@@ -6,6 +6,7 @@ import { format } from "@/i18n/config";
 import { formatMoney } from "@/lib/format";
 import { getPricingSettings, getProductBySku, getProducts, getSameDayRule } from "@/lib/catalog";
 import { AlsoOrder } from "@/components/home/also-order";
+import { WhyUs } from "@/components/home/why-us";
 import { UseCases } from "@/components/home/use-cases";
 import { deliveryTexts } from "@/lib/delivery-text";
 import { RevealOnScroll } from "@/components/home/dive";
@@ -100,6 +101,31 @@ export default async function HomePage() {
         />
       </OceanDive>
       <div aria-hidden="true" className="oc-rise" />
+      <WhyUs
+        t={L}
+        items={[
+          {
+            icon: "repeat",
+            title: L.whyExchangeTitle,
+            text: L.whyExchangeText,
+          },
+          sameDay.enabled
+            ? {
+                icon: "clock",
+                title: format(L.whyTodayTitle, { time: sameDay.cutoff }),
+                text: format(L.whyTodayText, { time: sameDay.cutoff }),
+              }
+            : { icon: "clock", title: A.facts.nextDay.value, text: A.facts.nextDay.label },
+          {
+            icon: "truck",
+            title: format(L.whyFreeTitle, { count: String(pricing.freeDeliveryFromBottles) }),
+            text: format(L.whyFreeText, {
+              fee: String(pricing.deliveryFeeKop / 100),
+              count: String(pricing.freeDeliveryFromBottles),
+            }),
+          },
+        ]}
+      />
 
       {featured ? (
         <ProductSpotlight

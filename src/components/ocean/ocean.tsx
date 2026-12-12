@@ -177,7 +177,9 @@ export function OceanDive({ children, className }: { children: ReactNode; classN
       if (raf) return;
       raf = requestAnimationFrame(() => {
         raf = 0;
-        api?.setProgress(progress());
+        const p = progress();
+        api?.setProgress(p);
+        el.style.setProperty("--oc-p", p.toFixed(3));
       });
     };
     const io = new IntersectionObserver(([e]) => api?.setActive(e.isIntersecting), {
@@ -256,6 +258,13 @@ export function OceanDive({ children, className }: { children: ReactNode; classN
       <div aria-hidden="true" className="ocean-stage">
         <div ref={host} className="ocean-canvas" />
         <canvas ref={plunge} className="ocean-plunge" />
+      </div>
+      {/* шкала глибини (декор): 0 м — поверхня, далі вниз; точка йде за прокруткою */}
+      <div aria-hidden="true" className="oc-depth">
+        <span style={{ top: "0%" }}>0 м</span>
+        <span style={{ top: "50%" }}>10 м</span>
+        <span style={{ top: "100%" }}>30 м</span>
+        <i />
       </div>
       {children}
     </div>

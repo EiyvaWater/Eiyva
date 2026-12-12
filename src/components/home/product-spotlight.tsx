@@ -8,7 +8,6 @@ import type { ExchangeLabels } from "@/components/cart/exchange-choice";
 import { Icon } from "@/components/ui/icon";
 import Image from "next/image";
 import { BottleArt } from "./bottle-art";
-import { Bottle3D } from "@/components/landing/bottle-3d/bottle-3d";
 import { DepthMark } from "./depth-mark";
 
 /** Сцена 5 — підйом до світла і замовлення. Блок з id="order" — сюди ведуть усі кнопки «Замовити воду». */
@@ -66,20 +65,23 @@ export function ProductSpotlight({
           >
             <div className="flex items-center justify-center rounded-block bg-gradient-to-b from-surface to-surface-2 px-6 py-5 md:py-8 lg:py-16">
               {bottle3d ? (
-                <div className="oc-bottle-box">
-                  <Bottle3D
-                    lazy
-                    label={t.imageAlt}
-                    fallback={
-                      <Image
-                        src="/images/bottle/eiyva-bottle-hero.v2.webp"
-                        alt=""
-                        width={1034}
-                        height={1080}
-                        sizes="(min-width: 768px) 420px, 90vw"
-                        className="absolute top-0 left-1/2 h-full w-auto max-w-none -translate-x-1/2"
-                      />
-                    }
+                <div className="oc-bottle-box ps-bottle">
+                  {/* студійне фото бутля під тему (те саме, що в каталозі), легко «дихає» — без 3D */}
+                  <Image
+                    src="/images/bottle/eiyva-19-light.v11.webp"
+                    alt={t.imageAlt}
+                    width={702}
+                    height={1200}
+                    sizes="(min-width: 768px) 360px, 60vw"
+                    className="ps-bottle-img ps-bottle-img--light"
+                  />
+                  <Image
+                    src="/images/bottle/eiyva-19-upright.v1.webp"
+                    alt=""
+                    width={702}
+                    height={1200}
+                    sizes="(min-width: 768px) 360px, 60vw"
+                    className="ps-bottle-img ps-bottle-img--dark"
                   />
                 </div>
               ) : (
