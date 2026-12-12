@@ -34,9 +34,9 @@ export function WaterFeature({
           {/* студійне фото бутля (рівно), легко «дихає» — без 3D, вантажиться миттєво */}
           {/* два кадри під тему: світле студійне фото — для світлої, «нічне» — для темної */}
           <Image
-            src="/images/bottle/eiyva-19-light.v1.webp"
+            src="/images/bottle/eiyva-19-light.v2.webp"
             alt={name}
-            width={796}
+            width={688}
             height={1200}
             priority
             sizes="(min-width: 1024px) 320px, 50vw"
