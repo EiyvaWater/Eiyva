@@ -12,7 +12,7 @@ export function HeaderOverHero() {
   const pathname = usePathname();
   useEffect(() => {
     const html = document.documentElement;
-    const hero = document.querySelector("#main > .ocean");
+    const hero = document.querySelector("#main > .home-root > .ocean");
     if (!hero) {
       delete html.dataset.overHero;
       return;

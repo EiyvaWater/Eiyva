@@ -49,7 +49,9 @@ export default async function HomePage() {
   const to = (path: string) => localizePath(locale, path);
 
   return (
-    <>
+    // одна обгортка: Next при переході на головну прокручує до першого елемента сторінки — з фрагментом
+    // (кілька елементів) він прокручував до останнього й відкривав сторінку на блоці замовлення
+    <div className="home-root">
       <OceanDive>
         <OceanHero
           t={L}
@@ -133,6 +135,6 @@ export default async function HomePage() {
       <RevealOnScroll />
       <MotionLayer />
       <OrderScroll />
-    </>
+    </div>
   );
 }

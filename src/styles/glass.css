@@ -179,17 +179,17 @@
 }
 
 /* Головна: перший екран заходить під шапку — бульбашки «пливуть» над айсбергом */
-#main > .ocean:first-child {
+#main > .home-root > .ocean:first-child {
   margin-top: calc(-62px - env(safe-area-inset-top));
 }
 @media (width >= 64rem) {
-  #main > .ocean:first-child {
+  #main > .home-root > .ocean:first-child {
     margin-top: calc(-72px - env(safe-area-inset-top));
   }
 }
 /* на телефоні текст першого екрана — нижче бульбашок шапки */
 @media (width < 64rem) {
-  #main > .ocean:first-child .oc-hero-top {
+  #main > .home-root > .ocean:first-child .oc-hero-top {
     margin-top: 56px;
   }
 }
