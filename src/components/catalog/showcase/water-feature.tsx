@@ -32,14 +32,23 @@ export function WaterFeature({
         <span className="wf-glow" aria-hidden="true" />
         <div className="wf-bottle">
           {/* студійне фото бутля (рівно), легко «дихає» — без 3D, вантажиться миттєво */}
+          {/* два кадри під тему: світле студійне фото — для світлої, «нічне» — для темної */}
           <Image
-            src="/images/bottle/eiyva-19-upright.v1.webp"
+            src="/images/bottle/eiyva-19-light.v1.webp"
             alt={name}
-            width={702}
+            width={796}
             height={1200}
             priority
+            sizes="(min-width: 1024px) 320px, 50vw"
+            className="wf-bottle-img wf-bottle-img--light"
+          />
+          <Image
+            src="/images/bottle/eiyva-19-upright.v1.webp"
+            alt=""
+            width={702}
+            height={1200}
             sizes="(min-width: 1024px) 300px, 50vw"
-            className="wf-bottle-img"
+            className="wf-bottle-img wf-bottle-img--dark"
           />
         </div>
         <span className="wf-shadow" aria-hidden="true" />

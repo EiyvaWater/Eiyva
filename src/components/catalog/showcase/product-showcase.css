@@ -1101,3 +1101,12 @@
   object-fit: contain;
   filter: drop-shadow(0 24px 30px rgb(11 60 110 / 0.18));
 }
+.wf-bottle-img--dark {
+  display: none;
+}
+:root[data-theme="dark"] .wf-bottle-img--light {
+  display: none;
+}
+:root[data-theme="dark"] .wf-bottle-img--dark {
+  display: block;
+}
