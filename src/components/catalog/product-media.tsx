@@ -3,6 +3,7 @@ import type { ProductArtKind } from "@/lib/catalog";
 import { productCutout, productPhoto } from "@/lib/catalog/photos";
 import { cn } from "@/lib/cn";
 import { ProductArt } from "./product-art";
+import { COVERS, ProductCover } from "./product-covers";
 import "./product-stage.css";
 
 /** ПРОБА: однакова «студія» для фото без фону (спільна підлога, поля, тінь). false — як було до проби. */
@@ -107,6 +108,13 @@ export function ProductMedia({
           sizes="(min-width: 768px) 50vw, 100vw"
           className="block h-auto w-full"
         />
+      </div>
+    );
+  // обкладинка з каталогу (вода в малій тарі тощо) — те саме фото, що й у картці товару
+  if (COVERS[sku])
+    return (
+      <div className={cn("relative aspect-square overflow-hidden rounded-block bg-surface-2", className)}>
+        <ProductCover sku={sku} label={label} />
       </div>
     );
   return (
