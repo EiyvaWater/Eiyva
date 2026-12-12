@@ -8,12 +8,11 @@ import { formatMoney } from "@/lib/format";
 import { AddToCart } from "@/components/cart/add-to-cart";
 import { ExchangeChoice } from "@/components/cart/exchange-choice";
 import { Icon } from "@/components/ui/icon";
-import { Bottle3D } from "@/components/landing/bottle-3d/bottle-3d";
 import "./product-showcase.css";
 
 /**
- * Головний товар каталогу — вода 19 л. Без картки й рамки, як і вітрина нижче: живий 3D-бутель
- * (поки вантажиться або якщо 3D вимкнене — студійне фото того ж бутля) і поруч ціна, обмін і кнопка.
+ * Головний товар каталогу — вода 19 л. Без картки й рамки, як і вітрина нижче: студійне фото бутля
+ * з легкою анімацією і поруч ціна, обмін і кнопка.
  */
 export function WaterFeature({
   product,
@@ -32,20 +31,15 @@ export function WaterFeature({
       <div className="wf-stage">
         <span className="wf-glow" aria-hidden="true" />
         <div className="wf-bottle">
-          <Bottle3D
-            lazy
-            label={name}
-            fallback={
-              <Image
-                src="/images/bottle/eiyva-bottle-hero.v2.webp"
-                alt=""
-                width={1034}
-                height={1080}
-                priority
-                sizes="(min-width: 1024px) 460px, 80vw"
-                className="absolute top-0 left-1/2 h-full w-auto max-w-none -translate-x-1/2"
-              />
-            }
+          {/* студійне фото бутля (рівно), легко «дихає» — без 3D, вантажиться миттєво */}
+          <Image
+            src="/images/bottle/eiyva-19-upright.v1.webp"
+            alt={name}
+            width={702}
+            height={1200}
+            priority
+            sizes="(min-width: 1024px) 300px, 50vw"
+            className="wf-bottle-img"
           />
         </div>
         <span className="wf-shadow" aria-hidden="true" />
