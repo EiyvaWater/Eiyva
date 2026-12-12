@@ -10,9 +10,9 @@ const cover = (name: string, v = 1) => ({
 export const COVERS: Record<string, { src: string; srcSm: string }> = {
   // вода в малій тарі: вирізані пляшки на прозорому тлі (під ними — фон картки теми)
   "EIYVA-0.33": cover("eiyva-033", 3),
-  "EIYVA-0.33x12": cover("eiyva-033-12"),
+  "EIYVA-0.33x12": cover("eiyva-033-12", 2),
   "EIYVA-1": cover("eiyva-1l", 3),
-  "EIYVA-1x6": cover("eiyva-1l-6"),
+  "EIYVA-1x6": cover("eiyva-1l-6", 2),
   "EIYVA-5": cover("eiyva-5l", 3),
   "CLOVER-M4": cover("clover-m4"),
   "LILU-MAX-ELIT": cover("lilu-maksymum-elit"),
