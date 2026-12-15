@@ -729,3 +729,24 @@
     animation: none;
   }
 }
+
+/* картки фактів: довгі значення (09:00–20:00) не виходять за рамку, цифри стоять на одній лінії */
+.oc-fact {
+  container-type: inline-size;
+  min-width: 0;
+}
+.oc-fact dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-end;
+  align-items: baseline;
+  column-gap: 6px;
+  min-height: clamp(2.5rem, 1.6rem + 4vw, 4.25rem);
+}
+.oc-fact-num--long {
+  font-size: min(clamp(1.3rem, 0.85rem + 2.1vw, 2.75rem), 14.5cqi);
+}
+/* без порожнього проміжку між першим екраном і першим розділом під водою */
+.oc-hero + .oc-section {
+  padding-top: clamp(8px, 2svh, 24px);
+}
