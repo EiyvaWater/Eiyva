@@ -1,6 +1,6 @@
 import type { Messages } from "@/i18n/messages/uk";
 import { Icon, type IconName } from "@/components/ui/icon";
-import { Kicker } from "@/components/landing/landing";
+import { Kicker } from "@/components/landing/faq-section";
 
 /** «Чому Ейва»: три головні аргументи в одному місці — великі, з тонкими розділювачами, без карток */
 export function WhyUs({

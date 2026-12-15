@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Messages } from "@/i18n/messages/uk";
 import { Icon, type IconName } from "@/components/ui/icon";
-import { Kicker } from "@/components/landing/landing";
+import { Kicker } from "@/components/landing/faq-section";
 
 /** «Для кого» — де підходить вода: дім, офіс, кавʼярня, мала тара. Лише факти, без «ідеальна». */
 export function UseCases({ t, hrefs }: { t: Messages["landing"]; hrefs: Record<string, string> }) {

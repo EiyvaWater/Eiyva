@@ -3,7 +3,7 @@ import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/messages/uk";
 import type { Product } from "@/lib/catalog/types";
 import { ProductCard } from "@/components/catalog/product-card";
-import { Kicker } from "@/components/landing/landing";
+import { Kicker } from "@/components/landing/faq-section";
 
 /**
  * «Також замовляють» — замість загальних слів «Чому Ейва»: те, що реально беруть разом із бутлем

@@ -695,42 +695,6 @@
     );
 }
 
-/* бутель у блоці замовлення: фото під тему, легке «дихання» */
-.ps-bottle {
-  animation: ps-float 6s ease-in-out infinite;
-}
-.ps-bottle-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  filter: drop-shadow(0 22px 26px rgb(11 60 110 / 0.18));
-}
-.ps-bottle-img--dark {
-  display: none;
-}
-:root[data-theme="dark"] .ps-bottle-img--light {
-  display: none;
-}
-:root[data-theme="dark"] .ps-bottle-img--dark {
-  display: block;
-}
-@keyframes ps-float {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-8px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ps-bottle {
-    animation: none;
-  }
-}
-
 /* картки фактів: довгі значення (09:00–20:00) не виходять за рамку, цифри стоять на одній лінії */
 .oc-fact {
   container-type: inline-size;

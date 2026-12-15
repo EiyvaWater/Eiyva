@@ -10,6 +10,9 @@ const eslintConfig = defineConfig([
     // Default ignores of eslint-config-next:
     ".next/**",
     "_to_delete/**",
+    // локальні інструменти й вендорний декодер Draco — не наш код
+    ".agents/**",
+    "public/draco/**",
     "out/**",
     "build/**",
     "next-env.d.ts",

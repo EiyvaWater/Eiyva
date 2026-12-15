@@ -13,7 +13,7 @@ import { RevealOnScroll } from "@/components/home/dive";
 import { MotionLayer } from "@/components/motion/motion-layer";
 import { OrderScroll } from "@/components/home/order-scroll";
 import { ProductSpotlight } from "@/components/home/product-spotlight";
-import { FaqSection } from "@/components/landing/landing";
+import { FaqSection } from "@/components/landing/faq-section";
 import { OceanDive } from "@/components/ocean/ocean";
 import { OceanComposition, OceanFactCards, OceanHero } from "@/components/ocean/ocean-sections";
 
