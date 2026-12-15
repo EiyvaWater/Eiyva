@@ -773,7 +773,11 @@
   position: absolute;
   inset: 4% 8% 10%;
   border-radius: 50%;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-link, #1a8fd6) 16%, transparent), transparent);
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--color-link, #1a8fd6) 16%, transparent),
+    transparent
+  );
   filter: blur(8px);
   pointer-events: none;
 }
@@ -1090,7 +1094,6 @@
     animation: none;
   }
 }
-
 
 /* бутель 19 л у каталозі: рівне студійне фото на всю сцену (анімацію «дихання» дає .wf-bottle) */
 .wf-bottle-img {

@@ -50,7 +50,11 @@ export function AddressList({
                 >
                   {labels.yes}
                 </button>
-                <button type="button" className="font-medium text-link hover:underline" onClick={() => setConfirm(null)}>
+                <button
+                  type="button"
+                  className="font-medium text-link hover:underline"
+                  onClick={() => setConfirm(null)}
+                >
                   {labels.no}
                 </button>
               </span>

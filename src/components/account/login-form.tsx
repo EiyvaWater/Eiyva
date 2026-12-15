@@ -12,7 +12,13 @@ import { PhoneField, TextField } from "@/components/ui/fields";
 type Labels = Messages["account"];
 
 /** Вхід у два кроки: телефон → код (6 цифр). */
-export function LoginForm({ labels, hint }: { labels: Labels; /** Де шукати код (напр. чат у Telegram) */ hint?: string }) {
+export function LoginForm({
+  labels,
+  hint,
+}: {
+  labels: Labels;
+  /** Де шукати код (напр. чат у Telegram) */ hint?: string;
+}) {
   const router = useRouter();
   const [step, setStep] = useState<"phone" | "code">("phone");
   const [phone, setPhone] = useState("");

@@ -88,7 +88,14 @@ export function BottleArt({ className, label }: { className?: string; label: str
       >
         Eiyva
       </text>
-      <text x="110" y="215" textAnchor="middle" fontSize="9.5" fill="#d9f1ff" fontFamily="var(--font-inter), sans-serif">
+      <text
+        x="110"
+        y="215"
+        textAnchor="middle"
+        fontSize="9.5"
+        fill="#d9f1ff"
+        fontFamily="var(--font-inter), sans-serif"
+      >
         19 л
       </text>
       <circle cx="110" cy="245" r="17.5" fill="#ffffff" opacity="0.95" />

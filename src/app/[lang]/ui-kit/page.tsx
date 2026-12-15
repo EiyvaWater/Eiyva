@@ -190,7 +190,10 @@ export default function UiKitPage() {
         <h2 className="text-h3">Ілюстрації товарів</h2>
         <ul className="mt-4 grid grid-cols-3 gap-4 sm:grid-cols-5">
           {arts.map((kind) => (
-            <li key={kind} className="rounded-card bg-gradient-to-b from-page to-surface-2 p-3 text-center text-xs">
+            <li
+              key={kind}
+              className="rounded-card bg-gradient-to-b from-page to-surface-2 p-3 text-center text-xs"
+            >
               <ProductArt kind={kind} label={kind} className="mx-auto h-40 w-auto" />
               <span className="mt-2 block text-fg-muted">{kind}</span>
             </li>

@@ -71,7 +71,6 @@ async function sendViaTelegram(phone: string, code: string): Promise<{ delivered
   throw new NoChannelError(error);
 }
 
-
 /**
  * TurboSMS HTTP API: POST https://api.turbosms.ua/message/send.json, токен у заголовку Authorization.
  * Відповідь завжди HTTP 200 — успіх визначаємо за response_code (0 — прийнято) у результаті для номера.
@@ -89,7 +88,8 @@ async function sendViaTurboSms(phone: string, code: string): Promise<{ delivered
     signal: AbortSignal.timeout(10_000),
   });
   type Result = { response_code?: number; response_status?: string };
-  const body = (await res.json().catch(() => null)) as (Result & { response_result?: Result[] | null }) | null;
+  const body = (await res.json().catch(() => null)) as
+    (Result & { response_result?: Result[] | null }) | null;
   const recipient = body?.response_result?.[0];
   if (res.ok && recipient?.response_code === 0) return { delivered: true };
 

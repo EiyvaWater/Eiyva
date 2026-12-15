@@ -31,12 +31,18 @@ export default async function AboutPage() {
   const { locale, t } = await getDictionary();
   const a = t.aboutPage;
   const to = (path: string) => localizePath(locale, path);
-  const [docs, articles, sameDay] = await Promise.all([getDocuments(locale), getArticles(locale), getSameDayRule()]);
+  const [docs, articles, sameDay] = await Promise.all([
+    getDocuments(locale),
+    getArticles(locale),
+    getSameDayRule(),
+  ]);
 
   const facts = [
     a.facts.days,
     a.facts.hours,
-    sameDay.enabled ? { ...a.facts.sameDay, value: format(a.facts.sameDay.value, { time: sameDay.cutoff }) } : a.facts.nextDay,
+    sameDay.enabled
+      ? { ...a.facts.sameDay, value: format(a.facts.sameDay.value, { time: sameDay.cutoff }) }
+      : a.facts.nextDay,
     a.facts.volume,
   ];
 
@@ -71,7 +77,10 @@ export default async function AboutPage() {
       <dl className="mt-10 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         {facts.map((f) => (
           // підпис (dt) у розмітці перед значенням, а на екрані — під ним
-          <div key={f.label} className="flex flex-col-reverse rounded-block bg-surface p-5 shadow-soft lg:p-6">
+          <div
+            key={f.label}
+            className="flex flex-col-reverse rounded-block bg-surface p-5 shadow-soft lg:p-6"
+          >
             <dt className="mt-1 text-sm text-fg-muted">{f.label}</dt>
             <dd className="text-h3 text-fg">{f.value}</dd>
           </div>
@@ -102,7 +111,10 @@ export default async function AboutPage() {
           aria-labelledby="producer-title"
           className="relative isolate overflow-hidden rounded-block bg-gradient-to-br from-deep-800 to-deep-950 p-7 text-ice-0 lg:p-10"
         >
-          <div className="absolute -top-20 -right-16 -z-10 size-64 rounded-full bg-ocean-500/25 blur-3xl" aria-hidden="true" />
+          <div
+            className="absolute -top-20 -right-16 -z-10 size-64 rounded-full bg-ocean-500/25 blur-3xl"
+            aria-hidden="true"
+          />
           <Icon name="shield" className="size-8 text-turquoise-400" />
           <h2 id="producer-title" className="mt-4 text-h2">
             {a.producerTitle}

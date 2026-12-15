@@ -8,7 +8,14 @@ import type { Messages } from "@/i18n/messages/uk";
 import { useRouter } from "next/navigation";
 import { placeOrder } from "@/app/[lang]/oformlennia/actions";
 import { checkoutSchema, fieldErrors, formatPhoneDigits, type CheckoutErrorKey } from "@/lib/checkout/schema";
-import { addDays, deliveryDates, kyivDate, slotLabel, slotsFor, type SameDayRule } from "@/lib/checkout/slots";
+import {
+  addDays,
+  deliveryDates,
+  kyivDate,
+  slotLabel,
+  slotsFor,
+  type SameDayRule,
+} from "@/lib/checkout/slots";
 import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { Button, buttonClass } from "@/components/ui/button";
@@ -400,7 +407,9 @@ function CheckoutForm({
             }))}
           />
           {sameDay.enabled ? (
-            <p className="mt-2 text-sm text-fg-muted">{format(labels.sameDayHint, { time: sameDay.cutoff })}</p>
+            <p className="mt-2 text-sm text-fg-muted">
+              {format(labels.sameDayHint, { time: sameDay.cutoff })}
+            </p>
           ) : null}
           <div className="mt-5">
             <Chips

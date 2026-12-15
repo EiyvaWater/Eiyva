@@ -193,7 +193,7 @@ function surfaceMaps(profile: ProfilePoint[], width: number) {
     grip[j] = k === "base" ? 1 : k === "rib" ? Math.min(1, ribAmount(profile[j].p.y) * 1.4) : 0;
   }
   let seed = 7;
-  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
   // висотна карта насічки: дрібний шум, трохи розмитий
   const raw = new Float32Array(width * h);
@@ -261,7 +261,7 @@ function surfaceMaps(profile: ProfilePoint[], width: number) {
     const steps = Math.ceil(sc.len * 2 * width);
     for (let k = 0; k <= steps; k++) {
       const t = (k / steps) * 2 - 1;
-      const i = Math.round((((sc.u + Math.cos(sc.a) * sc.len * t) % 1) + 1) % 1 * (width - 1));
+      const i = Math.round(((((sc.u + Math.cos(sc.a) * sc.len * t) % 1) + 1) % 1) * (width - 1));
       const j = Math.round(MathUtils.clamp(sc.v + Math.sin(sc.a) * sc.len * t, 0, 1) * (h - 1));
       if (grip[j] > 0.5) continue;
       const idx = (j * width + i) * 4;
@@ -524,11 +524,19 @@ export function mountBottleScene(host: HTMLElement, opts: BottleSceneOptions) {
   scene.add(backdrop);
   // зміна теми (світла/темна) — перефарбовуємо задник
   const themeObserver = new MutationObserver(() => paintBackdrop());
-  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "style"] });
+  themeObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["class", "data-theme", "style"],
+  });
 
   /* ---------- Пластик ---------- */
   const profile = outerProfile();
-  const outerGeo = track(new LatheGeometry(profile.map((x) => x.p), 180));
+  const outerGeo = track(
+    new LatheGeometry(
+      profile.map((x) => x.p),
+      180,
+    ),
+  );
   // на телефонах карта вдвічі вужча — швидше генерується, різниці на маленькому екрані не видно
   const maps = surfaceMaps(profile, quality === "high" ? 512 : 256);
   track(maps.normal);
@@ -731,7 +739,12 @@ export function mountBottleScene(host: HTMLElement, opts: BottleSceneOptions) {
   const labelH = LABEL_TOP - LABEL_BOTTOM;
   const labelR = R + 0.003;
   const labelFront = track(
-    new MeshPhysicalMaterial({ roughness: 0.25, clearcoat: 0.6, clearcoatRoughness: 0.2, envMapIntensity: 0.9 }),
+    new MeshPhysicalMaterial({
+      roughness: 0.25,
+      clearcoat: 0.6,
+      clearcoatRoughness: 0.2,
+      envMapIntensity: 0.9,
+    }),
   );
   const labelBack = track(new MeshStandardMaterial({ color: "#f2efe8", roughness: 0.9, side: BackSide }));
   const labelMeshes: Mesh[] = [];
@@ -741,25 +754,25 @@ export function mountBottleScene(host: HTMLElement, opts: BottleSceneOptions) {
   new TextureLoader().load(
     opts.labelSrc,
     (tex) => {
-    if (disposed) return tex.dispose();
-    track(tex);
-    tex.colorSpace = SRGBColorSpace;
-    tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-    // кут обгортання — з пропорцій файлу, щоб нічого не розтягнулося; шов — ззаду
-    const aspect = tex.image.width / tex.image.height;
-    const theta = Math.min((labelH * aspect) / labelR, Math.PI * 2 * 0.96);
-    const geo = track(new CylinderGeometry(labelR, labelR, labelH, 192, 1, true, -theta / 2, theta));
-    labelFront.map = tex;
-    labelFront.needsUpdate = true;
-    for (const m of [labelFront, labelBack]) {
-      const mesh = new Mesh(geo, m);
-      mesh.position.y = LABEL_BOTTOM + labelH / 2;
-      body.add(mesh);
-      labelMeshes.push(mesh);
-    }
-    labelReady = true;
-    window.clearTimeout(labelTimeout);
-    requestRender();
+      if (disposed) return tex.dispose();
+      track(tex);
+      tex.colorSpace = SRGBColorSpace;
+      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      // кут обгортання — з пропорцій файлу, щоб нічого не розтягнулося; шов — ззаду
+      const aspect = tex.image.width / tex.image.height;
+      const theta = Math.min((labelH * aspect) / labelR, Math.PI * 2 * 0.96);
+      const geo = track(new CylinderGeometry(labelR, labelR, labelH, 192, 1, true, -theta / 2, theta));
+      labelFront.map = tex;
+      labelFront.needsUpdate = true;
+      for (const m of [labelFront, labelBack]) {
+        const mesh = new Mesh(geo, m);
+        mesh.position.y = LABEL_BOTTOM + labelH / 2;
+        body.add(mesh);
+        labelMeshes.push(mesh);
+      }
+      labelReady = true;
+      window.clearTimeout(labelTimeout);
+      requestRender();
     },
     undefined,
     () => {
@@ -1026,7 +1039,10 @@ export function mountBottleScene(host: HTMLElement, opts: BottleSceneOptions) {
     }
     // етикетка завжди спереду: лише легке погойдування; прокрутка дає повний оберт і знову фасад
     const sway = opts.reducedMotion ? 0 : Math.sin(s.t * 0.55) * TUNING.idleSway;
-    const yawTarget = (opts.reducedMotion ? (opts.staticYaw ?? 0) : sway + dragYaw) + s.scroll * Math.PI * 2 - en * Math.PI * 1.5;
+    const yawTarget =
+      (opts.reducedMotion ? (opts.staticYaw ?? 0) : sway + dragYaw) +
+      s.scroll * Math.PI * 2 -
+      en * Math.PI * 1.5;
     s.yaw = yawTarget;
     const tilt = opts.steady ? 0 : 1; // рівний бутель: без нахилу за курсором
     const tx = -pointer.y * TUNING.parallax * tilt + Math.sin(s.scroll * Math.PI) * 0.1;
@@ -1101,7 +1117,6 @@ export function mountBottleScene(host: HTMLElement, opts: BottleSceneOptions) {
       setQuality(quality === "high" ? "low" : "lite");
     }
   }
-
 
   function setQuality(q: BottleQuality) {
     if (q === quality) return;

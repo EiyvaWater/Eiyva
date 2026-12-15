@@ -41,7 +41,8 @@ export function VariantArt({
 }) {
   const { sku } = useVariant();
   const option = group.options.find((o) => o.sku === sku) ?? group.options[0];
-  if (cover && COVERS[option.sku]) return <ProductCover sku={option.sku} label={label} className={className} />;
+  if (cover && COVERS[option.sku])
+    return <ProductCover sku={option.sku} label={label} className={className} />;
   return <ProductArt kind={option.art} label={label} className={className} />;
 }
 

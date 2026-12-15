@@ -8,7 +8,15 @@ import type { ReactNode } from "react";
  * Для клавіатури й читачів екрана в рядку лишається звичайне посилання (номер замовлення).
  * Клік по самому посиланню, виділення тексту чи клік із Cmd/Ctrl — працюють як звичайно.
  */
-export function RowLink({ href, className, children }: { href: string; className?: string; children: ReactNode }) {
+export function RowLink({
+  href,
+  className,
+  children,
+}: {
+  href: string;
+  className?: string;
+  children: ReactNode;
+}) {
   const router = useRouter();
   return (
     <tr

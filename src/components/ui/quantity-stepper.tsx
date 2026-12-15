@@ -33,10 +33,7 @@ export function QuantityStepper({
     <div
       role="group"
       aria-label={label}
-      className={cn(
-        "glass-pill inline-flex items-center gap-1 rounded-full p-1",
-        className,
-      )}
+      className={cn("glass-pill inline-flex items-center gap-1 rounded-full p-1", className)}
     >
       <button
         type="button"

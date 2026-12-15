@@ -79,7 +79,9 @@ export type ProfileResult = { ok: true } | { ok: false; error: "name" | "auth" |
 
 /** Змінити імʼя в кабінеті (воно ж підставляється у форму замовлення). */
 export async function updateProfileName(nameInput: string): Promise<ProfileResult> {
-  const name = String(nameInput ?? "").trim().replace(/\s+/g, " ");
+  const name = String(nameInput ?? "")
+    .trim()
+    .replace(/\s+/g, " ");
   if (name.length < 2 || name.length > 60) return { ok: false, error: "name" };
   try {
     const customer = await getCurrentCustomer();
@@ -95,7 +97,8 @@ export async function updateProfileName(nameInput: string): Promise<ProfileResul
 
 /** Видалити збережену адресу. Лише свою; на вже оформлені замовлення не впливає (у них — копія адреси). */
 export async function deleteAddress(addressId: string): Promise<ProfileResult> {
-  if (typeof addressId !== "string" || !/^[0-9a-f-]{36}$/.test(addressId)) return { ok: false, error: "server" };
+  if (typeof addressId !== "string" || !/^[0-9a-f-]{36}$/.test(addressId))
+    return { ok: false, error: "server" };
   try {
     const customer = await getCurrentCustomer();
     if (!customer) return { ok: false, error: "auth" };

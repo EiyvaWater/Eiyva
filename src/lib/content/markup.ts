@@ -135,7 +135,9 @@ export function plainText(source: string, max = 200): string {
 
 /** Текст вузлів без розмітки. */
 export function inlineText(nodes: Inline[]): string {
-  return nodes.map((n) => (n.type === "text" ? n.text : n.type === "br" ? " " : inlineText(n.children))).join("");
+  return nodes
+    .map((n) => (n.type === "text" ? n.text : n.type === "br" ? " " : inlineText(n.children)))
+    .join("");
 }
 
 /** Хвилин читання (≈180 слів за хвилину), щонайменше 1. */

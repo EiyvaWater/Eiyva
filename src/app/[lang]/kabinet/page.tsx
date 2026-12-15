@@ -99,12 +99,17 @@ async function AccountContent() {
   const orderCard = (order: (typeof orders)[number]) => (
     <li
       key={order.id}
-      className={cn("rounded-block bg-surface p-5 shadow-soft lg:p-6", isActive(order.status) && "ring-1 ring-link/30")}
+      className={cn(
+        "rounded-block bg-surface p-5 shadow-soft lg:p-6",
+        isActive(order.status) && "ring-1 ring-link/30",
+      )}
     >
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
         <div>
           <p className="font-semibold tabular">{order.number}</p>
-          <p className="text-sm text-fg-muted">{format(a.orderFrom, { date: date(order.createdAt, true) })}</p>
+          <p className="text-sm text-fg-muted">
+            {format(a.orderFrom, { date: date(order.createdAt, true) })}
+          </p>
         </div>
         <span
           className={cn(
@@ -119,12 +124,16 @@ async function AccountContent() {
         {order.items.map((i) => `${i.name} × ${i.qty}`).join(", ")}
       </p>
       <p className="mt-1 text-[0.9375rem] text-fg-muted">
-        {t.checkout.successWhen}: {date(order.deliveryDate)}, {slotLabel(order.slot)} · {order.street}, {order.house}
+        {t.checkout.successWhen}: {date(order.deliveryDate)}, {slotLabel(order.slot)} · {order.street},{" "}
+        {order.house}
       </p>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <span className="text-lg font-semibold tabular">{formatMoney(order.totalKop, locale)}</span>
         <div className="flex flex-wrap gap-2">
-          <Link href={`${to(routes.order)}/${order.publicToken}`} className={buttonClass({ variant: "ghost" })}>
+          <Link
+            href={`${to(routes.order)}/${order.publicToken}`}
+            className={buttonClass({ variant: "ghost" })}
+          >
             {a.details}
           </Link>
           <RepeatButton

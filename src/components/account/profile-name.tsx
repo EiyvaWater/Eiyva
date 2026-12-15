@@ -7,7 +7,10 @@ import type { Messages } from "@/i18n/messages/uk";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/fields";
 
-type Labels = Pick<Messages["account"], "name" | "edit" | "save" | "cancel" | "saved" | "nameHint" | "profileErrors">;
+type Labels = Pick<
+  Messages["account"],
+  "name" | "edit" | "save" | "cancel" | "saved" | "nameHint" | "profileErrors"
+>;
 
 /** Імʼя в кабінеті: показ і редагування на місці. */
 export function ProfileName({ name, labels }: { name: string; labels: Labels }) {

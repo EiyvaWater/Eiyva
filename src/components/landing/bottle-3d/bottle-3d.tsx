@@ -92,14 +92,22 @@ export function Bottle3D({
     const debugOn = new URLSearchParams(window.location.search).has("bottle-debug");
     const t0 = performance.now();
     const info: Record<string, string> = { якість: tier };
-    const show = () => debugOn && setDebug(Object.entries(info).map(([k, v]) => `${k}: ${v}`).join("\n"));
+    const show = () =>
+      debugOn &&
+      setDebug(
+        Object.entries(info)
+          .map(([k, v]) => `${k}: ${v}`)
+          .join("\n"),
+      );
     show();
     if (tier === "off") return;
 
     let cancelled = false;
     let api: { dispose: () => void } | null = null;
     const wide = window.innerWidth >= 768 && tier === "high";
-    const labelSrc = wide ? "/images/label/eiyva-label-2048.v1.webp" : "/images/label/eiyva-label-1024.v1.webp";
+    const labelSrc = wide
+      ? "/images/label/eiyva-label-2048.v1.webp"
+      : "/images/label/eiyva-label-1024.v1.webp";
     // етикетку починаємо качати одразу, паралельно з three.js — до моменту збирання сцени вона вже в кеші
     const preload = new Image();
     preload.src = labelSrc;

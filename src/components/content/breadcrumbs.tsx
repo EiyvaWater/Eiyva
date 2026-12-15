@@ -13,7 +13,9 @@ export function Breadcrumbs({ items }: { items: Array<{ label: string; href: str
             const last = i === items.length - 1;
             return (
               <li key={item.href} className="flex min-w-0 items-center gap-1.5">
-                {i > 0 ? <Icon name="chevronLeft" className="size-3.5 shrink-0 rotate-180 text-fg-subtle" /> : null}
+                {i > 0 ? (
+                  <Icon name="chevronLeft" className="size-3.5 shrink-0 rotate-180 text-fg-subtle" />
+                ) : null}
                 {last ? (
                   <span aria-current="page" className="truncate text-fg-subtle">
                     {item.label}
