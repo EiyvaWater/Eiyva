@@ -1,6 +1,5 @@
-import Image from "next/image";
 import type { ArticleCover as Cover } from "@/lib/content/articles";
-import { articleImage } from "@/lib/content/article-images";
+import { articleImage, articleImageSrcSet } from "@/lib/content/article-images";
 import { cn } from "@/lib/cn";
 import { Icon } from "@/components/ui/icon";
 
@@ -35,18 +34,20 @@ export function ArticleCover({
     return (
       // Блок задає розмір (aspect-ratio / висота з className), картинка заповнює його (object-cover).
       <div aria-hidden="true" className={cn("relative overflow-hidden bg-surface-2", className)}>
-        <Image
+        {/* eslint-disable-next-line @next/next/no-img-element -- готові файли 800/1672 px, без оптимізатора */}
+        <img
           src={image}
+          srcSet={articleImageSrcSet(slug!)}
           alt=""
-          fill
-          unoptimized
-          priority={priority}
+          loading={priority ? "eager" : "lazy"}
+          fetchPriority={priority ? "high" : undefined}
+          decoding="async"
           sizes={
             size === "lg"
-              ? "(min-width: 1024px) 1100px, 100vw"
-              : "(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw"
+              ? "(min-width: 1024px) 1100px, calc(100vw - 40px)"
+              : "(min-width: 1024px) 400px, (min-width: 640px) 50vw, calc(100vw - 40px)"
           }
-          className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
         />
       </div>
     );

@@ -30,7 +30,7 @@ export function Logo({
 export function LogoMark({ className }: { className?: string }) {
   return (
     <Image
-      src="/images/logo-mark.v2.webp"
+      src="/images/logo-mark-128.v2.webp"
       alt=""
       aria-hidden="true"
       width={128}

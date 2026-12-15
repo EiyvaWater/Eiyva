@@ -24,3 +24,11 @@ export const ARTICLE_IMAGES: Record<string, string> = {
 export function articleImage(slug: string): string | undefined {
   return ARTICLE_IMAGES[slug];
 }
+
+/** srcSet обкладинки: зменшені копії 800 і 1200 px (у 2–5 разів легші) + повна 1672 px */
+export function articleImageSrcSet(slug: string): string | undefined {
+  const full = ARTICLE_IMAGES[slug];
+  if (!full) return undefined;
+  const at = (w: number) => full.replace(/\.v(\d+)\.webp$/, `-${w}.v$1.webp`);
+  return `${at(800)} 800w, ${at(1200)} 1200w, ${full} 1672w`;
+}
