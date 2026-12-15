@@ -370,7 +370,7 @@
 }
 /* останній блок під водою лишає місце для «підйому до берега» (.ocean::after), щоб білий текст не потрапив на світле */
 .ocean > .oc-section:last-child {
-  padding-bottom: 20svh;
+  padding-bottom: 30svh;
 }
 .oc-section--last {
   padding-bottom: clamp(56px, 10svh, 120px);
@@ -678,7 +678,7 @@
 
 /* підйом із глибини до блоку замовлення: довший і мʼякший перехід, з бульбашками */
 .ocean::after {
-  height: 42svh;
+  height: 36svh;
   background:
     radial-gradient(circle at 18% 40%, rgb(255 255 255 / 0.35) 0 2px, transparent 3px),
     radial-gradient(circle at 34% 62%, rgb(255 255 255 / 0.28) 0 3px, transparent 4px),
@@ -688,8 +688,9 @@
     linear-gradient(
       180deg,
       transparent 0,
-      color-mix(in srgb, var(--oc-shallow) 60%, transparent) 30%,
-      color-mix(in srgb, var(--oc-shore) 80%, var(--page)) 70%,
+      transparent 14%,
+      color-mix(in srgb, var(--oc-shallow) 60%, transparent) 40%,
+      color-mix(in srgb, var(--oc-shore) 80%, var(--page)) 76%,
       var(--page) 100%
     );
 }
