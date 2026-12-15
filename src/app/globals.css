@@ -205,6 +205,13 @@
 }
 
 @layer base {
+  /* довгі слова в заголовках (напр. «конфиденциальности» на телефоні) переносяться, а не вилазять за екран */
+  h1,
+  h2,
+  h3 {
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
   html {
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
