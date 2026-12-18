@@ -75,17 +75,17 @@ export default async function CatalogPage() {
         {format(t.catalog.deliveryNote, { count: String(pricingSettings.freeDeliveryFromBottles) })}
       </p>
 
-      {/* Швидкий перехід до категорії — закріплений під шапкою, щоб каталог не був «стовпом» */}
+      {/* Швидкий перехід до категорії — закріплений під шапкою; без суцільної смуги-фону, щоб не перекривала текст */}
       <nav
         aria-label={t.catalog.title}
-        className="sticky top-[68px] z-30 -mx-4 mt-6 overflow-x-auto bg-page/85 px-4 py-2 backdrop-blur-md [scrollbar-width:none] lg:top-[88px]"
+        className="sticky top-[68px] z-30 -mx-4 mt-6 overflow-x-auto px-4 py-2 [scrollbar-width:none] lg:top-[88px]"
       >
         <ul className="flex gap-2">
           {categories.map((c) => (
             <li key={c.slug}>
               <a
                 href={`#${c.slug}`}
-                className="inline-flex h-10 items-center rounded-full bg-surface px-4 font-medium whitespace-nowrap ring-1 ring-line ring-inset transition-colors hover:bg-surface-2"
+                className="inline-flex h-10 items-center rounded-full bg-surface/90 px-4 font-medium whitespace-nowrap shadow-[0_4px_14px_rgb(15_40_60/0.1)] ring-1 ring-line ring-inset backdrop-blur-md transition-colors hover:bg-surface-2"
               >
                 {c.name[locale]}
               </a>
