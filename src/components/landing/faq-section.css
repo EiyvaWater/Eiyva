@@ -4,7 +4,7 @@
   background: var(--band);
 }
 :root[data-theme="dark"] .lw-band {
-  --band: #0b1715;
+  --band: #0b1826; /* темно-синій, як решта сторінки */
 }
 
 .lw-waves {
