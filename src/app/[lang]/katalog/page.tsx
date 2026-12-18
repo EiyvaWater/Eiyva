@@ -40,30 +40,45 @@ export default async function CatalogPage() {
   const categoryName = Object.fromEntries(categories.map((c) => [c.slug, c.name[locale]]));
   // вода 19 л — окремо, головним товаром над вітриною; у вітрині — вода в малій тарі, помпи й кулери
   const water = products.find((p) => p.category === "voda-19" && !isSecondaryVariant(p.sku));
-  const showcase: ShowcaseItem[] = products
-    .filter((p) => SHOWCASE[p.sku] && !isSecondaryVariant(p.sku) && p.category !== "voda-19")
-    .map((p) => {
-      const media = SHOWCASE[p.sku];
-      const group = VARIANT_GROUPS.find((g) => g.options[0].sku === p.sku);
-      return {
-        sku: p.sku,
-        href: productHref(p.slug),
-        name: group ? group.name[locale] : p.name[locale],
-        category: categoryName[p.category] ?? "",
-        short: p.short[locale],
-        price: formatMoney(p.priceKop, locale),
-        unit: format(t.catalog.perUnit, { unit: p.unit[locale] }),
-        note:
-          p.depositKop > 0
-            ? format(t.catalog.depositNote, { amount: formatMoney(p.depositKop, locale) })
-            : undefined,
-        specs: p.specs.slice(0, 4).map((x) => ({ label: x.label[locale], value: x.value[locale] })),
-        ...media,
-        variants: group?.options
-          .filter((o) => SHOWCASE[o.sku])
-          .map((o) => ({ sku: o.sku, label: o.label[locale], swatch: o.swatch, ...SHOWCASE[o.sku] })),
-      };
-    });
+  const showcaseProducts = products.filter(
+    (p) => SHOWCASE[p.sku] && !isSecondaryVariant(p.sku) && p.category !== "voda-19",
+  );
+  // У вітрині — до 4 характеристик, і насамперед ті, що ВІДРІЗНЯЮТЬ товар від сусідів у категорії
+  // (охолодження, шафка, захист від дітей), а не повторювані (бренд, нагрів, тип установки).
+  const specKey = (category: string, sp: { label: { uk: string }; value: { uk: string } }) =>
+    `${category}|${sp.label.uk}|${sp.value.uk}`;
+  const specCount = new Map<string, number>();
+  for (const p of showcaseProducts)
+    for (const sp of p.specs)
+      specCount.set(specKey(p.category, sp), (specCount.get(specKey(p.category, sp)) ?? 0) + 1);
+  const keySpecs = (p: (typeof showcaseProducts)[number]) =>
+    [...p.specs]
+      .sort(
+        (x, y) => (specCount.get(specKey(p.category, x)) ?? 0) - (specCount.get(specKey(p.category, y)) ?? 0),
+      )
+      .slice(0, 4);
+  const showcase: ShowcaseItem[] = showcaseProducts.map((p) => {
+    const media = SHOWCASE[p.sku];
+    const group = VARIANT_GROUPS.find((g) => g.options[0].sku === p.sku);
+    return {
+      sku: p.sku,
+      href: productHref(p.slug),
+      name: group ? group.name[locale] : p.name[locale],
+      category: categoryName[p.category] ?? "",
+      short: p.short[locale],
+      price: formatMoney(p.priceKop, locale),
+      unit: format(t.catalog.perUnit, { unit: p.unit[locale] }),
+      note:
+        p.depositKop > 0
+          ? format(t.catalog.depositNote, { amount: formatMoney(p.depositKop, locale) })
+          : undefined,
+      specs: keySpecs(p).map((x) => ({ label: x.label[locale], value: x.value[locale] })),
+      ...media,
+      variants: group?.options
+        .filter((o) => SHOWCASE[o.sku])
+        .map((o) => ({ sku: o.sku, label: o.label[locale], swatch: o.swatch, ...SHOWCASE[o.sku] })),
+    };
+  });
 
   return (
     <div className="container-page pt-8 pb-20 lg:pt-14 lg:pb-28">
