@@ -1,13 +1,22 @@
 "use client";
 
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { usePathname } from "next/navigation";
 
 /**
  * Поки шапка над першим екраном головної (сцена з айсбергом, `#main > .ocean`), бульбашки шапки —
  * темне скло (атрибут data-over-hero на <html>, стилі — src/styles/glass.css). На інших сторінках — світле.
  */
+/** Залежить від адреси (usePathname) — у Suspense, щоб не блокувати попередній рендер динамічних сторінок. */
 export function HeaderOverHero() {
+  return (
+    <Suspense fallback={null}>
+      <HeaderOverHeroInner />
+    </Suspense>
+  );
+}
+
+function HeaderOverHeroInner() {
   // шапка живе в layout і не перемонтовується між сторінками — перевіряємо заново після кожного переходу
   const pathname = usePathname();
   useEffect(() => {
