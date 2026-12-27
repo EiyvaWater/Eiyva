@@ -7,7 +7,7 @@ import { checkoutSchema, fieldErrors, type CheckoutErrorKey } from "@/lib/checko
 import { isDeliveryDate, isDeliverySlot } from "@/lib/checkout/slots";
 import { getSameDayRuleFresh } from "@/lib/catalog/fresh";
 import { notifyNewOrder } from "@/lib/notify/telegram";
-import { createOrder } from "@/lib/orders";
+import { createOrder, type PromoNote } from "@/lib/orders";
 import { log } from "@/lib/log";
 import { onlinePaymentEnabled, startPayment } from "@/lib/payments";
 import type { CheckoutForm } from "@/lib/payments/liqpay";
@@ -18,7 +18,7 @@ export type PlaceOrderResult =
   /** payment — форма переходу на LiqPay (лише для онлайн-оплати) */
   | { ok: true; token: string; payment?: CheckoutForm }
   | { ok: false; errors: Record<string, CheckoutErrorKey>; formError?: CheckoutErrorKey }
-  | { ok: false; priceChanged: true; totalKop: number };
+  | { ok: false; priceChanged: true; totalKop: number; note?: PromoNote };
 
 /**
  * Оформлення замовлення. Довіряємо лише тому, що перевірили тут:
@@ -52,7 +52,7 @@ export async function placeOrder(input: unknown, localeInput: string): Promise<P
     const result = await createOrder(data, { locale });
     if (!result.ok) {
       if (result.reason === "priceChanged")
-        return { ok: false, priceChanged: true, totalKop: result.totalKop };
+        return { ok: false, priceChanged: true, totalKop: result.totalKop, note: result.note };
       if (result.reason === "slotFull") return { ok: false, errors: { slot: "slotFull" } };
       return { ok: false, errors: {}, formError: result.reason };
     }
@@ -88,6 +88,7 @@ export async function placeOrder(input: unknown, localeInput: string): Promise<P
           items,
           returnBottles: quote.returnBottles,
           totalKop: order.totalKop,
+          promo: quote.promo,
           comment: data.comment,
           payment: data.payment,
         }),

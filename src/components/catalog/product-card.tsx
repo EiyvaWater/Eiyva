@@ -71,7 +71,7 @@ export function ProductCard({ product, href, locale, t, variantNames }: CardProp
         {product.short[locale]}
       </p>
       <p className="mt-auto flex flex-wrap items-baseline gap-x-1.5 pt-3 sm:pt-4">
-        <span className="text-lg leading-none font-semibold tabular sm:text-[1.375rem]" data-placeholder="">
+        <span className="text-lg leading-none font-semibold tabular sm:text-[1.375rem]">
           {formatMoney(product.priceKop, locale)}
         </span>
         <span className="text-xs text-fg-muted sm:text-sm">
@@ -175,10 +175,7 @@ export function FeaturedProductCard({ product, href, locale, t }: CardProps) {
         </ul>
         <div className="mt-auto pt-6">
           <p className="flex items-baseline gap-2">
-            <span
-              className="text-[2rem] leading-none font-semibold tracking-[-0.02em] tabular"
-              data-placeholder=""
-            >
+            <span className="text-[2rem] leading-none font-semibold tracking-[-0.02em] tabular">
               {formatMoney(product.priceKop, locale)}
             </span>
             <span className="text-fg-muted">{format(t.perUnit, { unit: product.unit[locale] })}</span>

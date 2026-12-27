@@ -35,7 +35,6 @@ export default async function ContactsPage() {
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 font-semibold text-fg"
-              data-placeholder=""
             >
               <Icon name="telegram" className="size-5 text-link" />
               {site.telegram.display}

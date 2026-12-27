@@ -5,6 +5,7 @@ import type { CartProduct } from "@/lib/catalog";
 import {
   normalizeLines,
   priceCart,
+  PROMO,
   type CartLine,
   type PricingSettings,
   type PriceItem,
@@ -29,6 +30,8 @@ type CartContextValue = {
   quote: Quote;
   count: number;
   returnBottles: number;
+  /** Ще один бутель 19 л — і він буде безкоштовним (акція 5+1). */
+  oneToFreeBottle: boolean;
   /** Збережене значення «скільки порожніх на обмін» (до обмеження кількістю бутлів у кошику; 99 = «усі»). */
   storedReturnBottles: number;
   qtyOf: (sku: string) => number;
@@ -137,6 +140,9 @@ export function CartProvider({
       quote,
       count: quote.itemCount,
       returnBottles: quote.returnBottles,
+      oneToFreeBottle:
+        settings.promos.pack &&
+        (lines.find((l) => l.sku === PROMO.waterSku)?.qty ?? 0) % PROMO.packSize === PROMO.packSize - 1,
       storedReturnBottles: state.returnBottles,
       qtyOf: (sku) => lines.find((l) => l.sku === sku)?.qty ?? 0,
       add: (sku, qty = 1) => update((s) => ({ ...s, lines: [...s.lines, { sku, qty }] })),
@@ -155,7 +161,7 @@ export function CartProvider({
       openSheet: () => setSheetOpen(true),
       closeSheet: () => setSheetOpen(false),
     }),
-    [ready, lines, products, quote, state.returnBottles, update, sheetOpen],
+    [ready, lines, products, quote, state.returnBottles, settings.promos.pack, update, sheetOpen],
   );
 
   return <CartContext value={value}>{children}</CartContext>;

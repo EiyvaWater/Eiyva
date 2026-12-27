@@ -129,10 +129,7 @@ async function ProductDetails({ params }: { params: PageProps<"/[lang]/katalog/[
             <p className="mt-3 text-lg text-fg-muted">{product.description[locale]}</p>
 
             <p className="mt-6 flex items-baseline gap-2">
-              <span
-                className="text-[2rem] leading-none font-semibold tracking-[-0.02em] tabular"
-                data-placeholder=""
-              >
+              <span className="text-[2rem] leading-none font-semibold tracking-[-0.02em] tabular">
                 {formatMoney(product.priceKop, locale)}
               </span>
               <span className="text-fg-muted">
@@ -199,7 +196,7 @@ async function ProductDetails({ params }: { params: PageProps<"/[lang]/katalog/[
               )}
             </div>
 
-            <p className="mt-6 flex items-center gap-2 text-[0.9375rem] text-fg-muted" data-placeholder="">
+            <p className="mt-6 flex items-center gap-2 text-[0.9375rem] text-fg-muted">
               <Icon name="truck" className="size-5 text-link" />
               {format(t.catalog.deliveryNote, { count: String(pricingSettings.freeDeliveryFromBottles) })}
             </p>

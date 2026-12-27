@@ -5,7 +5,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { normalizeLines, priceCart, type PriceItem, type PricingSettings } from "./pricing.ts";
 
-const settings: PricingSettings = { deliveryFeeKop: 6000, freeDeliveryFromBottles: 2, maxQty: 99 };
+const settings: PricingSettings = {
+  deliveryFeeKop: 6000,
+  freeDeliveryFromBottles: 2,
+  maxQty: 99,
+  promos: { starter: true, pack: true },
+};
 const catalog = new Map<string, PriceItem>([
   ["W19", { sku: "W19", priceKop: 15000, depositKop: 25000 }],
   ["W6", { sku: "W6", priceKop: 6500, depositKop: 0 }],
@@ -78,7 +83,9 @@ test("налаштування з бази: старий формат (сума)
     deliveryFeeKop: 7000,
     freeDeliveryFromBottles: 2,
     maxQty: 99,
+    promos: { starter: true, pack: true },
   });
+  assert.equal(parsePricing({ promos: { pack: false } }).promos.pack, false);
   assert.equal(parsePricing(null).freeDeliveryFromBottles, 2);
   assert.equal(parsePricing({ freeDeliveryFromBottles: 3 }).freeDeliveryFromBottles, 3);
 });
@@ -111,4 +118,54 @@ test("однакові рядки об'єднуються, кількість о
     ),
     [{ sku: "W19", qty: 99 }],
   );
+});
+
+/* ───── Акції ───── */
+const shop = new Map<string, PriceItem>([
+  ["EIYVA-19", { sku: "EIYVA-19", priceKop: 17000, depositKop: 30000 }],
+  ["CLOVER-M4", { sku: "CLOVER-M4", priceKop: 15400, depositKop: 0 }],
+]);
+const cart = (water: number, pump = 0) => [
+  ...(water ? [{ sku: "EIYVA-19", qty: water }] : []),
+  ...(pump ? [{ sku: "CLOVER-M4", qty: pump }] : []),
+];
+const known = { firstOrder: false };
+
+test("стартовий набір: 2 бутлі + помпа = 399 грн і застава", () => {
+  const q = priceCart(cart(2, 1), shop, {}, settings);
+  assert.equal(q.promo?.code, "STARTER");
+  assert.equal(q.goodsKop - q.discountKop, 39900);
+  assert.equal(q.totalKop, 39900 + 60000);
+  assert.equal(priceCart(cart(1, 1), shop, {}, settings).promo, null);
+  assert.equal(
+    priceCart(cart(2, 1), shop, { history: known }, settings).promo,
+    null,
+    "лише перше замовлення",
+  );
+});
+
+test("5 + 1: безкоштовний кожен шостий", () => {
+  for (const [n, free] of [
+    [5, 0],
+    [6, 1],
+    [11, 1],
+    [12, 2],
+    [24, 4],
+  ])
+    assert.equal(
+      priceCart(cart(n), shop, { history: known }, settings).discountKop,
+      free * 17000,
+      `${n} бут.`,
+    );
+  assert.equal(priceCart(cart(6), shop, { returnBottles: 6 }, settings).totalKop, 85000);
+});
+
+test("одна акція на замовлення — найвигідніша", () => {
+  assert.equal(priceCart(cart(6, 1), shop, {}, settings).promo?.code, "PACK");
+  assert.equal(priceCart(cart(2), shop, { history: known }, settings).promo, null);
+});
+
+test("вимкнені акції не діють", () => {
+  const off = { ...settings, promos: { starter: false, pack: false } };
+  assert.equal(priceCart(cart(12, 1), shop, { history: { firstOrder: true } }, off).discountKop, 0);
 });

@@ -93,10 +93,7 @@ export function ProductSpotlight({
 
               <p className="mt-6 flex items-baseline gap-3">
                 <span className="text-sm text-fg-muted">{t.priceLabel}</span>
-                <span
-                  className="text-[2rem] leading-none font-semibold tracking-[-0.02em] tabular"
-                  data-placeholder=""
-                >
+                <span className="text-[2rem] leading-none font-semibold tracking-[-0.02em] tabular">
                   {price}
                 </span>
               </p>
@@ -131,7 +128,7 @@ export function ProductSpotlight({
                   <Icon name="truck" className="size-6 text-link" />
                   {t.deliveryTitle}
                 </p>
-                <ul className="mt-3 grid gap-2 text-[0.9375rem] text-fg-muted" data-placeholder="">
+                <ul className="mt-3 grid gap-2 text-[0.9375rem] text-fg-muted">
                   {t.deliveryLines.map((line) => (
                     <li key={line} className="flex items-center gap-2">
                       <Icon name="check" className="size-4 text-accent" strokeWidth={2} />

@@ -71,7 +71,7 @@ export function WaterFeature({
             </li>
           ))}
         </ul>
-        <p className="wf-price" data-placeholder="">
+        <p className="wf-price">
           <strong>{formatMoney(product.priceKop, locale)}</strong>
           <span>{format(t.perUnit, { unit: product.unit[locale] })}</span>
         </p>

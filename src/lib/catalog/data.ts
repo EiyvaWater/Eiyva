@@ -2,7 +2,7 @@ import type { Category, Product } from "./types";
 import type { PricingSettings } from "../pricing";
 
 /**
- * Каталог — ЗАГЛУШКИ (назви, ціни, характеристики). На Етапі 6 дані переїдуть у базу й адмінку.
+ * Стартовий каталог для бази (`pnpm db:seed`). Далі ціни змінюють в адмінці; ціни підтверджено 25.12.2026.
  * Ціни — у копійках.
  */
 
@@ -12,6 +12,7 @@ export const pricingSettings: PricingSettings = {
   /** Безкоштовна доставка від цієї кількості бутлів води 19 л у замовленні. */
   freeDeliveryFromBottles: 2,
   maxQty: 99,
+  promos: { starter: true, pack: true },
 };
 
 export const categories: Category[] = [
@@ -113,7 +114,7 @@ export const products: Product[] = [
         value: { uk: "ТОВ «Холод Технолоджі», Київ", ru: "ООО «Холод Технолоджи», Киев" },
       },
     ],
-    placeholder: true,
+    placeholder: false,
   },
   {
     sku: "EIYVA-0.33",
@@ -125,7 +126,6 @@ export const products: Product[] = [
       uk: "Питна вода Ейва в пляшці 0,33 л: у сумку, на тренування, на зустріч.",
       ru: "Питьевая вода Эйва в бутылке 0,33 л: в сумку, на тренировку, на встречу.",
     },
-    // ЗАГЛУШКА: ціну уточнити в замовника (до запуску — у адмінці)
     priceKop: 2000,
     depositKop: 0,
     unit: PIECE,
@@ -134,7 +134,7 @@ export const products: Product[] = [
       { label: { uk: "Обʼєм", ru: "Объём" }, value: { uk: "0,33 л", ru: "0,33 л" } },
       { label: { uk: "Тара", ru: "Тара" }, value: { uk: "ПЕТ-пляшка", ru: "ПЭТ-бутылка" } },
     ],
-    placeholder: true,
+    placeholder: false,
   },
   {
     sku: "EIYVA-0.33x12",
@@ -146,7 +146,6 @@ export const products: Product[] = [
       uk: "Упаковка з 12 пляшок води Ейва по 0,33 л — для офісу, зустрічей і дому. Дешевше, ніж поштучно.",
       ru: "Упаковка из 12 бутылок воды Эйва по 0,33 л — для офиса, встреч и дома. Дешевле, чем поштучно.",
     },
-    // ЗАГЛУШКА: ціну уточнити в замовника (до запуску — у адмінці)
     priceKop: 22000,
     depositKop: 0,
     unit: PACK,
@@ -156,7 +155,7 @@ export const products: Product[] = [
       { label: { uk: "Тара", ru: "Тара" }, value: { uk: "ПЕТ-пляшка", ru: "ПЭТ-бутылка" } },
       { label: { uk: "В упаковці", ru: "В упаковке" }, value: { uk: "12 шт.", ru: "12 шт." } },
     ],
-    placeholder: true,
+    placeholder: false,
   },
   {
     sku: "EIYVA-1",
@@ -168,7 +167,6 @@ export const products: Product[] = [
       uk: "Питна вода Ейва в пляшці 1 л — на робочий день, у машину, на прогулянку.",
       ru: "Питьевая вода Эйва в бутылке 1 л — на рабочий день, в машину, на прогулку.",
     },
-    // ЗАГЛУШКА: ціну уточнити в замовника (до запуску — у адмінці)
     priceKop: 3000,
     depositKop: 0,
     unit: PIECE,
@@ -177,7 +175,7 @@ export const products: Product[] = [
       { label: { uk: "Обʼєм", ru: "Объём" }, value: { uk: "1 л", ru: "1 л" } },
       { label: { uk: "Тара", ru: "Тара" }, value: { uk: "ПЕТ-пляшка", ru: "ПЭТ-бутылка" } },
     ],
-    placeholder: true,
+    placeholder: false,
   },
   {
     sku: "EIYVA-1x6",
@@ -189,7 +187,6 @@ export const products: Product[] = [
       uk: "Упаковка з 6 пляшок води Ейва по 1 л. Дешевше, ніж поштучно.",
       ru: "Упаковка из 6 бутылок воды Эйва по 1 л. Дешевле, чем поштучно.",
     },
-    // ЗАГЛУШКА: ціну уточнити в замовника (до запуску — у адмінці)
     priceKop: 16500,
     depositKop: 0,
     unit: PACK,
@@ -199,7 +196,7 @@ export const products: Product[] = [
       { label: { uk: "Тара", ru: "Тара" }, value: { uk: "ПЕТ-пляшка", ru: "ПЭТ-бутылка" } },
       { label: { uk: "В упаковці", ru: "В упаковке" }, value: { uk: "6 шт.", ru: "6 шт." } },
     ],
-    placeholder: true,
+    placeholder: false,
   },
   {
     sku: "EIYVA-5",
@@ -211,7 +208,6 @@ export const products: Product[] = [
       uk: "Питна вода Ейва в пляшці 5 л із зручною ручкою — для кухні, дачі чи поїздки. Без застави.",
       ru: "Питьевая вода Эйва в бутылке 5 л с удобной ручкой — для кухни, дачи или поездки. Без залога.",
     },
-    // ЗАГЛУШКА: ціну уточнити в замовника (до запуску — у адмінці)
     priceKop: 8500,
     depositKop: 0,
     unit: PIECE,
@@ -220,7 +216,7 @@ export const products: Product[] = [
       { label: { uk: "Обʼєм", ru: "Объём" }, value: { uk: "5 л", ru: "5 л" } },
       { label: { uk: "Тара", ru: "Тара" }, value: { uk: "ПЕТ-пляшка", ru: "ПЭТ-бутылка" } },
     ],
-    placeholder: true,
+    placeholder: false,
   },
   {
     sku: "CLOVER-M4",

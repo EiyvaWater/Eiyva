@@ -35,6 +35,7 @@ async function Settings() {
           slotCapacity: String(Number(capacity?.value ?? 20)),
           sameDayEnabled: sameDay.enabled,
           sameDayCutoff: sameDay.cutoff,
+          promos: pricing.promos,
         }}
       />
     </Card>

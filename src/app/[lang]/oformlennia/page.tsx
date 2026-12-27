@@ -37,6 +37,8 @@ export default async function CheckoutPage() {
                 delivery: t.cart.delivery,
                 free: t.cart.free,
                 total: t.cart.total,
+                discount: t.cart.discount,
+                promoNames: t.cart.promoNames,
               },
             }}
             emptyLabels={{ empty: t.cart.empty, emptyText: t.cart.emptyText, toCatalog: t.cart.toCatalog }}

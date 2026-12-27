@@ -64,12 +64,12 @@ export async function SiteFooter() {
                 target="_blank"
               >
                 <Icon name="telegram" className="size-5" />
-                <span data-placeholder="">{site.telegram.display}</span>
+                <span>{site.telegram.display}</span>
               </a>
             </li>
             <li className="flex min-h-11 items-center gap-2">
               <Icon name="clock" className="size-5" />
-              <span data-placeholder="">{t.footer.hours}</span>
+              <span>{t.footer.hours}</span>
             </li>
           </ul>
         </div>

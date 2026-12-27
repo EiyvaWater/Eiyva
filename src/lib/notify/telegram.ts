@@ -1,5 +1,6 @@
 import { formatMoney } from "@/lib/format";
 import { log } from "@/lib/log";
+import type { AppliedPromo, PromoCode } from "@/lib/pricing";
 import { slotLabel } from "@/lib/checkout/slots";
 
 /**
@@ -18,9 +19,16 @@ export type OrderNotice = {
   items: Array<{ name: string; qty: number }>;
   returnBottles: number;
   totalKop: number;
+  promo: AppliedPromo | null;
   comment: string;
   /** cash — при отриманні; online — оплата на сайті (LiqPay) */
   payment: "cash" | "online";
+};
+
+/** Назви акцій для співробітників (Telegram, адмінка). */
+export const PROMO_STAFF_NAMES: Record<PromoCode, string> = {
+  STARTER: "Стартовий набір",
+  PACK: "5 + 1",
 };
 
 function escapeHtml(text: string) {
@@ -37,6 +45,9 @@ export async function notifyNewOrder(order: OrderNotice): Promise<void> {
     "",
     ...order.items.map((i) => `• ${escapeHtml(i.name)} × ${i.qty}`),
     order.returnBottles > 0 ? `↩️ Порожніх на обмін: ${order.returnBottles}` : "",
+    order.promo
+      ? `🎁 Акція «${PROMO_STAFF_NAMES[order.promo.code]}»: −${formatMoney(order.promo.discountKop, "uk")}`
+      : "",
     order.payment === "online"
       ? `💳 <b>${formatMoney(order.totalKop, "uk")}</b> — оплата онлайн, <b>ще не оплачено</b> (прийде окреме повідомлення)`
       : `💰 <b>${formatMoney(order.totalKop, "uk")}</b> (готівка/картка при отриманні)`,

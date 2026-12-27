@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { db } from "@/lib/db";
+import { resetCustomer } from "./test-customer";
 
 /**
  * Головний шлях покупця: каталог → кошик → оформлення → «Дякуємо!».
@@ -9,9 +9,10 @@ import { db } from "@/lib/db";
 
 // Ліміт «5 замовлень за 10 хвилин з однієї адреси» спрацьовує, якщо запускати тести кілька разів поспіль
 // (кожен запуск — по замовленню з телефона й компʼютера). Скидаємо лічильник лише локальної бази перед тестами.
-test.beforeAll(async () => {
-  await db.rateLimit.deleteMany({ where: { key: { startsWith: "order:ip:" } } });
-});
+// Клієнт щоразу новий: накопичені бутлі чи минулі замовлення змінили б суму (акції).
+const phoneFor = (project: string) => (project === "mobile" ? "990000031" : "990000032");
+test.beforeAll(({}, info) => resetCustomer(phoneFor(info.project.name)));
+test.afterAll(({}, info) => resetCustomer(phoneFor(info.project.name)));
 
 test.beforeEach(async ({ page }) => {
   // кожен тест — з порожнім кошиком
@@ -28,11 +29,13 @@ async function openCart(page: Page) {
   return page.getByRole("dialog", { name: "Кошик" });
 }
 
-test("покупка бутля 19 л з частковим обміном і оформлення", async ({ page }) => {
+test("покупка бутля 19 л з частковим обміном і оформлення", async ({ page }, info) => {
   await page.goto("/katalog");
   await expect(page.getByRole("heading", { level: 1, name: "Каталог" })).toBeVisible();
 
-  const featured = page.locator("article").filter({ hasText: "Найпопулярніше" });
+  const featured = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { level: 2, name: "Ейва, 19 л", exact: true }) });
 
   // до додавання питання про обмін немає
   await expect(featured.getByText("Є порожні бутлі 19 л на обмін?")).toHaveCount(0);
@@ -58,7 +61,7 @@ test("покупка бутля 19 л з частковим обміном і о
   await expect(sheet.locator("dl")).toContainText("510 грн");
   await expect(sheet.locator("dl")).toContainText("600 грн");
   await expect(sheet.locator("dl")).toContainText("безкоштовно");
-  await expect(sheet.locator("dl")).toContainText(/1\s110 грн/);
+  await expect(sheet.locator("dl")).toContainText(/1\s110\sгрн/);
 
   await sheet.getByRole("link", { name: "Оформити замовлення" }).click();
   await expect(page).toHaveURL(/\/oformlennia$/);
@@ -72,8 +75,8 @@ test("покупка бутля 19 л з частковим обміном і о
 
   // заповнюємо
   await page.getByLabel("Ім'я").fill("Олена");
-  await page.getByLabel("Телефон").fill("0671234567");
-  await expect(page.getByLabel("Телефон")).toHaveValue("67 123 45 67");
+  await page.getByLabel("Телефон").fill(`0${phoneFor(info.project.name)}`);
+  await expect(page.getByLabel("Телефон")).toHaveValue(/^99 000 00 3[12]$/);
   await page.getByLabel("Вулиця").fill("Хрещатик");
   await page.getByLabel("Будинок").fill("1");
   await page.getByText("11:00–14:00").click();
@@ -86,7 +89,7 @@ test("покупка бутля 19 л з частковим обміном і о
   await expect(page.getByRole("heading", { name: "Дякуємо! Замовлення прийнято" })).toBeVisible();
   await expect(page.getByRole("main").getByText(/EY-\d{6}-\d{4}/)).toBeVisible();
   await expect(page.getByRole("main").getByRole("status")).toContainText("11:00–14:00");
-  await expect(page.getByRole("main")).toContainText(/1\s110 грн/);
+  await expect(page.getByRole("main")).toContainText(/1\s110\sгрн/);
 
   // сторінка відкривається й після перезавантаження (дані з бази, а не з браузера)
   await page.reload();
@@ -117,7 +120,7 @@ test("головна: лічильник з 0, обмін з'являється 
 test("російська версія: каталог і порожній кошик", async ({ page }) => {
   await page.goto("/ru/katalog");
   await expect(page.getByRole("heading", { level: 1, name: "Каталог" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Помпы и кулеры" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Помпы и кулеры", exact: true })).toBeVisible();
 
   await page.goto("/ru/oformlennia");
   // та сама фраза є й у прихованій шторці кошика в шапці — шукаємо лише в основному вмісті

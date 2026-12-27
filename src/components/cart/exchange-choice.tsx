@@ -89,9 +89,7 @@ export function ExchangeChoice({
         </span>
         {title}
       </span>
-      <span className="mt-0.5 pl-7 text-sm text-fg-muted" data-placeholder={value === "no" ? "" : undefined}>
-        {hint}
-      </span>
+      <span className="mt-0.5 pl-7 text-sm text-fg-muted">{hint}</span>
       <span className="pointer-events-none absolute inset-0 rounded-field peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-turquoise-400" />
     </label>
   );
@@ -121,11 +119,7 @@ export function ExchangeChoice({
         <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-field bg-surface-2/60 px-4 py-3">
           <div className="min-w-0">
             <p className="text-sm font-medium">{labels.exchangeCount}</p>
-            <p
-              className="text-sm text-fg-muted"
-              data-placeholder={rest > 0 ? "" : undefined}
-              aria-live="polite"
-            >
+            <p className="text-sm text-fg-muted" aria-live="polite">
               {rest > 0
                 ? format(labels.exchangeRest, { count: rest, amount: money(rest * depositKop) })
                 : format(labels.exchangeAll, { count: total })}

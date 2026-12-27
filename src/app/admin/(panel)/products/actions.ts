@@ -1,5 +1,6 @@
 "use server";
 
+import type { PromoSwitches } from "@/lib/pricing";
 import { revalidatePath, updateTag } from "next/cache";
 import { isTime, SAME_DAY_KEY } from "@/lib/checkout/slots";
 import { audit, requireStaff } from "@/lib/admin/auth";
@@ -74,6 +75,7 @@ export async function updateSettings(input: {
   slotCapacity: string;
   sameDayEnabled: boolean;
   sameDayCutoff: string;
+  promos: PromoSwitches;
 }): Promise<Result> {
   try {
     const staff = await requireStaff("settings.update", "action");
@@ -95,7 +97,11 @@ export async function updateSettings(input: {
     const before = await db.setting.findMany({
       where: { key: { in: ["pricing", "slotCapacity", SAME_DAY_KEY] } },
     });
-    const pricing = { deliveryFeeKop, freeDeliveryFromBottles, maxQty: 99 };
+    const promos: PromoSwitches = {
+      starter: input.promos?.starter === true,
+      pack: input.promos?.pack === true,
+    };
+    const pricing = { deliveryFeeKop, freeDeliveryFromBottles, maxQty: 99, promos };
     await db.$transaction([
       db.setting.upsert({
         where: { key: "pricing" },

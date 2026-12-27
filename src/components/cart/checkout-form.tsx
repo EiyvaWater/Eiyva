@@ -24,11 +24,12 @@ import { Icon } from "@/components/ui/icon";
 import { PhoneField, TextField } from "@/components/ui/fields";
 import { submitToLiqpay } from "@/components/payments/submit-liqpay";
 import type { CheckoutForm as LiqpayForm } from "@/lib/payments/liqpay";
+import type { PromoNote } from "@/lib/orders";
 import { useCart } from "./cart-provider";
 
 /** Підписи підсумку беремо з блоку «Кошик», щоб не дублювати переклади. */
 type Labels = Messages["checkout"] & {
-  sum: Pick<Messages["cart"], "deposit" | "delivery" | "free" | "total">;
+  sum: Pick<Messages["cart"], "deposit" | "delivery" | "free" | "total" | "discount" | "promoNames">;
 };
 type Hrefs = { home: string; catalog: string; terms: string; privacy: string; order: string };
 
@@ -208,7 +209,7 @@ function CheckoutForm({
   });
   const [errors, setErrors] = useState<Record<string, CheckoutErrorKey>>({});
   const [formError, setFormError] = useState<string | null>(null);
-  const [newTotal, setNewTotal] = useState<number | null>(null);
+  const [newTotal, setNewTotal] = useState<{ totalKop: number; note?: PromoNote } | null>(null);
   const [pending, startTransition] = useTransition();
   const money = (kop: number) => formatMoney(kop, locale);
   const err = (field: string) => (errors[field] ? labels.errors[errors[field]] : undefined);
@@ -253,7 +254,7 @@ function CheckoutForm({
       try {
         const result = await placeOrder(payload, locale);
         if (result.ok) return onSuccess(result.token, result.payment);
-        if ("priceChanged" in result) return setNewTotal(result.totalKop);
+        if ("priceChanged" in result) return setNewTotal({ totalKop: result.totalKop, note: result.note });
         setErrors(result.errors);
         setFormError(result.formError ? labels.errors[result.formError] : labels.errorsTitle);
         focusFirstError();
@@ -502,7 +503,13 @@ function CheckoutForm({
             </li>
           ))}
         </ul>
-        <dl className="mt-4 grid gap-1.5 border-t border-line pt-4 text-[0.9375rem]" data-placeholder="">
+        <dl className="mt-4 grid gap-1.5 border-t border-line pt-4 text-[0.9375rem]">
+          {quote.promo ? (
+            <Row
+              label={format(labels.sum.discount, { name: labels.sum.promoNames[quote.promo.code] })}
+              value={`−${money(quote.discountKop)}`}
+            />
+          ) : null}
           {quote.depositKop > 0 ? <Row label={labels.sum.deposit} value={money(quote.depositKop)} /> : null}
           <Row
             label={labels.sum.delivery}
@@ -548,14 +555,18 @@ function CheckoutForm({
 
         {newTotal !== null ? (
           <div role="alert" className="mt-4 rounded-field bg-warning/10 px-4 py-3 text-sm">
-            <p>{format(labels.priceChanged, { amount: money(newTotal) })}</p>
+            <p>
+              {format(newTotal.note === "starterUsed" ? labels.starterUsed : labels.priceChanged, {
+                amount: money(newTotal.totalKop),
+              })}
+            </p>
             <Button
               type="button"
               variant="secondary"
               className="mt-3"
               fullWidth
               disabled={pending}
-              onClick={() => submit(newTotal)}
+              onClick={() => submit(newTotal.totalKop)}
             >
               {labels.confirmNew}
             </Button>

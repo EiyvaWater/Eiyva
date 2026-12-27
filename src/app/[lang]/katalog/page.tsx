@@ -12,6 +12,7 @@ import { FeaturedProductCard, ProductCard } from "@/components/catalog/product-c
 import { CatalogScrollMemory } from "@/components/catalog/catalog-scroll";
 import { ProductShowcase, type ShowcaseItem } from "@/components/catalog/showcase/product-showcase";
 import { SHOWCASE } from "@/components/catalog/showcase/showcase-media";
+import { PromoCards } from "@/components/promo/promo-cards";
 import { WaterFeature } from "@/components/catalog/showcase/water-feature";
 import { VARIANT_GROUPS } from "@/lib/catalog/variants";
 
@@ -85,7 +86,7 @@ export default async function CatalogPage() {
       <CatalogScrollMemory />
       <h1 className="text-h1">{t.catalog.title}</h1>
       <p className="mt-3 max-w-2xl text-lg text-fg-muted">{t.catalog.intro}</p>
-      <p className="mt-4 flex items-center gap-2 text-[0.9375rem] text-fg-muted" data-placeholder="">
+      <p className="mt-4 flex items-center gap-2 text-[0.9375rem] text-fg-muted">
         <Icon name="truck" className="size-5 text-link" />
         {format(t.catalog.deliveryNote, { count: String(pricingSettings.freeDeliveryFromBottles) })}
       </p>
@@ -109,6 +110,7 @@ export default async function CatalogPage() {
         </ul>
       </nav>
       {water && <WaterFeature product={water} href={productHref(water.slug)} locale={locale} t={catalogT} />}
+      <PromoCards only={["STARTER", "PACK"]} heading="h2" className="mt-6" />
 
       {showcase.length > 2 && (
         <ProductShowcase

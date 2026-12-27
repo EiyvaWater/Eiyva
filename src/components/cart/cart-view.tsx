@@ -94,7 +94,7 @@ export function CartView({ locale, labels, hrefs, onNavigate, variant = "compact
                       <Icon name="trash" className="size-5" />
                     </button>
                   </div>
-                  <p className="text-sm text-fg-muted tabular" data-placeholder="">
+                  <p className="text-sm text-fg-muted tabular">
                     {money(line.unitKop)} / {product.unit}
                   </p>
                   <div className="mt-2 flex items-center justify-between gap-3">
@@ -107,9 +107,7 @@ export function CartView({ locale, labels, hrefs, onNavigate, variant = "compact
                       increaseLabel={labels.increase}
                       className="scale-90 origin-left"
                     />
-                    <span className="font-semibold tabular" data-placeholder="">
-                      {money(line.totalKop)}
-                    </span>
+                    <span className="font-semibold tabular">{money(line.totalKop)}</span>
                   </div>
                 </div>
               </li>
@@ -144,11 +142,17 @@ export function CartView({ locale, labels, hrefs, onNavigate, variant = "compact
           full && "lg:sticky lg:top-24 lg:mt-0 lg:rounded-block lg:bg-surface lg:p-6 lg:shadow-soft",
         )}
       >
-        <dl className="grid gap-2 text-[0.9375rem]" data-placeholder="">
+        <dl className="grid gap-2 text-[0.9375rem]">
           <div className="flex justify-between gap-4">
             <dt className="text-fg-muted">{labels.goods}</dt>
             <dd className="tabular">{money(quote.goodsKop)}</dd>
           </div>
+          {quote.promo ? (
+            <div className="flex justify-between gap-4 font-medium text-success">
+              <dt>{format(labels.discount, { name: labels.promoNames[quote.promo.code] })}</dt>
+              <dd className="whitespace-nowrap tabular">−{money(quote.discountKop)}</dd>
+            </div>
+          ) : null}
           {quote.depositKop > 0 ? (
             <div className="flex justify-between gap-4">
               <dt className="text-fg-muted">{labels.deposit}</dt>
@@ -167,8 +171,17 @@ export function CartView({ locale, labels, hrefs, onNavigate, variant = "compact
           </div>
         </dl>
 
+        {quote.promo?.code === "STARTER" ? (
+          <p className="mt-3 text-sm text-fg-muted">{labels.starterNote}</p>
+        ) : null}
+        {cart.oneToFreeBottle ? (
+          <p className="mt-3 flex items-center gap-2 text-sm font-medium text-link">
+            <Icon name="tag" className="size-4 shrink-0" />
+            {labels.packHint}
+          </p>
+        ) : null}
         {quote.freeDeliveryLeftBottles > 0 ? (
-          <p className="mt-3 flex items-center gap-2 text-sm text-fg-muted" data-placeholder="">
+          <p className="mt-3 flex items-center gap-2 text-sm text-fg-muted">
             <Icon name="truck" className="size-4 shrink-0 text-link" />
             {format(labels.freeLeft, { count: String(quote.freeDeliveryLeftBottles) })}
           </p>

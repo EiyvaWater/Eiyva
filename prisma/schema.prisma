@@ -188,6 +188,10 @@ model Order {
   depositKop    Int
   deliveryKop   Int
   totalKop      Int
+  /// Знижка за акцією (goodsKop — сума до знижки)
+  discountKop   Int     @default(0)
+  /// Яка акція спрацювала: STARTER | PACK (порожньо — без акції)
+  promo         String? @db.VarChar(20)
   /// Скільки порожніх бутлів 19 л клієнт віддає на обмін
   returnBottles Int @default(0)
 

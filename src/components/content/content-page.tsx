@@ -18,6 +18,7 @@ export function ContentPage({
   fill = (s) => s,
   cta,
   hrefs,
+  lead,
   children,
 }: {
   title: string;
@@ -28,6 +29,8 @@ export function ContentPage({
   fill?: (text: string) => string;
   cta: Messages["pages"]["cta"];
   hrefs: { catalog: string; order: string };
+  /** Блок одразу під вступом (наприклад, акція). */
+  lead?: ReactNode;
   children?: ReactNode;
 }) {
   return (
@@ -39,6 +42,8 @@ export function ContentPage({
         <h1 className="mt-5 text-h1">{title}</h1>
         <p className="mt-4 text-lg text-fg-muted">{intro}</p>
       </header>
+
+      {lead}
 
       {sections?.length ? (
         <div className="mt-10 grid gap-4 md:grid-cols-2 lg:gap-6">

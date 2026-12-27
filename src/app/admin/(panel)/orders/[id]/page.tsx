@@ -1,3 +1,5 @@
+import { PROMO_STAFF_NAMES } from "@/lib/notify/telegram";
+import type { PromoCode } from "@/lib/pricing";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -153,6 +155,12 @@ async function OrderDetails({ params }: { params: Promise<{ id: string }> }) {
             ))}
           </ul>
           <dl className="mt-3 grid gap-1 border-t border-line pt-3 text-[0.9375rem]">
+            {order.discountKop > 0 ? (
+              <Row
+                label={`Акція «${PROMO_STAFF_NAMES[order.promo as PromoCode] ?? order.promo}»`}
+                value={`−${money(order.discountKop)}`}
+              />
+            ) : null}
             {order.depositKop > 0 ? <Row label="Застава" value={money(order.depositKop)} /> : null}
             <Row label="Доставка" value={order.deliveryKop ? money(order.deliveryKop) : "безкоштовно"} />
             <Row

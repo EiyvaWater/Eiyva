@@ -7,6 +7,8 @@ import { formatMoney } from "@/lib/format";
 import { getPricingSettings, getProductBySku, getProducts, getSameDayRule } from "@/lib/catalog";
 import { AlsoOrder } from "@/components/home/also-order";
 import { WhyUs } from "@/components/home/why-us";
+import { PromoCards } from "@/components/promo/promo-cards";
+import { Kicker } from "@/components/landing/faq-section";
 import { UseCases } from "@/components/home/use-cases";
 import { deliveryTexts } from "@/lib/delivery-text";
 import { RevealOnScroll } from "@/components/home/dive";
@@ -139,6 +141,18 @@ export default async function HomePage() {
           kicker={L.orderKicker}
           bottle3d
         />
+      ) : null}
+
+      {pricing.promos.starter || pricing.promos.pack ? (
+        <section aria-labelledby="promo-title" className="py-14 lg:py-20">
+          <div className="container-page">
+            <Kicker>{t.promos.kicker}</Kicker>
+            <h2 id="promo-title" className="mt-3 text-h2">
+              {t.promos.title}
+            </h2>
+            <PromoCards className="mt-6" />
+          </div>
+        </section>
       ) : null}
 
       <UseCases

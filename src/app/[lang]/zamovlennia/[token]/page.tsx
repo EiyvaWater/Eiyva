@@ -1,3 +1,4 @@
+import type { PromoCode } from "@/lib/pricing";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -169,6 +170,14 @@ async function OrderDetails({ params, searchParams }: { params: Params; searchPa
         <dl className="mt-4 grid gap-1.5 border-t border-line pt-4 text-[0.9375rem]">
           {order.returnBottles > 0 ? (
             <Row label={l.exchangeLabel} value={String(order.returnBottles)} />
+          ) : null}
+          {order.discountKop > 0 && order.promo ? (
+            <Row
+              label={format(t.cart.discount, {
+                name: t.cart.promoNames[order.promo as PromoCode] ?? order.promo,
+              })}
+              value={`−${money(order.discountKop)}`}
+            />
           ) : null}
           {order.depositKop > 0 ? <Row label={t.cart.deposit} value={money(order.depositKop)} /> : null}
           <Row
