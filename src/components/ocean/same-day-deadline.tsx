@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 import { format } from "@/i18n/config";
 import {
   DELIVERY_SLOTS,
@@ -16,6 +16,11 @@ type DeadlineLabels = {
   deadlineTomorrow: string;
   leftHours: string;
   leftMinutes: string;
+};
+
+const everyHalfMinute = (tick: () => void) => {
+  const id = window.setInterval(tick, 30_000);
+  return () => window.clearInterval(id);
 };
 
 /** Скільки часу лишилось до відсічки «день у день» — або коли найближча доставка. null — сьогодні вже не встигаємо. */
@@ -51,13 +56,12 @@ export function SameDayDeadline({
   fallback: string;
   className?: string;
 }) {
-  const [text, setText] = useState<string | null>(null);
-  useEffect(() => {
-    const tick = () => setText(deadlineText(new Date(), rule, labels));
-    tick();
-    const id = window.setInterval(tick, 30_000);
-    return () => window.clearInterval(id);
-  }, [rule, labels]);
+  // при переході з іншої сторінки текст є вже в першому кадрі; null — лише до гідратації HTML із сервера
+  const text = useSyncExternalStore(
+    everyHalfMinute,
+    useCallback(() => deadlineText(new Date(), rule, labels), [rule, labels]),
+    () => null,
+  );
   return (
     // до гідратації час ще не відомий (сторінка може бути з кешу) — текст-заглушка лише тримає місце, але невидимий,
     // щоб не показати «сьогодні», коли насправді вже «завтра»

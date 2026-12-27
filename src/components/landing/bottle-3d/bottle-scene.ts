@@ -37,6 +37,7 @@ import {
   MeshPhysicalMaterial,
   MeshStandardMaterial,
   NeutralToneMapping,
+  NoToneMapping,
   Object3D,
   PerspectiveCamera,
   PlaneGeometry,
@@ -52,6 +53,7 @@ import {
   Vector2,
   Vector3,
   WebGLRenderer,
+  WebGLRenderTarget,
 } from "three";
 
 /**
@@ -1177,9 +1179,24 @@ export function mountBottleScene(host: HTMLElement, opts: BottleSceneOptions) {
   const start = () => {
     if (disposed) return;
     if (opts.reducedMotion) requestRender();
-    else raf = requestAnimationFrame(loop);
+    else {
+      frame(0); // перший кадр — ще за межами екрана: текстури вже у відеокарті, коли бутель з'явиться
+      raf = requestAnimationFrame(loop);
+    }
   };
-  renderer.compileAsync(scene, camera).then(start, start);
+  // Скло малюється у два проходи: перший — у проміжну текстуру, без тонмапінгу, і для нього потрібні свої шейдери.
+  // Без цього вони збирались би в кадрі, коли бутель входить на екран (ривок прокрутки ~0,1 с)
+  const passTarget = new WebGLRenderTarget(1, 1);
+  const toneMapping = renderer.toneMapping;
+  renderer.setRenderTarget(passTarget);
+  renderer.toneMapping = NoToneMapping;
+  const passReady = renderer.compileAsync(scene, camera);
+  renderer.setRenderTarget(null);
+  renderer.toneMapping = toneMapping;
+  Promise.allSettled([passReady, renderer.compileAsync(scene, camera)]).then(() => {
+    passTarget.dispose();
+    start();
+  });
 
   return {
     setQuality,

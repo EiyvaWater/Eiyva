@@ -28,8 +28,20 @@ export async function rateLimit(
   return (rows[0]?.count ?? 0) <= limit;
 }
 
-/** IP клієнта з заголовків проксі (Cloudflare / nginx / Vercel). */
-export function clientIp(h: Headers): string {
+/**
+ * IP клієнта з заголовків проксі.
+ * На Vercel — лише заголовки, які ставить сам Vercel: інші (cf-connecting-ip) відвідувач може підробити
+ * й обійти ліміти на SMS-коди та вхід. На власному сервері — Cloudflare або nginx.
+ */
+export function clientIp(h: Headers, onVercel = Boolean(process.env.VERCEL)): string {
+  if (onVercel) {
+    return (
+      h.get("x-real-ip") ||
+      h.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ||
+      h.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      "local"
+    );
+  }
   return (
     h.get("cf-connecting-ip") ||
     h.get("x-forwarded-for")?.split(",")[0]?.trim() ||

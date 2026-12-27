@@ -68,6 +68,7 @@ async function Deliveries({ searchParams }: { searchParams: Promise<{ date?: str
           <form action="/admin/deliveries">
             <input
               type="date"
+              aria-label="Дата доставки"
               name="date"
               defaultValue={date}
               className="h-10 rounded-field bg-surface px-3 ring-1 ring-line ring-inset"

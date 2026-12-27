@@ -6,7 +6,7 @@
 /* Темні «скляні» токени для бульбашок шапки (і шторок, що відкриваються з неї: кошик, меню):
    у темній темі й поки шапка над першим екраном головної (айсберг). На світлих сторінках — матове біле скло. */
 :root[data-theme="dark"] .gh,
-:root[data-over-hero] .gh {
+:root:not([data-past-hero]):has(#main > .home-root:not([style*="display"]) > .ocean) .gh {
   color-scheme: dark;
   --page: #062236;
   --surface: #0c3045;
@@ -93,7 +93,7 @@
     color: var(--fg);
   }
   :root[data-theme="dark"] .gh-bubble,
-  :root[data-over-hero] .gh-bubble {
+  :root:not([data-past-hero]):has(#main > .home-root:not([style*="display"]) > .ocean) .gh-bubble {
     border-color: rgb(210 245 255 / 0.2);
     background: rgb(8 46 66 / 0.42);
     box-shadow:

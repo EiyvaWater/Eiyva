@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { preload } from "react-dom";
 import { cn } from "@/lib/cn";
 import type { OceanPalette, OceanQuality } from "./ocean-scene";
 import "./ocean.css";
@@ -112,9 +113,7 @@ function readPalette(): OceanPalette {
     d1: v("--oc-d1", "#0a4e93"),
     d2: v("--oc-d2", "#07376e"),
     d3: v("--oc-d3", "#05254d"),
-    ice: v("--oc-ice", "#ffffff"),
     iceUnder: v("--oc-ice-under", "#5cc2f2"),
-    iceDeep: v("--oc-ice-deep", "#1d6fcc"),
   };
 }
 
@@ -125,10 +124,16 @@ if (typeof window !== "undefined") void loadScene();
 
 /**
  * Обгортка «океану»: під вмістом — нерухоме (fixed) полотно з 3D-айсбергом і водою, обрізане межами блоку.
- * Прогрес прокрутки блоку (0…1) опускає камеру під воду. Поки 3D вантажиться або вимкнене — видно постер
- * першого екрана (.ocean-poster у Hero: фото айсберга на CSS-градієнті), тож перший екран не чекає на three.js.
+ * Прогрес прокрутки блоку (0…1) опускає камеру під воду. Поки 3D вантажиться або вимкнене — під полотном
+ * постер (.ocean-poster): знімок першого кадру цієї ж сцени в тому самому місці, тож підміна непомітна.
+ * Змінилась камера, вода чи айсберг у сцені — перезняти постери (docs/design-system.md, «Постер океану»).
  */
 export function OceanDive({ children, className }: { children: ReactNode; className?: string }) {
+  // Файли сцени — у <head> сторінки, паралельно з кодом. Саме тут, у клієнтському компоненті: із серверного Next
+  // передає ці підказки разом із передзавантаженням посилань, і айсберг качали б усі сторінки з логотипом.
+  // crossOrigin — як у завантажувача Three.js: інакше браузер скачає файли вдруге
+  for (const file of ["ice-clear.v2", "ice-clear-depth.v2", "sky-day"])
+    preload(`/media/ocean/${file}.webp`, { as: "image", crossOrigin: "anonymous" });
   const root = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const plunge = useRef<HTMLCanvasElement>(null);
@@ -141,31 +146,6 @@ export function OceanDive({ children, className }: { children: ReactNode; classN
     const tier = pickTier();
     el.dataset.ocean = tier;
     if (tier === "off") return;
-    // модель і декодер вантажаться паралельно з кодом сцени, а не після нього
-    // кадр айсберга й карта глибини — першими й з високим пріоритетом: айсберг має з'явитися разом із водою
-    for (const href of ["/media/ocean/ice-clear.v2.webp", "/media/ocean/ice-clear-depth.v2.webp"]) {
-      if (document.head.querySelector(`link[href="${href}"]`)) continue;
-      const l = document.createElement("link");
-      l.rel = "preload";
-      l.as = "image";
-      l.href = href;
-      l.setAttribute("fetchpriority", "high");
-      document.head.appendChild(l);
-    }
-    // модель і декодер — лише для ?ice=mesh; основний варіант («живе фото») їх не потребує
-    const meshMode = new URLSearchParams(window.location.search).get("ice") === "mesh";
-    for (const href of !meshMode
-      ? []
-      : ["/models/iceberg.glb", "/draco/draco_wasm_wrapper.js", "/draco/draco_decoder.wasm"]) {
-      if (document.head.querySelector(`link[href="${href}"]`)) continue;
-      const l = document.createElement("link");
-      l.rel = "preload";
-      l.as = "fetch";
-      l.crossOrigin = "anonymous";
-      l.href = href;
-      document.head.appendChild(l);
-    }
-
     let cancelled = false;
     let api: Awaited<ReturnType<(typeof import("./ocean-scene"))["mountOceanScene"]>> | null = null;
     let raf = 0;
@@ -187,7 +167,8 @@ export function OceanDive({ children, className }: { children: ReactNode; classN
     });
     // накладка переходу: кадри під тему й ширину екрана
     const pl = plunge.current;
-    const frames = pl ? plungeFrames(pl, PLUNGE_DIR, tier === "low") : null;
+    // (≈2 МБ) качаємо після появи сцени — щоб не забирати канал у першого екрана
+    let frames: ReturnType<typeof plungeFrames> | null = null;
     const last = { op: "", ft: -1, tr: "" };
     const onCamera = (y: number, waterlineY: number) => {
       if (!pl) return;
@@ -226,9 +207,10 @@ export function OceanDive({ children, className }: { children: ReactNode; classN
           quality: tier,
           palette: readPalette(),
           reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-          onReady: () => setReady(true),
-          // основний — «жива фотографія» (кадр Higgsfield із картою глибини); ?ice=mesh — 3D-модель айсберга
-          icePhoto: new URLSearchParams(window.location.search).get("ice") !== "mesh",
+          onReady: () => {
+            setReady(true);
+            if (pl && !frames && !cancelled) frames = plungeFrames(pl, PLUNGE_DIR, tier === "low");
+          },
           onCamera: tier === "high" || tier === "low" ? onCamera : undefined,
         });
         api.setProgress(progress());
@@ -256,6 +238,7 @@ export function OceanDive({ children, className }: { children: ReactNode; classN
   return (
     <div ref={root} className={cn("ocean", className)} data-ready={ready ? "" : undefined}>
       <div aria-hidden="true" className="ocean-stage">
+        <div className="ocean-poster" />
         <div ref={host} className="ocean-canvas" />
         <canvas ref={plunge} className="ocean-plunge" />
       </div>

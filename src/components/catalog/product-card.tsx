@@ -47,6 +47,7 @@ export function ProductCard({ product, href, locale, t, variantNames }: CardProp
           <ProductCover
             sku={product.sku}
             label={name}
+            sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 33vw, 45vw"
             className="transition-transform duration-500 group-hover:scale-[1.04]"
           />
         </div>
@@ -195,28 +196,5 @@ export function FeaturedProductCard({ product, href, locale, t }: CardProps) {
         </div>
       </div>
     </article>
-  );
-}
-
-/** Пояснення обміну бутлів поруч із головним товаром. */
-export function ExchangeCard({ t }: { t: Messages["catalog"] }) {
-  return (
-    <aside className="flex flex-col rounded-block bg-gradient-to-br from-deep-800 to-deep-950 p-6 text-ice-0 lg:p-8">
-      <span className="flex size-12 items-center justify-center rounded-full bg-white/10">
-        <Icon name="repeat" className="size-6" />
-      </span>
-      <h3 className="mt-5 text-h3">{t.exchangeTitle}</h3>
-      <ol className="mt-5 grid gap-4">
-        {t.exchangeSteps.map((step, i) => (
-          <li key={step} className="flex gap-3">
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-ice-0 text-sm font-semibold text-deep-900 tabular">
-              {i + 1}
-            </span>
-            <span className="text-ice-100/90">{step}</span>
-          </li>
-        ))}
-      </ol>
-      <p className="mt-auto pt-6 text-sm text-ice-100/70">{t.exchangeNote}</p>
-    </aside>
   );
 }

@@ -5,7 +5,8 @@ import { usePathname } from "next/navigation";
 
 /**
  * Поки шапка над першим екраном головної (сцена з айсбергом, `#main > .ocean`), бульбашки шапки —
- * темне скло (атрибут data-over-hero на <html>, стилі — src/styles/glass.css). На інших сторінках — світле.
+ * темне скло: це вирішує сам CSS (src/styles/glass.css, :has), тож колір правильний із першого кадру.
+ * Тут — лише атрибут data-past-hero на <html>, коли сцену прокручено. На інших сторінках скло світле.
  */
 /** Залежить від адреси (usePathname) — у Suspense, щоб не блокувати попередній рендер динамічних сторінок. */
 export function HeaderOverHero() {
@@ -22,21 +23,18 @@ function HeaderOverHeroInner() {
   useEffect(() => {
     const html = document.documentElement;
     const hero = document.querySelector("#main > .home-root > .ocean");
-    if (!hero) {
-      delete html.dataset.overHero;
-      return;
-    }
+    if (!hero) return;
     const io = new IntersectionObserver(
       ([e]) => {
-        if (e?.isIntersecting) html.dataset.overHero = "";
-        else delete html.dataset.overHero;
+        if (e?.isIntersecting) delete html.dataset.pastHero;
+        else html.dataset.pastHero = "";
       },
       { rootMargin: "-72px 0px -100% 0px" },
     );
     io.observe(hero);
     return () => {
       io.disconnect();
-      delete html.dataset.overHero;
+      delete html.dataset.pastHero;
     };
   }, [pathname]);
   return null;

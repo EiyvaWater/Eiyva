@@ -39,11 +39,3 @@ export function Badge({
 export function Skeleton({ className }: { className?: string }) {
   return <div aria-hidden="true" className={cn("animate-pulse rounded-card bg-surface-2/70", className)} />;
 }
-
-/**
- * Позначка «тут заглушка»: у режимі розробки обводиться пунктиром.
- * Обгорніть нею будь-який факт, який треба замінити реальними даними.
- */
-export function Placeholder({ children, as: Tag = "span" }: { children: ReactNode; as?: "span" | "div" }) {
-  return <Tag data-placeholder="">{children}</Tag>;
-}

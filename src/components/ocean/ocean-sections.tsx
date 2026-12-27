@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { preload } from "react-dom";
 import type React from "react";
 import type { Messages } from "@/i18n/messages/uk";
 import type { SameDayRule } from "@/lib/checkout/slots";
@@ -23,22 +22,23 @@ export type HeroOffer = {
 };
 
 export function OceanHero({ t, offer }: { t: L; offer: HeroOffer | null }) {
-  // кадр айсберга й карта глибини — у <head> разом з HTML: качаються паралельно з JS, а не після гідратації
-  preload("/media/ocean/ice-clear.v2.webp", { as: "image", fetchPriority: "high" });
-  preload("/media/ocean/ice-clear-depth.v2.webp", { as: "image", fetchPriority: "high" });
   return (
     <section id="hero" aria-labelledby="hero-title" className="oc-hero">
-      {/* кадр айсберга з першим HTML: поки вантажиться 3D — стоїть там само, де буде айсберг сцени; якщо 3D вимкнене — лишається */}
-      <div aria-hidden="true" className="ocean-poster">
-        {/* eslint-disable-next-line @next/next/no-img-element -- декоративний растр із прозорістю */}
-        <img
-          src="/media/ocean/ice-clear.v2.webp"
-          alt=""
-          className="oc-poster-ice"
-          fetchPriority="high"
-          decoding="async"
-        />
-      </div>
+      {/* медіаумови — як у .ocean-poster (ocean.css) */}
+      <link
+        rel="preload"
+        as="image"
+        href="/media/ocean/poster-tall-day.v1.webp"
+        media="(max-aspect-ratio: 85/100)"
+        fetchPriority="high"
+      />
+      <link
+        rel="preload"
+        as="image"
+        href="/media/ocean/poster-wide-day.v1.webp"
+        media="not all and (max-aspect-ratio: 85/100)"
+        fetchPriority="high"
+      />
 
       <div className="container-page oc-hero-inner">
         {/* над водою — що це, скільки коштує й коли привеземо (видно з першим кадром, без анімації появи) */}
@@ -89,46 +89,6 @@ export function OceanHero({ t, offer }: { t: L; offer: HeroOffer | null }) {
   );
 }
 
-/** Під водою: цифри з етикетки */
-export function OceanFacts({ t, documentsHref }: { t: L; documentsHref: string }) {
-  return (
-    <section aria-labelledby="facts-title" className="oc-section">
-      <div className="container-page">
-        <div data-reveal="" className="oc-head">
-          <h2 id="facts-title" data-split="" className="text-h2">
-            {t.specTitle}
-          </h2>
-          <p className="oc-lead">{t.specIntro}</p>
-        </div>
-        <dl className="oc-facts">
-          {t.specs.map((spec, i) => (
-            <div
-              key={spec.label}
-              data-reveal=""
-              style={{ "--i": i } as React.CSSProperties}
-              className="oc-fact"
-            >
-              <dt>{spec.label}</dt>
-              <dd>
-                <span data-count="" className="oc-fact-num tabular">
-                  {spec.value}
-                </span>
-                <span className="oc-fact-unit">{spec.unit}</span>
-              </dd>
-            </div>
-          ))}
-        </dl>
-        <p data-reveal="" className="oc-note">
-          {t.specNote}{" "}
-          <Link href={documentsHref} className="oc-link">
-            {t.specLink} →
-          </Link>
-        </p>
-      </div>
-    </section>
-  );
-}
-
 /** Глибше: виробник і (за бажанням) повний мінеральний склад — розгортається, щоб не подовжувати шлях до замовлення */
 export function OceanComposition({
   q,
@@ -170,40 +130,6 @@ export function OceanComposition({
               ))}
             </dl>
           </details>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/** Найглибше: як замовити — три кроки */
-export function OceanSteps({ t, orderHref }: { t: L; orderHref: string }) {
-  return (
-    <section id="how" aria-labelledby="how-title" className="oc-section oc-section--last">
-      <div className="container-page">
-        <div data-reveal="" className="oc-head">
-          <p className="oc-kicker">{t.stepsKicker}</p>
-          <h2 id="how-title" data-split="" className="text-h2">
-            {t.stepsTitle}
-          </h2>
-        </div>
-        <ol className="oc-steps">
-          {t.steps.map((step, i) => (
-            <li key={step.title} data-reveal="" style={{ "--i": i } as React.CSSProperties}>
-              <span aria-hidden="true" className="oc-step-num">
-                {i + 1}
-              </span>
-              <div>
-                <h3 className="text-lg font-bold">{step.title}</h3>
-                <p className="mt-1 leading-relaxed opacity-90">{step.text}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-        <div data-reveal="" className="mt-8">
-          <a href={orderHref} className={buttonClass({ size: "lg" })}>
-            {t.stepsCta}
-          </a>
         </div>
       </div>
     </section>

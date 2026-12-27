@@ -1,13 +1,12 @@
 /**
- * «Океан» головної (гілка design/iceberg-3d): справжній 3D-айсберг у воді й занурення під воду при прокрутці.
- * Лише three.js, без додаткових бібліотек і файлів: айсберг — процедурний гранований лід, вода — власний шейдер,
+ * «Океан» головної: айсберг у воді й занурення під воду при прокрутці. Лише three.js, без додаткових бібліотек.
+ * Айсберг — «жива фотографія» (кадр із картою глибини, паралакс), вода — власний шейдер,
  * під водою — туман, промені світла й частинки, що повільно піднімаються.
  *
  * Камера рухається вниз за прогресом прокрутки (setProgress 0…1): 0 — над водою, айсберг на першому екрані;
  * 1 — глибина, де під текстом лише темна вода, промені й частинки.
  *
- * Кольори — з палітри сайту (CSS-змінні --sky-*, --water-*, --d0…--d3), тож лід і вода «бірюзові» й
- * перемикаються разом зі світлою/темною темою (setTheme).
+ * Кольори — з палітри океану (ocean.css: --oc-*), перемикаються разом із темою (setTheme).
  * Підключається динамічно з ocean.tsx, тож three.js не потрапляє в основний бандл.
  */
 import {
@@ -16,22 +15,15 @@ import {
   BufferAttribute,
   BufferGeometry,
   Color,
-  DirectionalLight,
   DoubleSide,
   FogExp2,
-  Group,
-  HemisphereLight,
   MathUtils,
   Mesh,
   Object3D,
-  MeshPhysicalMaterial,
-  type MeshStandardMaterial,
   NeutralToneMapping,
   PerspectiveCamera,
   PlaneGeometry,
-  PMREMGenerator,
   Points,
-  RepeatWrapping,
   Scene,
   ShaderMaterial,
   SphereGeometry,
@@ -41,15 +33,8 @@ import {
   Vector2,
   Vector3,
   WebGLRenderer,
-  type WebGLProgramParametersWithUniforms,
 } from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 
-/** Модель айсберга з Blender (scripts/blender/iceberg.py): ~32k трикутників, лише позиції, лінія води — y = 0. */
-const ICEBERG_GLB = "/models/iceberg.glb";
-/** Якщо модель не прийшла за цей час — малюємо процедурний айсберг, щоб не тримати постер довго */
-const GLB_TIMEOUT_MS = 6000;
 /** Масштаб айсберга на вузьких екранах (телефон) */
 const NARROW_SCALE = 0.82;
 
@@ -64,11 +49,8 @@ export type OceanPalette = {
   d1: string;
   d2: string;
   d3: string;
-  /** Колір льоду над водою */
-  ice: string;
-  /** Лід під водою: біля поверхні й на глибині */
+  /** Відтінок льоду під водою */
   iceUnder: string;
-  iceDeep: string;
 };
 
 export type OceanOptions = {
@@ -78,8 +60,6 @@ export type OceanOptions = {
   onReady: () => void;
   /** висота камери щокадру (y < 0 — під водою) і де на екрані лінія поверхні води (частка висоти від верху) */
   onCamera?: (y: number, waterlineY: number) => void;
-  /** Варіант «жива фотографія»: замість 3D-моделі — кадр Higgsfield із картою глибини (паралакс) */
-  icePhoto?: boolean;
 };
 
 /** «Жива фотографія» айсберга: кадр із прозорим тлом, карта глибини, де на кадрі лінія води (частка висоти від верху) */
@@ -215,167 +195,7 @@ const REFL_FRAG = /* glsl */ `
 const MEDIA = {
   sky: { day: "/media/ocean/sky-day.webp" },
   under: { day: "/media/ocean/under-day.webp", night: "/media/ocean/under-night.webp" },
-  iceAbove: "/media/ocean/ice-above.webp",
-  iceUnder: "/media/ocean/ice-under.webp",
 };
-
-/* ---------------- Шум для форми льоду (детермінований, без бібліотек) ---------------- */
-function hash3(x: number, y: number, z: number) {
-  const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453;
-  return s - Math.floor(s);
-}
-function noise3(x: number, y: number, z: number) {
-  const xi = Math.floor(x),
-    yi = Math.floor(y),
-    zi = Math.floor(z);
-  const xf = x - xi,
-    yf = y - yi,
-    zf = z - zi;
-  const u = xf * xf * (3 - 2 * xf),
-    v = yf * yf * (3 - 2 * yf),
-    w = zf * zf * (3 - 2 * zf);
-  let r = 0;
-  for (let dx = 0; dx <= 1; dx++)
-    for (let dy = 0; dy <= 1; dy++)
-      for (let dz = 0; dz <= 1; dz++) {
-        const wgt = (dx ? u : 1 - u) * (dy ? v : 1 - v) * (dz ? w : 1 - w);
-        r += wgt * hash3(xi + dx, yi + dy, zi + dz);
-      }
-  return r * 2 - 1;
-}
-
-/* ---------------- Айсберг за референсом (2D-фото з головної) ----------------
- * Над водою — гірський масив: головна вершина трохи правіше центру, нижчі вершини й плечі обабіч,
- * гострі гребені. Під водою — масив у 2,6 раза вищий: найширший одразу під поверхнею, далі звужується
- * в гострий «ромб» з вертикальними ребрами-драпіровками, вістря трохи праворуч.
- */
-const BELOW_H = 8.9; // глибина вістря
-const EDGE_R = 2.95; // півширина біля лінії води
-const SQUASH_Z = 0.8; // айсберг ширший, ніж глибший
-
-/** [x, z, висота, радіус] вершин над водою */
-const PEAKS: [number, number, number, number][] = [
-  [0.15, 0.0, 3.4, 1.9],
-  [-0.35, 0.4, 2.7, 1.45],
-  [1.1, -0.2, 2.85, 1.3],
-  [-1.45, 0.05, 1.8, 1.2],
-  [2.0, 0.25, 1.4, 0.95],
-  [0.45, 1.0, 1.9, 1.05],
-  [-0.55, -0.95, 2.0, 1.1],
-  [-2.3, -0.2, 0.95, 0.85],
-  [1.4, 0.9, 1.2, 0.8],
-];
-const ridged = (x: number, y: number, z: number) => 1 - Math.abs(noise3(x, y, z));
-
-function mountain(x: number, z: number) {
-  let h = 0;
-  for (const [px, pz, ph, pr] of PEAKS) {
-    const d = Math.hypot(x - px, (z - pz) * 1.15) / pr;
-    if (d < 1.6) h = Math.max(h, ph * Math.pow(1 - d / 1.6, 1.35));
-  }
-  // гребені й жолоби на схилах
-  const r = ridged(x * 1.5, 0.3, z * 1.5) * 0.55 + ridged(x * 3.3 + 5, 1.7, z * 3.3) * 0.3;
-  return h * (0.74 + 0.36 * r);
-}
-/** Нерівний контур біля лінії води (спільний для верхньої й підводної частин — без шва) */
-function edgeR(th: number) {
-  const c = Math.cos(th),
-    s = Math.sin(th);
-  return EDGE_R * (1 + 0.08 * noise3(c * 1.8 + 2, s * 1.8, 0.5) + 0.03 * noise3(c * 5, s * 5, 3.1));
-}
-/** Зміщення вістря праворуч із глибиною */
-const tipShift = (t: number) => 0.5 * Math.pow(t, 1.6);
-
-function topPoint(rho: number, th: number): [number, number, number] {
-  const R = edgeR(th) * rho;
-  const x = Math.cos(th) * R,
-    z = Math.sin(th) * R;
-  const fall = MathUtils.smoothstep(1 - rho, 0, 0.2); // до краю схил сходить до води
-  const lip = rho < 0.995 ? 0.14 * MathUtils.smoothstep(1 - rho, 0, 0.04) : 0; // низька кромка над водою
-  const y = rho >= 1 ? 0 : mountain(x, z) * fall + lip;
-  return [x, y, z * SQUASH_Z];
-}
-function bottomPoint(t: number, th: number): [number, number, number] {
-  const c = Math.cos(th),
-    s = Math.sin(th);
-  const widen =
-    t < 0.1
-      ? 1 + 0.17 * MathUtils.smoothstep(t, 0, 0.1)
-      : 1.17 * Math.pow(Math.max(0, 1 - (t - 0.1) / 0.9), 0.72);
-  // вертикальні ребра: шум сильно залежить від кута й слабко — від глибини
-  const flute =
-    0.2 * (ridged(c * 3.2 + 1, s * 3.2, t * 1.8) - 0.5) + // вертикальні ребра
-    0.14 * noise3(c * 1.4 + 8, s * 1.4, t * 1.6) + // великі виступи силуету
-    0.08 * noise3(c * 7 + 4, s * 7, t * 6);
-  const k = MathUtils.smoothstep(t, 0, 0.05);
-  const R = edgeR(th) * widen * (1 + flute * k);
-  return [c * R + tipShift(t), -BELOW_H * Math.pow(t, 1.08), s * R * SQUASH_Z];
-}
-
-function makeIcebergGeometry(high: boolean) {
-  const NT = high ? 88 : 64; // кроки по колу
-  const NR = high ? 30 : 22; // кроки до вершини
-  const NY = high ? 52 : 34; // кроки в глибину
-  const tris: number[] = [];
-  const jit = (p: [number, number, number]): [number, number, number] => {
-    // детермінований «злам» вершин — кристалічні грані; на лінії води лише по горизонталі
-    const a = p[1] > 0 ? 0.07 : 0.1;
-    const k = Math.abs(p[1]) < 1e-4 ? 0 : 1;
-    return [
-      p[0] + a * noise3(p[0] * 2.3, p[1] * 2.3, p[2] * 2.3 + 9),
-      p[1] + a * k * noise3(p[0] * 2.3 + 4, p[1] * 2.3, p[2] * 2.3),
-      p[2] + a * noise3(p[0] * 2.3, p[1] * 2.3 + 7, p[2] * 2.3),
-    ];
-  };
-  const v = new Vector3(),
-    w = new Vector3(),
-    n = new Vector3(),
-    ctr = new Vector3(),
-    ref = new Vector3();
-  function push(a: number[], b: number[], c: number[], refFn: (y: number) => Vector3) {
-    v.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-    w.set(c[0] - a[0], c[1] - a[1], c[2] - a[2]);
-    n.crossVectors(v, w);
-    if (n.lengthSq() < 1e-12) return;
-    ctr.set((a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3);
-    ref.copy(refFn(ctr.y));
-    if (n.dot(ctr.sub(ref)) < 0) tris.push(...a, ...c, ...b);
-    else tris.push(...a, ...b, ...c);
-  }
-  function grid(
-    rows: number,
-    fn: (i: number, j: number) => [number, number, number],
-    refFn: (y: number) => Vector3,
-  ) {
-    const P: number[][][] = [];
-    for (let i = 0; i <= rows; i++) {
-      P.push([]);
-      for (let j = 0; j < NT; j++) P[i].push(jit(fn(i, j)));
-    }
-    for (let i = 0; i < rows; i++)
-      for (let j = 0; j < NT; j++) {
-        const j2 = (j + 1) % NT;
-        push(P[i][j], P[i + 1][j], P[i + 1][j2], refFn);
-        push(P[i][j], P[i + 1][j2], P[i][j2], refFn);
-      }
-  }
-  const refTop = new Vector3(0, -4, 0);
-  grid(
-    NR,
-    (i, j) => topPoint(1 - i / NR, (j / NT) * Math.PI * 2),
-    () => refTop,
-  );
-  const refB = new Vector3();
-  grid(
-    NY,
-    (i, j) => bottomPoint(i / NY, (j / NT) * Math.PI * 2),
-    (y) => refB.set(tipShift(-y / BELOW_H), y, 0),
-  );
-  const geo = new BufferGeometry();
-  geo.setAttribute("position", new BufferAttribute(new Float32Array(tris), 3));
-  geo.computeVertexNormals();
-  return geo;
-}
 
 /* ---------------- Шейдери ---------------- */
 const WATER_VERT = /* glsl */ `
@@ -570,36 +390,6 @@ const DUST_FRAG = /* glsl */ `
   }
 `;
 
-/* ---------------- Лід: налаштування кольору й допоміжні функції ----------------
- * Числа нижче — «ручки» для підстроювання вигляду айсберга (лінійний простір кольорів).
- */
-const ICE_GLSL_LIB = /* glsl */ `
-  // над водою
-  const vec3 SHADOW_TINT = vec3(0.48, 0.66, 0.97);   // холодні тіні від неба
-  const vec3 SUN_TINT = vec3(1.0, 0.99, 0.97);    // ледь теплі освітлені грані
-  const vec3 CREVICE_BLUE = vec3(0.18, 0.45, 0.95); // льодовикова синь у тріщинах
-  const float CREVICE_STRENGTH = 0.85;
-  const float SNOW_STRENGTH = 0.55;
-  const vec3 ICE_GLOW = vec3(0.35, 0.7, 1.0);       // просвічування тонких країв
-  const float TRANSLUCENCY = 0.14;
-  const float SAT_ABOVE = 1.0;
-  // під водою
-  const vec3 RIDGE_LIGHT = vec3(0.6, 0.88, 1.0);    // світлі бірюзові гребені й прожилки
-  const float RIDGE_STRENGTH = 0.5;
-  const float RECESS_DARK = 0.3;                   // темрява заглибин (частка uIceDeep)
-  const float VEIN_STRENGTH = 0.45;
-  const float SAT_UNDER = 1.05;
-  const float FACE_JITTER = 0.0;                    // різниця тону між гранями (з normal map не потрібна)
-  float iceHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
-  float iceNoise(vec3 p) {
-    vec3 i = floor(p), f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(mix(iceHash(i), iceHash(i + vec3(1, 0, 0)), f.x), mix(iceHash(i + vec3(0, 1, 0)), iceHash(i + vec3(1, 1, 0)), f.x), f.y),
-               mix(mix(iceHash(i + vec3(0, 0, 1)), iceHash(i + vec3(1, 0, 1)), f.x), mix(iceHash(i + vec3(0, 1, 1)), iceHash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
-  }
-  float iceLum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
-`;
-
 /* ---------------- Сцена ----------------
  * Одна сцена на вкладку: при переході між мовами (uk ↔ ru) сторінка перемонтовується, але полотно,
  * модель і скомпільовані шейдери лишаються — 3D з'являється миттєво, без «сайт ще не готовий».
@@ -608,8 +398,7 @@ type SceneInstance = ReturnType<typeof createScene>;
 let instance: SceneInstance | null = null;
 
 export function mountOceanScene(host: HTMLElement, opts: OceanOptions) {
-  if (instance && instance.quality === opts.quality && instance.icePhoto === !!opts.icePhoto)
-    instance.attach(host, opts);
+  if (instance && instance.quality === opts.quality) instance.attach(host, opts);
   else {
     instance?.destroy();
     instance = createScene(host, opts);
@@ -650,9 +439,7 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
     d1: new Color(),
     d2: new Color(),
     d3: new Color(),
-    ice: new Color(),
     iceUnder: new Color(),
-    iceDeep: new Color(),
   };
 
   // небо
@@ -680,35 +467,25 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
   const sky = new Mesh(new SphereGeometry(200, 32, 16), skyMat);
   scene.add(sky);
 
-  // світло
-  const hemi = new HemisphereLight(0xffffff, 0x0a6660, 0.75);
-  scene.add(hemi);
-  const sun = new DirectionalLight(0xfffaf0, 3.2);
-  sun.position.copy(sunDir).multiplyScalar(20);
-  scene.add(sun);
-
-  // відбиття для льоду: невелика сцена з тим самим небом
-  const pmrem = new PMREMGenerator(renderer);
-  const envScene = new Scene();
-  const envSky = new Mesh(new SphereGeometry(10, 32, 16), skyMat);
-  envScene.add(envSky);
-  let envRT = pmrem.fromScene(envScene, 0.02);
-  scene.environment = envRT.texture;
-
   // плити й текстури Higgsfield: вантажаться у фоні, сцена працює й без них (градієнти)
   const texLoader = new TextureLoader();
   const plates: Partial<Record<"skyDay" | "underDay" | "underNight", Texture>> = {};
-  const loadTex = (src: string, onLoad: (t: Texture) => void, repeat = false) =>
-    texLoader.load(src, (t) => {
-      if (disposed) return t.dispose();
-      t.colorSpace = SRGBColorSpace;
-      t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-      if (repeat) t.wrapS = t.wrapT = RepeatWrapping;
-      onLoad(t);
-      renderer.initTexture(t); // завантажити в GPU одразу, а не в мить, коли вперше знадобиться (ривок при скролі)
-      applyPlates();
-      render();
-    });
+  let skyFailed = false;
+  const loadTex = (src: string, onLoad: (t: Texture) => void, onError?: () => void) =>
+    texLoader.load(
+      src,
+      (t) => {
+        if (disposed) return t.dispose();
+        t.colorSpace = SRGBColorSpace;
+        t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+        onLoad(t);
+        renderer.initTexture(t); // завантажити в GPU одразу, а не в мить, коли вперше знадобиться (ривок при скролі)
+        applyPlates();
+        render();
+      },
+      undefined,
+      onError,
+    );
   let nightNow = false;
   function applyPlates() {
     const sk = nightNow ? undefined : plates.skyDay; // ніч — процедурне чорне небо із зорями
@@ -719,177 +496,16 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
     skyMat.uniforms.uHasUnder.value = un ? 1 : 0;
     waterUniforms.uPlate.value = un ? 1 : 0;
   }
-  loadTex(MEDIA.sky.day, (t) => (plates.skyDay = t));
+  loadTex(
+    MEDIA.sky.day,
+    (t) => (plates.skyDay = t),
+    () => (skyFailed = true),
+  );
   loadTex(MEDIA.under.day, (t) => (plates.underDay = t));
   loadTex(MEDIA.under.night, (t) => (plates.underNight = t));
-  let iceTexLeft = 2;
-  const iceLoaded = () => {
-    if (--iceTexLeft === 0) iceUniforms.uIceTex.value = 1;
-  };
-  // текстури 3D-моделі (≈1,3 МБ) потрібні лише варіанту ?ice=mesh — у «живому фото» їх не вантажимо
-  if (!opts.icePhoto) {
-    loadTex(MEDIA.iceAbove, (t) => ((iceUniforms.uIceA.value = t), iceLoaded()), true);
-    loadTex(MEDIA.iceUnder, (t) => ((iceUniforms.uIceB.value = t), iceLoaded()), true);
-  }
-
-  // айсберг
-  const iceMat = new MeshPhysicalMaterial({
-    color: C.ice,
-    // сніг і старий лід матові: без лаку, блиску й дзеркальних відбиттів — інакше виглядає як пластик
-    roughness: 0.82,
-    metalness: 0,
-    flatShading: true,
-    specularIntensity: 0.35,
-    envMapIntensity: 0.3,
-  });
-  const iceUniforms = {
-    uSunDirIce: { value: sunDir },
-    uIceUnder: { value: C.iceUnder },
-    uIceDeep: { value: C.iceDeep },
-    uTime: { value: 0 },
-    // власний, слабший туман для льоду: туман сцени під водою з'їдав увесь контраст граней
-    uFogC: { value: new Color() },
-    uFogD: { value: 0 },
-    uNightIce: nightU,
-    uIceA: { value: null as Texture | null },
-    uIceB: { value: null as Texture | null },
-    uIceTex: { value: 0 },
-  };
-  iceMat.fog = false;
-  iceMat.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms) => {
-    Object.assign(shader.uniforms, iceUniforms);
-    shader.vertexShader = shader.vertexShader
-      .replace(
-        "#include <begin_vertex>",
-        // під водою контур ледь «пливе» — як крізь товщу води з течією
-        "#include <begin_vertex>\nfloat uw = smoothstep(0.0, -1.5, transformed.y);\ntransformed.x += uw * 0.045 * sin(uTime * 1.1 + transformed.y * 1.7);\ntransformed.z += uw * 0.035 * sin(uTime * 0.9 + transformed.y * 2.3 + 1.3);",
-      )
-      .replace(
-        "#include <common>",
-        "#include <common>\nattribute vec3 aIce;\nuniform float uTime;\nvarying vec3 vIceW;\nvarying vec3 vIceO;\nvarying vec3 vIce;",
-      )
-      .replace(
-        "#include <project_vertex>",
-        "#include <project_vertex>\nvIceW = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvIceO = transformed;\nvIce = aIce;",
-      );
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        "#include <common>",
-        "#include <common>\nvarying vec3 vIceW;\nvarying vec3 vIceO;\nvarying vec3 vIce;\n" +
-          ICE_GLSL_LIB +
-          "\nuniform vec3 uSunDirIce;\nuniform vec3 uIceUnder;\nuniform vec3 uIceDeep;\nuniform float uTime;\nuniform vec3 uFogC;\nuniform float uFogD;\nuniform float uNightIce;\nuniform sampler2D uIceA;\nuniform sampler2D uIceB;\nuniform float uIceTex;\nvec3 triIce(sampler2D t, vec3 p, vec3 n) { vec3 w = pow(abs(n), vec3(4.0)); w /= (w.x + w.y + w.z); return texture2D(t, p.zy).rgb * w.x + texture2D(t, p.xz).rgb * w.y + texture2D(t, p.xy).rgb * w.z; }",
-      )
-      .replace(
-        "#include <opaque_fragment>",
-        `#include <opaque_fragment>
-        // Лінійний простір, до тонмапінгу й туману: туман сцени накладеться сам, і айсберг «тоне» в тій самій
-        // атмосфері/воді, що й усе довкола. vIce — запечене в Blender: r — відкритість (AO), g — порожнина.
-        float ao = vIce.r;   // відкритість (запечений AO)
-        float cav = vIce.g;  // увігнутість
-        float cvx = vIce.b;  // опуклість (гребені)
-        vec3 nW = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
-        vec3 pO = vIceO;     // координати моделі: візерунки «прикріплені» до льоду й не пливуть
-        float under = smoothstep(0.05, -0.4, vIceW.y);
-        float faceJit = (iceHash(floor(nW * 11.0)) - 0.5) * FACE_JITTER;
-        float n1 = iceNoise(pO * 1.7);
-        float n2 = iceNoise(pO * vec3(5.0, 1.2, 5.0) + 7.0);
-
-        // ---------- НАД ВОДОЮ: білий лід, холодні блакитні тіні, синь у тріщинах, сніг на гребенях ----------
-        // (дрібні деталі тепер дає normal map, тож тут — лише колір)
-        float sunK = smoothstep(-0.05, 0.7, dot(nW, uSunDirIce));
-        vec3 aboveC = gl_FragColor.rgb * mix(SHADOW_TINT, SUN_TINT, sunK) * (1.0 + faceJit);
-        // синь у тріщинах: дрібне — з normal map (чітко по рельєфу), велике — з вершинного AO, але слабко
-        // (вершинні значення на великих трикутниках розмазувалися «плямами фарби»)
-        vec3 nGeo = normalize((vec4(nonPerturbedNormal, 0.0) * viewMatrix).xyz);
-        float detail = smoothstep(0.06, 0.3, 1.0 - dot(nW, nGeo));
-        float detailShade = detail * (1.0 - smoothstep(0.0, 0.6, dot(nW, uSunDirIce)));
-        float blueK = clamp(smoothstep(0.35, 1.0, (1.0 - ao) * 1.2 + cav * 0.8) * 0.6 + detailShade * 0.55, 0.0, 1.0);
-        aboveC = mix(aboveC, aboveC * CREVICE_BLUE, blueK * CREVICE_STRENGTH);
-        float snow = clamp(smoothstep(0.5, 0.9, nW.y) * ao + cvx * 0.6, 0.0, 1.0);
-        aboveC = mix(aboveC, max(aboveC, vec3(0.93, 0.96, 1.0) * mix(0.75, 1.0, sunK)), snow * SNOW_STRENGTH);
-        // неоднорідність, як у справжнього льоду: великі плями, середні й дрібне «зерно» снігу
-        float nM = iceNoise(pO * 2.6 + 11.0);
-        aboveC *= 0.96 + 0.06 * nM; // ледь помітна неоднорідність, без «рваних» плям
-        // круті свіжі сколи — відкритий щільний лід, блакитніший за сніг на пологих місцях
-        float steepK = 1.0 - smoothstep(0.3, 0.75, nW.y);
-        aboveC = mix(aboveC, aboveC * vec3(0.8, 0.9, 1.0), steepK * 0.3);
-        float back = pow(clamp(dot(-nW, uSunDirIce) * 0.5 + 0.5, 0.0, 1.0), 3.0);
-        aboveC += ICE_GLOW * TRANSLUCENCY * back * (1.0 - sunK);
-        // день: лід лишається білим, але тіньові боки — насичено-блакитні (як уночі, лише світліше)
-        float day = 1.0 - uNightIce;
-        aboveC = mix(aboveC, aboveC * vec3(0.55, 0.72, 1.0), (1.0 - sunK) * 0.55 * day);
-        aboveC = mix(vec3(iceLum(aboveC)), aboveC, SAT_ABOVE);
-        // текстура льоду Higgsfield (тріпланарно, «прикріплена» до моделі): тріщини, прожилки, зерно снігу
-        if (uIceTex > 0.5) {
-          vec3 tA = triIce(uIceA, pO * 0.36, nGeo);
-          float lA = iceLum(tA);
-          vec3 chA = tA / max(lA, 0.05);
-          // контраст відносно «білого» снігу: тріщини темніють і синіють, сніг лишається білим
-          float dA = clamp(1.0 + (lA - 0.82) * 1.9, 0.35, 1.12);
-          aboveC = mix(aboveC, aboveC * dA * mix(vec3(1.0), chA, 0.75), 0.9);
-        }
-
-        // ---------- ПІД ВОДОЮ: бірюзові гребені, синь у заглибинах, прожилки, градієнт глибини ----------
-        float depthK = smoothstep(-0.2, -7.5, vIceW.y);
-        float diff = max(dot(nW, normalize(vec3(0.5, 0.62, 0.6))), 0.0);
-        vec3 turq = uIceUnder * vec3(0.82, 1.05, 1.0);
-        vec3 midB = mix(uIceUnder, uIceDeep, 0.65);
-        vec3 deepB = uIceDeep * 0.42;
-        vec3 baseU = depthK < 0.45 ? mix(turq, midB, depthK / 0.45) : mix(midB, deepB, (depthK - 0.45) / 0.55);
-        // м'яке розсіяне світло під водою (лід розсіює, а не блищить) + плями різної щільності льоду
-        vec3 iceC = baseU * (0.5 + 0.8 * diff);
-        float uL = iceNoise(pO * vec3(0.8, 0.4, 0.8) + 5.0), uM = iceNoise(pO * 2.8 + 2.0);
-        iceC *= 0.84 + 0.22 * uM;
-        iceC = mix(iceC, RIDGE_LIGHT * baseU * 1.6, pow(uL, 3.0) * 0.35 * (1.0 - depthK * 0.6));
-        iceC = mix(iceC, uIceDeep * RECESS_DARK, clamp(cav * 0.85 + (1.0 - ao) * 0.6, 0.0, 1.0));
-        iceC = mix(iceC, RIDGE_LIGHT, cvx * RIDGE_STRENGTH * (1.0 - depthK * 0.6));
-        // мармурові прожилки (бульбашки повітря) уздовж вертикальних ребер
-        float w = iceNoise(pO * vec3(1.3, 0.35, 1.3)) * 2.2;
-        float v1 = pow(1.0 - abs(sin(pO.x * 3.1 + pO.z * 2.3 + w)), 16.0);
-        float v2 = pow(1.0 - abs(sin(pO.x * 5.3 - pO.z * 4.1 + w * 1.7 + 2.0)), 26.0);
-        float veins = (v1 + 0.6 * v2) * (0.5 + 0.5 * n1);
-        iceC += RIDGE_LIGHT * veins * VEIN_STRENGTH * (1.0 - depthK * 0.75) * (0.35 + diff);
-        vec2 cq = vec2(vIceW.x + vIceW.z * 0.7, vIceW.y * 1.3) * 1.7;
-        float cs = sin(cq.x * 2.1 + sin(cq.y * 1.7 + uTime * 0.9)) * sin(cq.y * 2.4 + sin(cq.x * 1.3 - uTime * 0.7));
-        iceC += vec3(0.5, 0.8, 1.0) * pow(max(cs, 0.0), 5.0) * (1.0 - smoothstep(-0.2, -3.0, vIceW.y)) * 0.2;
-        if (uIceTex > 0.5) {
-          vec3 tB = triIce(uIceB, pO * 0.2, nGeo);
-          float lB = iceLum(tB);
-          vec3 chB = tB / max(lB, 0.05);
-          iceC = mix(iceC, iceC * (0.55 + 0.75 * lB) * mix(vec3(1.0), chB, 0.45), 0.75);
-        }
-        iceC = mix(vec3(iceLum(iceC)), iceC, SAT_UNDER);
-        iceC = mix(iceC, uFogC, 0.2 * depthK);
-
-        vec3 col = mix(aboveC, iceC, under);
-        // лінія води: тонка піна, мокра темніша смуга над нею, зеленкуватіший темніший лід одразу під нею
-        float wy = vIceW.y - 0.02 * sin(vIceW.x * 3.0 + uTime);
-        float foam = 1.0 - smoothstep(0.0, 0.05, abs(wy - 0.025));
-        float wet = (1.0 - smoothstep(0.05, 0.32, wy)) * step(0.0, wy);
-        col *= 1.0 - 0.2 * wet;
-        col *= mix(vec3(1.0), vec3(0.82, 0.94, 0.9), (1.0 - smoothstep(-0.7, 0.0, wy)) * step(wy, 0.0));
-        col = mix(col, vec3(0.92, 0.96, 1.0), foam * 0.55);
-        // край силуету м'яко переходить у колір повітря/води; далечінь — власний слабший туман
-        vec3 Vd = normalize(cameraPosition - vIceW);
-        float rim = pow(1.0 - abs(dot(nW, Vd)), 3.0);
-        col = mix(col, uFogC, rim * mix(0.25, 0.12, under));
-        float fd = length(cameraPosition - vIceW) * uFogD;
-        col = mix(col, uFogC, (1.0 - exp(-fd * fd)) * mix(1.0, 0.3, under));
-        gl_FragColor.rgb = col;`,
-      );
-  };
-  // Геометрія приходить з GLB; до того сцена вже показує небо й воду, а айсберг потім спливає.
-  // Не завантажилась або завантажується надто довго — процедурний айсберг (makeIcebergGeometry).
-  const iceberg = new Mesh(new BufferGeometry(), iceMat);
-  iceberg.visible = false; // небо й вода малюються одразу, айсберг — коли прийде модель
-  const iceGroup = new Group();
-  iceGroup.add(iceberg);
-  iceGroup.rotation.y = 0.5;
-  scene.add(iceGroup);
   let iceReady = false;
 
-  // ---------- варіант «жива фотографія» ----------
-  const photoMode = !!opts.icePhoto;
+  // ---------- айсберг: «жива фотографія» (кадр із картою глибини) ----------
   const photoU = {
     uMap: { value: null as Texture | null },
     uDepth: { value: null as Texture | null },
@@ -899,7 +515,7 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
     uFogD: { value: 0 },
     uNight: nightU,
     uTime: { value: 0 },
-    uReveal: { value: 0 },
+    uReveal: { value: 1 },
   };
   const reflU = {
     uMap: photoU.uMap,
@@ -943,7 +559,7 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
   refl.renderOrder = 2.5;
   refl.visible = false;
   scene.add(refl);
-  if (photoMode) {
+  {
     let left = 2;
     const done = () => {
       if (--left > 0) return;
@@ -952,6 +568,7 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
       photo.scale.set(PHOTO_H * aspect, PHOTO_H, 1);
       photo.visible = true;
       iceReady = true;
+      if (opts.reducedMotion) frame(0); // без циклу кадрів — малюємо самі
     };
     texLoader.load(ICE_PHOTO.map, (t) => {
       if (disposed) return t.dispose();
@@ -968,82 +585,7 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
       done();
     });
   }
-  let iceSet = false;
   let disposed = false;
-  function setIceGeometry(geo: BufferGeometry) {
-    if (disposed || iceSet) {
-      geo.dispose();
-      return;
-    }
-    iceSet = true;
-    // запечені AO/порожнина (COLOR_0 з Blender) → aIce; у процедурного запасного варіанта — нейтральні значення
-    const baked = geo.getAttribute("color");
-    if (baked) {
-      geo.setAttribute("aIce", baked);
-      geo.deleteAttribute("color");
-    } else if (!geo.getAttribute("aIce")) {
-      const n = geo.getAttribute("position").count;
-      const neutral = new Float32Array(n * 3);
-      for (let i = 0; i < n; i++) neutral.set([0.85, 0.1, 0.1], i * 3);
-      geo.setAttribute("aIce", new BufferAttribute(neutral, 3));
-    }
-    iceberg.geometry.dispose();
-    iceberg.geometry = geo;
-    // шейдер льоду й normal map готуються у фоні (паралельна компіляція), а не в кадрі прокрутки —
-    // інакше перша поява айсберга давала «підвисання» при швидкому скролі одразу після завантаження
-    iceberg.visible = !photoMode;
-    const compiling = renderer.compileAsync(scene, camera);
-    iceberg.visible = false;
-    if (iceMat.normalMap) renderer.initTexture(iceMat.normalMap);
-    compiling
-      .catch(() => undefined)
-      .then(() => {
-        if (disposed) return;
-        iceberg.visible = !photoMode;
-        if (!photoMode) iceReady = true;
-        render();
-      });
-  }
-  const fallback = () => setIceGeometry(makeIcebergGeometry(high));
-  // модель айсберга (glb + декодер Draco) — теж лише для ?ice=mesh
-  const glbTimer = photoMode ? 0 : window.setTimeout(fallback, GLB_TIMEOUT_MS);
-  // модель стиснута Draco; декодер (wasm) — копія з node_modules/three/examples/jsm/libs/draco у public/draco
-  if (!photoMode) {
-    const draco = new DRACOLoader().setDecoderPath("/draco/").setDecoderConfig({ type: "wasm" });
-    new GLTFLoader()
-      .setDRACOLoader(draco)
-      .loadAsync(ICEBERG_GLB)
-      .finally(() => draco.dispose())
-      .then((gltf) => {
-        let geo: BufferGeometry | null = null;
-        let srcMat: MeshStandardMaterial | null = null;
-        gltf.scene.traverse((o) => {
-          if (!geo && (o as Mesh).isMesh) {
-            geo = (o as Mesh).geometry as BufferGeometry;
-            srcMat = (o as Mesh).material as MeshStandardMaterial;
-          }
-        });
-        if (!geo) throw new Error("iceberg.glb: no mesh");
-        const g = geo as BufferGeometry;
-        if (!g.getAttribute("normal")) g.computeVertexNormals();
-        // normal map, запечена з щільної моделі (~400k трикутників): гладке затінення + дрібні деталі
-        const nm = (srcMat as MeshStandardMaterial | null)?.normalMap;
-        if (nm) {
-          iceMat.normalMap = nm;
-          iceMat.normalScale
-            .copy((srcMat as unknown as MeshStandardMaterial).normalScale)
-            .multiplyScalar(0.75);
-          iceMat.flatShading = false;
-          iceMat.needsUpdate = true;
-        }
-        window.clearTimeout(glbTimer);
-        setIceGeometry(g);
-      })
-      .catch(() => {
-        window.clearTimeout(glbTimer);
-        fallback();
-      });
-  }
 
   // вода
   const waterUniforms = {
@@ -1141,28 +683,13 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
     C.d1.set(p.d1);
     C.d2.set(p.d2);
     C.d3.set(p.d3);
-    C.ice.set(p.ice);
     C.iceUnder.set(p.iceUnder);
-    C.iceDeep.set(p.iceDeep);
-    iceMat.color.copy(C.ice);
     // ніч (темна тема): холодне місячне світло замість сонця
     const night = C.skyTop.getHSL({ h: 0, s: 0, l: 0 }).l < 0.12;
-    hemi.color.set(night ? 0x9cc0f0 : 0xdcefff);
-    hemi.groundColor.copy(C.iceUnder).multiplyScalar(night ? 0.5 : 1.0);
-    hemi.intensity = night ? 0.6 : 0.6;
-    sun.color.set(night ? 0xd6e6ff : 0xfffaf0);
-    sun.intensity = night ? 2.0 : 3.2;
     skyMat.uniforms.uGlow.value = night ? 0.12 : 0.35;
     nightU.value = night ? 1 : 0;
     nightNow = night;
     applyPlates();
-    iceMat.envMapIntensity = night ? 0.18 : 0.3;
-    const underNow = skyMat.uniforms.uUnder.value;
-    skyMat.uniforms.uUnder.value = 0; // відбиття — завжди від неба
-    envRT.dispose();
-    envRT = pmrem.fromScene(envScene, 0.02);
-    skyMat.uniforms.uUnder.value = underNow;
-    scene.environment = envRT.texture;
     render();
   }
 
@@ -1175,8 +702,6 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
     camera.aspect = w / h;
     narrow = camera.aspect < 0.85;
     camera.fov = narrow ? 52 : 40;
-    // телефон: айсберг трохи менший, щоб під водою масив не займав увесь екран за текстом
-    iceGroup.scale.setScalar(narrow ? NARROW_SCALE : 1);
     camera.updateProjectionMatrix();
     render();
   }
@@ -1200,9 +725,9 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
   let time = 0;
 
   let lastUnderK = -1;
-  let reveal = opts.reducedMotion ? 1 : 0;
   function frame(dt: number) {
-    time += opts.reducedMotion ? 0 : dt;
+    // поки полотно не показане — час стоїть: перший видимий кадр точно збігається з постером (.ocean-poster)
+    time += opts.reducedMotion || first ? 0 : dt;
     // коротке згладжування (~70 мс): камера йде за прокруткою майже без запізнення
     progress += (target - progress) * (1 - Math.exp(-dt * 15));
     const p = opts.reducedMotion ? target : progress;
@@ -1218,18 +743,13 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
     look.set(narrow ? 0.1 : -2.2, camY - (camY > 0 ? 0.55 : 0.9), 0);
     camera.lookAt(look);
 
-    // перша поява (холодне завантаження): айсберг м'яко спливає з води; далі — повільно погойдується
-    // айсберг на місці з першого кадру сцени (без «спливання» з води) — лише коротке м'яке проявлення
-    if (iceReady && reveal < 1) reveal = Math.min(1, reveal + dt / 0.35);
     // плавання: дві повільні хвилі різної частоти — айсберг то трохи спливає, то осідає
-    iceGroup.position.y = Math.sin(time * 0.45) * 0.07 + Math.sin(time * 0.83 + 1.1) * 0.03;
-    iceGroup.rotation.y = 0.5 + Math.sin(time * 0.12) * 0.06;
-    iceGroup.rotation.z = Math.sin(time * 0.3) * 0.012;
-    if (photoMode && photo.visible) {
+    const bob = Math.sin(time * 0.45) * 0.07 + Math.sin(time * 0.83 + 1.1) * 0.03;
+    if (photo.visible) {
       const sc = narrow ? NARROW_SCALE : 0.86; // ноутбук: трохи менший, щоб уміщався поруч із заголовком
       photo.scale.set((photo.scale.x / photo.scale.y) * PHOTO_H * sc, PHOTO_H * sc, 1);
       // кадр стоїть там, де модель: лінія води на кадрі — на площині води; завжди «лицем» до камери по горизонталі
-      const px = narrow ? 0.12 : iceGroup.position.x + 1.75; // ноутбук: правіше, щоб заголовок не наїжджав на айсберг; // телефон: рівно по центру (там, куди дивиться камера)
+      const px = narrow ? 0.12 : 1.75; // ноутбук: правіше, щоб заголовок не наїжджав на айсберг; // телефон: рівно по центру (там, куди дивиться камера)
       // хвиля під айсбергом: коли гребінь зліва чи справа — він ледь-ледь нахиляється, на гребені — трохи спливає
       const span = 1.6 * sc;
       const hl = waveHeight(px - span, -0.5, time);
@@ -1240,11 +760,7 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
       sway.lift += (((hl + hr + hc) / 3) * 0.6 - sway.lift) * k;
       const wlY = (ICE_PHOTO.waterline - 0.5 + PHOTO_LIFT) * PHOTO_H * sc; // від центру кадру до ватерлінії
       // нахил — навколо точки на ватерлінії, а не центру кадру: лінія води лишається на воді
-      photo.position.set(
-        px - wlY * Math.sin(sway.roll),
-        iceGroup.position.y + sway.lift + wlY * Math.cos(sway.roll),
-        -0.5,
-      );
+      photo.position.set(px - wlY * Math.sin(sway.roll), bob + sway.lift + wlY * Math.cos(sway.roll), -0.5);
       const yaw = Math.atan2(camera.position.x - photo.position.x, camera.position.z - photo.position.z);
       photo.rotation.set(0, yaw, sway.roll);
       // + повільне «дихання» (видно обʼєм і без руху миші)
@@ -1253,7 +769,6 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
         0, // без нахилу на себе / від себе — лише легкий поворот вліво-вправо
       );
       photoU.uTime.value = time;
-      photoU.uReveal.value = reveal;
       refl.visible = true;
       refl.position.copy(photo.position);
       refl.rotation.set(0, photo.rotation.y, 0); // відображення без нахилу — на таких кутах різниці не видно
@@ -1295,9 +810,6 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
     waterUniforms.uFogDensity.value = fog.density;
     waterUniforms.uTime.value = time;
     skyMat.uniforms.uTime.value = time;
-    iceUniforms.uTime.value = time;
-    iceUniforms.uFogC.value.copy(fog.color);
-    iceUniforms.uFogD.value = fog.density;
 
     const rayK = under ? MathUtils.smoothstep(-camera.position.y, 0.2, 2.5) * (1 - depth * 0.6) : 0;
     for (const r of rays) {
@@ -1311,20 +823,20 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
 
     if (opts.onCamera) {
       // лінія поверхні там, де її бачить око, — ватерлінія айсберга (центр моделі на площині води)
-      hzV.set(iceGroup.position.x, 0, iceGroup.position.z).project(camera);
+      hzV.set(0, 0, 0).project(camera);
       opts.onCamera(camera.position.y, (1 - hzV.y) / 2);
     }
     render();
   }
 
   let first = true;
-  const shownAt = performance.now();
   function render() {
     if (disposed) return;
     renderer.render(scene, camera);
-    // у режимі фото — показуємо полотно, лише коли є і вода, і айсберг (запобіжник: не довше 2,5 с)
-    const waitIce = photoMode && !iceReady && performance.now() - shownAt < 2500;
-    if (first && !waitIce) {
+    // полотно показуємо, лише коли є все: айсберг і небо (інакше кадр «перемальовувався» б на очах).
+    // Поки чогось бракує — на екрані постер із тим самим кадром, поспішати нікуди
+    const complete = iceReady && (nightNow || !!plates.skyDay || skyFailed);
+    if (first && complete) {
       first = false;
       canvas.style.opacity = "1";
       opts.onReady();
@@ -1432,12 +944,10 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
 
   return {
     quality: opts.quality,
-    icePhoto: !!opts.icePhoto,
     api,
     attach(newHost: HTMLElement, newOpts: OceanOptions) {
       host = newHost;
       opts = newOpts;
-      reveal = 1; // вже показували — без анімації появи
       host.appendChild(canvas);
       ro.observe(host);
       window.addEventListener("pointermove", onPointer, { passive: true });
@@ -1450,7 +960,6 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
     },
     destroy() {
       disposed = true;
-      window.clearTimeout(glbTimer);
       api.dispose();
       scene.traverse((o) => {
         const m = o as Mesh;
@@ -1458,8 +967,6 @@ function createScene(host0: HTMLElement, opts0: OceanOptions) {
         const mat = m.material as { dispose?: () => void } | undefined;
         mat?.dispose?.();
       });
-      envRT.dispose();
-      pmrem.dispose();
       renderer.dispose();
     },
   };

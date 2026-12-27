@@ -29,6 +29,7 @@
 | `STAFF_TOTP_KEY` | **новий**: `openssl rand -base64 32` (зберегти — потрібен для `admin:create`) |
 | `NEXT_PUBLIC_SITE_URL` | `https://<адреса>.vercel.app` (після зміни — Redeploy) |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | необовʼязково; краще окремий тестовий чат |
+| `SMS_PROVIDER`, `TURBOSMS_TOKEN`, `TURBOSMS_SENDER` | вхід клієнтів за кодом: `turbosms`, токен і імʼя відправника з кабінету TurboSMS; без них вхід у кабінет не працює |
 | `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | додає Neon при підключенні сховища |
 
 Не задавати: `LIQPAY_MOCK` (на Vercel не працює), `SITE_INDEXING`, ключі LiqPay (поки немає рішення).

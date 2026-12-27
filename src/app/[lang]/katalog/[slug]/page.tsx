@@ -31,13 +31,16 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/katalog/[s
   const { slug } = await params;
   const product = await getProduct(slug);
   if (!product) return {};
-  const { locale } = await getDictionary();
+  const { locale, t } = await getDictionary();
   // варіант кольору: одна сторінка для пошуковиків — основного варіанта
   const group = variantGroupOf(product.sku);
   const main = group ? await getProductBySku(group.options[0].sku) : undefined;
   return {
     title: group ? group.name[locale] : product.name[locale],
-    description: product.short[locale],
+    description: format(t.catalog.productDescription, {
+      name: product.name[locale],
+      short: product.short[locale],
+    }),
     alternates: alternatesFor(locale, `${routes.catalog}/${(main ?? product).slug}`),
   };
 }
@@ -94,14 +97,20 @@ async function ProductDetails({ params }: { params: PageProps<"/[lang]/katalog/[
       <nav aria-label="breadcrumb" className="text-sm text-fg-muted">
         <ol className="flex flex-wrap items-center gap-1.5">
           <li>
-            <BackToCatalogLink href={catalogHref} className="inline-flex items-center gap-1 hover:text-link">
+            <BackToCatalogLink
+              href={catalogHref}
+              className="-my-3 inline-flex min-h-11 items-center gap-1 hover:text-link"
+            >
               <Icon name="chevronLeft" className="size-4" />
               {t.catalog.back}
             </BackToCatalogLink>
           </li>
           {category ? (
-            <li className="before:mr-1.5 before:content-['/']">
-              <Link href={`${catalogHref}#${category.slug}`} className="hover:text-link">
+            <li className="flex items-center before:mr-1.5 before:content-['/']">
+              <Link
+                href={`${catalogHref}#${category.slug}`}
+                className="-my-3 inline-flex min-h-11 items-center hover:text-link"
+              >
                 {category.name[locale]}
               </Link>
             </li>

@@ -1,8 +1,9 @@
-import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, randomInt } from "node:crypto";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 import { log } from "@/lib/log";
 import { sendLoginCode } from "@/lib/notify/sms";
+import { CODE_TTL_MS, consumeCode, hashCode, type VerifyResult } from "./code";
 
 /**
  * Вхід клієнтів за одноразовим кодом (без паролів).
@@ -13,19 +14,6 @@ import { sendLoginCode } from "@/lib/notify/sms";
 
 export const SESSION_COOKIE = "eiyva_session";
 const SESSION_DAYS = 30;
-const CODE_TTL_MS = 5 * 60 * 1000;
-const MAX_ATTEMPTS = 5;
-
-function secret(): string {
-  const value = process.env.AUTH_SECRET;
-  if (value && value.length >= 32) return value;
-  if (process.env.NODE_ENV === "production")
-    throw new Error("AUTH_SECRET не задано або коротший за 32 символи");
-  return "dev-only-secret-change-me-dev-only-secret";
-}
-
-const hashCode = (phone: string, code: string) =>
-  createHmac("sha256", secret()).update(`${phone}:${code}`).digest("hex");
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
 /** Створює й «надсилає» код. Повертає true, якщо SMS реально відправлено (false — тестовий режим, код у консолі). */
@@ -39,25 +27,11 @@ export async function issueLoginCode(phone: string): Promise<{ delivered: boolea
   return sendLoginCode(phone, code);
 }
 
-export type VerifyResult = { ok: true } | { ok: false; reason: "invalid" | "tooManyAttempts" };
-
 /** Перевіряє код; при успіху створює (за потреби) клієнта й сесію та ставить cookie. */
 export async function verifyLoginCode(phone: string, code: string): Promise<VerifyResult> {
-  const otp = await db.otpCode.findFirst({
-    where: { phone, consumedAt: null, expiresAt: { gt: new Date() } },
-    orderBy: { createdAt: "desc" },
-  });
-  if (!otp) return { ok: false, reason: "invalid" };
-  if (otp.attempts >= MAX_ATTEMPTS) return { ok: false, reason: "tooManyAttempts" };
+  const result = await consumeCode(phone, code);
+  if (!result.ok) return result;
 
-  const expected = Buffer.from(otp.codeHash, "hex");
-  const actual = Buffer.from(hashCode(phone, code), "hex");
-  if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) {
-    await db.otpCode.update({ where: { id: otp.id }, data: { attempts: { increment: 1 } } });
-    return { ok: false, reason: otp.attempts + 1 >= MAX_ATTEMPTS ? "tooManyAttempts" : "invalid" };
-  }
-
-  await db.otpCode.update({ where: { id: otp.id }, data: { consumedAt: new Date() } });
   const customer = await db.customer.upsert({
     where: { phone },
     create: { phone, name: "Клієнт" },

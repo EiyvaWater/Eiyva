@@ -101,7 +101,7 @@ export default async function CatalogPage() {
             <li key={c.slug}>
               <a
                 href={`#${c.slug}`}
-                className="inline-flex h-10 items-center rounded-full bg-surface/90 px-4 font-medium whitespace-nowrap shadow-[0_4px_14px_rgb(15_40_60/0.1)] ring-1 ring-line ring-inset backdrop-blur-md transition-colors hover:bg-surface-2"
+                className="inline-flex h-11 items-center rounded-full bg-surface/90 px-4 font-medium whitespace-nowrap shadow-[0_4px_14px_rgb(15_40_60/0.1)] ring-1 ring-line ring-inset backdrop-blur-md transition-colors hover:bg-surface-2"
               >
                 {c.name[locale]}
               </a>

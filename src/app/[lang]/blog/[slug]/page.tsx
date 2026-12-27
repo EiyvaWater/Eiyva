@@ -173,11 +173,14 @@ async function ArticleView({ params }: { params: PageProps<"/[lang]/blog/[slug]"
 
 function TocList({ toc }: { toc: Array<{ id: string; title: string }> }) {
   return (
-    <ol className="mt-3 grid gap-2 text-[0.9375rem]">
+    <ol className="mt-3 grid text-[0.9375rem] lg:gap-2">
       {toc.map((item, i) => (
-        <li key={item.id} className="flex gap-2">
+        <li key={item.id} className="flex items-baseline gap-2">
           <span className="w-5 shrink-0 text-fg-subtle tabular-nums">{i + 1}.</span>
-          <a href={`#${item.id}`} className="text-fg-muted hover:text-link hover:underline">
+          <a
+            href={`#${item.id}`}
+            className="flex-1 py-2.5 text-fg-muted hover:text-link hover:underline lg:py-0"
+          >
             {item.title}
           </a>
         </li>

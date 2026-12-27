@@ -69,18 +69,35 @@ export function Bottle3D({
     if (go) return;
     const el = host.current;
     if (!el) return;
-    const io = new IntersectionObserver(
+    // Збирання сцени займає ~0,1 с головного потоку. Щоб не смикнути прокрутку: за ~2 екрани лише качаємо код,
+    // а збираємо в паузі гортання — або вже без очікування, коли до блоку менше екрана.
+    let quiet = 0;
+    const start = () => setGo(true);
+    const onScroll = () => {
+      window.clearTimeout(quiet);
+      quiet = window.setTimeout(start, 160);
+    };
+    const far = new IntersectionObserver(
       ([e]) => {
-        if (e.isIntersecting) {
-          setGo(true);
-          io.disconnect();
-        }
+        if (!e.isIntersecting) return;
+        far.disconnect();
+        if ((!media || window.matchMedia(media).matches) && pickTier() !== "off")
+          import("./bottle-scene").catch(() => undefined); // помилку покаже основне завантаження
+        window.addEventListener("scroll", onScroll, { passive: true });
+        onScroll();
       },
       { rootMargin: "200% 0px" },
     );
-    io.observe(el);
-    return () => io.disconnect();
-  }, [go]);
+    const near = new IntersectionObserver(([e]) => e.isIntersecting && start(), { rootMargin: "80% 0px" });
+    far.observe(el);
+    near.observe(el);
+    return () => {
+      window.clearTimeout(quiet);
+      window.removeEventListener("scroll", onScroll);
+      far.disconnect();
+      near.disconnect();
+    };
+  }, [go, media]);
 
   useEffect(() => {
     const el = host.current;

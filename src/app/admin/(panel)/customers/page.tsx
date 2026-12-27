@@ -48,6 +48,7 @@ async function Customers({ searchParams }: { searchParams: Promise<{ q?: string 
       <form action="/admin/customers" className="mb-4 flex gap-3">
         <input
           name="q"
+          aria-label="Пошук клієнта"
           defaultValue={q}
           placeholder="Телефон, імʼя або вулиця"
           className="h-11 w-72 rounded-field bg-surface px-3 ring-1 ring-line ring-inset"

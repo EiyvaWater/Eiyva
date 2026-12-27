@@ -8,9 +8,7 @@
   --oc-d1: #0a4e93;
   --oc-d2: #07376e;
   --oc-d3: #05254d;
-  --oc-ice: #ffffff;
   --oc-ice-under: #5cc2f2;
-  --oc-ice-deep: #1d6fcc;
   /* мілина й берег для переходу в сторінку */
   --oc-shallow: #3f8fcf;
   --oc-shore: #d9e9f5;
@@ -24,9 +22,7 @@
   --oc-d1: #051b36;
   --oc-d2: #031226;
   --oc-d3: #020a17;
-  --oc-ice: #e8f3ff;
   --oc-ice-under: #4a9ee0;
-  --oc-ice-deep: #1d55a6;
   --oc-shallow: #0b2c52;
   --oc-shore: #0a1726;
 }
@@ -35,7 +31,8 @@
 .ocean {
   position: relative;
   isolation: isolate;
-  clip-path: inset(0);
+  /* знизу −1px: інакше при дробовій висоті на стику зі сторінкою лишалась тонка темна лінія полотна */
+  clip-path: inset(0 0 1px);
   /* запасний фон без WebGL: небо → вода → глибина */
   background: linear-gradient(
     180deg,
@@ -94,17 +91,6 @@
 .ocean[data-ocean="off"] .ocean-plunge {
   display: none;
 }
-/* поки вантажиться 3D — миттєва CSS-заглушка першого кадру: горизонт (~45% екрана) і кольори як у сцені,
-   тож вода видна одразу, а полотно непомітно її підміняє */
-.ocean:not([data-ready]):not([data-ocean="off"]) .ocean-stage {
-  background: linear-gradient(
-    180deg,
-    var(--oc-sky-top) 0,
-    var(--oc-sky-horizon) 45%,
-    color-mix(in srgb, var(--oc-water-top) 22%, var(--oc-sky-horizon)) 45%,
-    color-mix(in srgb, var(--oc-water-top) 48%, var(--oc-sky-horizon)) 100%
-  );
-}
 /* під водою: віньєтка й світліший «відблиск» згори — відчуття товщі води (--oc-under ставить сцена, 0…1) */
 .ocean-canvas::after {
   content: "";
@@ -134,20 +120,108 @@
     var(--page) 100%
   );
 }
-/* постер першого екрана (поки вантажиться 3D або якщо воно вимкнене) */
+/* Постер: знімок першого кадру 3D-сцени. Кут камери сталий по вертикалі, тож кадр масштабується від висоти
+   й стоїть по центру — рівно там само, де його намалює полотно (воно проявляється поверх). Під знімком — градієнт
+   із його ж кольорів (видно, доки файл їде). */
 .ocean-poster {
   position: absolute;
   inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  pointer-events: none;
-  transition: opacity 0.8s ease;
+  background:
+    url("/media/ocean/poster-wide-day.v1.webp") 50% 0 / auto 100% no-repeat,
+    linear-gradient(
+      180deg,
+      #a8bfce 0%,
+      #b8c9d4 15%,
+      #c7d1d6 30%,
+      #e4f4fe 40%,
+      #ecf6fc 45%,
+      #c5dbf2 47.5%,
+      #c4dbf2 50%,
+      #bad4ef 52.5%,
+      #b1cded 60%,
+      #a2c3ea 75%,
+      #85b3e5 100%
+    );
 }
-.ocean[data-ready] .ocean-poster {
-  opacity: 0;
+:root[data-theme="dark"] .ocean-poster {
+  background:
+    url("/media/ocean/poster-wide-night.v1.webp") 50% 0 / auto 100% no-repeat,
+    linear-gradient(
+      180deg,
+      #010307 0%,
+      #030810 15%,
+      #060f1a 30%,
+      #131e2c 40%,
+      #0c1929 45%,
+      #05182f 47.5%,
+      #061a32 50%,
+      #061c36 52.5%,
+      #061e3a 60%,
+      #06213e 75%,
+      #062444 100%
+    );
+}
+@media (max-aspect-ratio: 85/100) {
+  .ocean-poster {
+    background:
+      url("/media/ocean/poster-tall-day.v1.webp") 50% 0 / auto 100% no-repeat,
+      linear-gradient(
+        180deg,
+        #9fb9cd 0%,
+        #afc5d3 15%,
+        #d1d6da 30%,
+        #d7dfe5 40%,
+        #f5ffff 45%,
+        #dbeaf7 47.5%,
+        #c4d9f1 50%,
+        #c1d8f1 52.5%,
+        #a4c4ea 60%,
+        #8fb7e5 75%,
+        #5da3e0 100%
+      );
+  }
+  :root[data-theme="dark"] .ocean-poster {
+    background:
+      url("/media/ocean/poster-tall-night.v1.webp") 50% 0 / auto 100% no-repeat,
+      linear-gradient(
+        180deg,
+        #000000 0%,
+        #010204 15%,
+        #030913 30%,
+        #08121e 40%,
+        #182433 45%,
+        #08172a 47.5%,
+        #051830 50%,
+        #061a32 52.5%,
+        #06203d 60%,
+        #062342 75%,
+        #062648 100%
+      );
+  }
+}
+@supports (animation-timeline: scroll()) {
+  /* гортають, а 3D ще немає — поверхня згасає, під нею синя глибина .ocean (білий текст читається) */
+  .ocean-poster {
+    animation: oc-poster-away linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 70svh;
+  }
+}
+@keyframes oc-poster-away {
+  to {
+    opacity: 0;
+  }
+}
+/* без 3D чи без JavaScript постер — звичайна картинка першого екрана: їде разом зі сторінкою */
+.ocean[data-ocean="off"] .ocean-stage {
+  position: absolute;
+}
+@media (scripting: none) {
+  .ocean-stage {
+    position: absolute;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ocean-poster,
   .ocean-canvas canvas {
     transition: none !important;
   }
@@ -326,39 +400,6 @@
   }
 }
 
-/* запасний кадр (лише без 3D): той самий айсберг, що й у сцені; лінія води на кадрі — 31,7 % висоти */
-/* кадр айсберга: видно з першого кадру HTML (поки вантажиться 3D — у тій самій позиції, далі полотно м'яко
-   підміняє його); підводна частина приглушена, як крізь воду у сцені */
-.oc-poster-ice {
-  position: absolute;
-  top: calc(56% + 20px);
-  left: 50%;
-  width: min(74vw, 380px);
-  height: auto;
-  max-width: none;
-  transform: translate(-50%, -27.7%);
-  -webkit-mask-image: linear-gradient(
-    180deg,
-    #000 0,
-    #000 27.4%,
-    rgb(0 0 0 / 0.22) 28.6%,
-    rgb(0 0 0 / 0.1) 100%
-  );
-  mask-image: linear-gradient(180deg, #000 0, #000 27.4%, rgb(0 0 0 / 0.22) 28.6%, rgb(0 0 0 / 0.1) 100%);
-}
-.ocean[data-ocean="off"] .oc-poster-ice {
-  -webkit-mask-image: none;
-  mask-image: none;
-}
-@media (width >= 64rem) {
-  .oc-poster-ice {
-    /* 3D-кадр масштабується від висоти полотна (камера фіксована), тож і фото — від висоти */
-    left: calc(50% + 42.4lvh);
-    width: 51.2lvh;
-    top: 58.5%;
-  }
-}
-
 /* ---------- Під водою ---------- */
 .oc-section {
   position: relative;
@@ -483,39 +524,6 @@
 .oc-glass {
   padding: 20px;
 }
-.oc-steps {
-  display: grid;
-  gap: 18px;
-  margin-top: 24px;
-}
-@media (width >= 48rem) {
-  .oc-steps {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 28px;
-  }
-}
-.oc-steps li {
-  display: grid;
-  grid-template-columns: 44px 1fr;
-  gap: 14px;
-  align-items: start;
-  border-top: 1px solid rgb(255 255 255 / 0.2);
-  padding-top: 16px;
-}
-.oc-step-num {
-  display: inline-flex;
-  width: 44px;
-  height: 44px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  font-size: 1.125rem;
-  font-weight: 800;
-  color: #04261a;
-  background: #8beebc;
-  box-shadow: 0 0 24px -4px rgb(139 238 188 / 0.6);
-}
-
 /* підйом із глибини до світла (після «океану») */
 .oc-rise {
   height: clamp(24px, 5svh, 64px);

@@ -21,7 +21,10 @@ export function Breadcrumbs({ items }: { items: Array<{ label: string; href: str
                     {item.label}
                   </span>
                 ) : (
-                  <Link href={item.href} className="font-medium text-link hover:underline">
+                  <Link
+                    href={item.href}
+                    className="-my-3 inline-flex min-h-11 items-center font-medium text-link hover:underline"
+                  >
                     {item.label}
                   </Link>
                 )}

@@ -20,7 +20,7 @@ export default async function ContactsPage() {
           <dd className="mt-1">
             <a
               href={site.phone.href}
-              className="inline-flex items-center gap-2 text-xl font-semibold text-fg tabular"
+              className="inline-flex min-h-11 items-center gap-2 text-xl font-semibold text-fg tabular"
             >
               <Icon name="phone" className="size-5 text-link" />
               {site.phone.display}
@@ -34,7 +34,7 @@ export default async function ContactsPage() {
               href={site.telegram.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 font-semibold text-fg"
+              className="inline-flex min-h-11 items-center gap-2 font-semibold text-fg"
             >
               <Icon name="telegram" className="size-5 text-link" />
               {site.telegram.display}

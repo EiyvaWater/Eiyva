@@ -146,7 +146,6 @@
 │  └─ seed.ts                  # тестовые данные без реальных ПДн
 ├─ public/
 │  ├─ iceberg/                 # постеры и секвенции кадров (avif/webp) по tier
-│  └─ models/                  # iceberg.glb (draco/meshopt), ktx2-текстуры
 ├─ src/
 │  ├─ app/
 │  │  ├─ [locale]/

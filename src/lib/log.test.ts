@@ -11,6 +11,7 @@ test("журнал приховує персональні дані й секр�
       number: "EY-1",
       phone: "671234567",
       name: "Олена",
+      email: "olena@example.com",
       nested: { street: "Хрещатик", token: "abc" },
     });
   } finally {
@@ -21,6 +22,7 @@ test("журнал приховує персональні дані й секр�
   assert.equal(entry.number, "EY-1");
   assert.equal(entry.phone, "***4567");
   assert.equal(entry.name, "[hidden]");
+  assert.equal(entry.email, "o***@example.com");
   assert.equal(entry.nested.street, "[hidden]");
   assert.equal(entry.nested.token, "[secret]");
 });

@@ -27,6 +27,8 @@ const PERSONAL_KEYS = new Set([
 function redact(key: string, value: unknown): unknown {
   if (SECRET_KEYS.has(key)) return "[secret]";
   if (PERSONAL_KEYS.has(key)) return "[hidden]";
+  // п***@gmail.com: видно, чий це вхід, але не вся адреса
+  if (key === "email" && typeof value === "string") return value.replace(/^(.).*?(?=@|$)/, "$1***");
   if ((key === "phone" || key === "contactPhone") && typeof value === "string")
     return `***${value.slice(-4)}`;
   if (value instanceof Error) return { message: value.message, name: value.name, stack: value.stack };
